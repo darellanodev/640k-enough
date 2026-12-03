@@ -5,6 +5,10 @@ export const TOTAL_BITS = 640 * 1024 * 8; // 5,242,880
 export const BITS_PER_SECTOR = 512; // 64 bytes
 export const TOTAL_SECTORS = TOTAL_BITS / BITS_PER_SECTOR; // 10,240
 
+// Size of one "art pixel" in canvas units. Everything is drawn on this grid,
+// so the game looks like a 480 x 300 screen.
+export const PIXEL = 2;
+
 // Logical canvas size. CSS scales it to fit the window.
 export const CANVAS = {
   width: 960,
@@ -15,21 +19,29 @@ export const CANVAS = {
 export const GRID = {
   columns: 32,
   rows: 16,
-  blockWidth: 27,
+  blockWidth: 26,
   blockHeight: 18,
   gap: 2,
   top: 24,
 };
 
+// Soft dark palette: no pure white and no pure black.
 export const COLORS = {
   background: '#0D1117',
+  backgroundDot: '#161B22',
   zeroBlock: '#1E293B',
+  zeroLight: '#2C3A52',
+  zeroShade: '#131C2B',
   zeroText: '#64748B',
   oneBlock: '#10B981',
+  oneLight: '#4FD1A5',
+  oneShade: '#0A7F5A',
   oneText: '#052E22',
-  pulse: '#E6EDF3',
+  pulse: '#F2CC60',
+  pulseLight: '#FCEBB6',
+  pulseShade: '#B98A2E',
   hover: '#06B6D4',
-  number: '#67E8F9',
+  number: '#7DD3E0',
 };
 
 export const PULSE = {
@@ -100,7 +112,7 @@ export const EFFECTS = {
   particlesPerBlock: 5,
   particleLife: 0.45, // seconds
   particleSpeed: 130, // pixels per second
-  particleSize: 4,
+  particleSize: 4, // canvas units; keep it a multiple of PIXEL
   gravity: 320,
   maxNumbers: 40,
   numberLife: 0.7,

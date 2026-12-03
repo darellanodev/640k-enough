@@ -1,4 +1,5 @@
-import { EFFECTS, COLORS } from './config.js';
+import { EFFECTS, COLORS, PIXEL } from './config.js';
+import { snap, drawGlyphs } from './PixelArt.js';
 
 // Particles and floating numbers. Objects are created once and reused,
 // so nothing new is allocated while the game runs.
@@ -55,14 +56,11 @@ export class Effects {
     this.drawParticles(ctx, 0, COLORS.zeroText);
     this.drawParticles(ctx, 1, COLORS.oneBlock);
 
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     ctx.fillStyle = COLORS.number;
     for (const number of this.numbers) {
       if (number.life <= 0) continue;
       ctx.globalAlpha = number.life / EFFECTS.numberLife;
-      ctx.fillText(number.text, number.x, number.y);
+      drawGlyphs(ctx, number.text, number.x, number.y);
     }
     ctx.globalAlpha = 1;
   }
@@ -72,8 +70,9 @@ export class Effects {
     ctx.fillStyle = color;
     for (const particle of this.particles) {
       if (particle.life <= 0 || particle.value !== value) continue;
-      const size = EFFECTS.particleSize * (particle.life / EFFECTS.particleLife);
-      ctx.fillRect(particle.x - size / 2, particle.y - size / 2, size, size);
+      // Big first, then one art pixel.
+      const size = particle.life > EFFECTS.particleLife / 2 ? EFFECTS.particleSize : PIXEL;
+      ctx.fillRect(snap(particle.x - size / 2), snap(particle.y - size / 2), size, size);
     }
   }
 }

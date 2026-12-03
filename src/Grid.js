@@ -1,5 +1,6 @@
 import { BitBlock } from './BitBlock.js';
-import { CANVAS, GRID, COLORS, BLOCK_HEALTH } from './config.js';
+import { CANVAS, GRID, COLORS, PIXEL, BLOCK_HEALTH } from './config.js';
+import { snap } from './PixelArt.js';
 
 // The 512 blocks of the current sector.
 export class Grid {
@@ -8,7 +9,7 @@ export class Grid {
     this.cellHeight = GRID.blockHeight + GRID.gap;
     this.width = GRID.columns * this.cellWidth - GRID.gap;
     this.height = GRID.rows * this.cellHeight - GRID.gap;
-    this.left = (CANVAS.width - this.width) / 2;
+    this.left = snap((CANVAS.width - this.width) / 2);
     this.top = GRID.top;
 
     // Blocks are drawn on a hidden canvas and only redrawn after a change.
@@ -130,9 +131,6 @@ export class Grid {
     const ctx = this.cache.getContext('2d');
     ctx.setTransform(this.cacheScale, 0, 0, this.cacheScale, 0, 0);
     ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
-    ctx.font = 'bold 12px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
     for (const block of this.blocks) {
       if (block.alive) block.draw(ctx);
     }
@@ -144,10 +142,12 @@ export class Grid {
     if (this.dirty) this.redrawCache();
     ctx.drawImage(this.cache, 0, 0, CANVAS.width, CANVAS.height);
 
-    ctx.strokeStyle = COLORS.hover;
-    ctx.lineWidth = 2;
-    for (const block of highlighted) {
-      ctx.strokeRect(block.x, block.y, block.width, block.height);
+    ctx.fillStyle = COLORS.hover;
+    for (const { x, y, width, height } of highlighted) {
+      ctx.fillRect(x, y, width, PIXEL);
+      ctx.fillRect(x, y + height - PIXEL, width, PIXEL);
+      ctx.fillRect(x, y, PIXEL, height);
+      ctx.fillRect(x + width - PIXEL, y, PIXEL, height);
     }
   }
 }

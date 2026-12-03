@@ -1,4 +1,7 @@
-import { PULSE, CANVAS, COLORS } from './config.js';
+import { PULSE, CANVAS } from './config.js';
+import { snap, createPulseSprite } from './PixelArt.js';
+
+let sprite = null; // Shared by all pulses
 
 // An electric pulse, drawn as a ball. It bounces on walls and blocks by itself.
 export class Pulse {
@@ -86,9 +89,8 @@ export class Pulse {
   }
 
   draw(ctx) {
-    ctx.fillStyle = COLORS.pulse;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
+    sprite ??= createPulseSprite();
+    const size = this.radius * 2;
+    ctx.drawImage(sprite, snap(this.x - this.radius), snap(this.y - this.radius), size, size);
   }
 }

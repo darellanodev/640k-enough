@@ -5,6 +5,7 @@ import {
   PULSE,
   CANVAS,
   COLORS,
+  PIXEL,
   TOTAL_BITS,
   BITS_PER_SECTOR,
   TOTAL_SECTORS,
@@ -164,12 +165,16 @@ export class Game {
     };
   }
 
-  // Keep the drawing sharp at any window size and pixel density.
+  // The canvas holds a whole number of screen pixels per art pixel, so every
+  // art pixel has the same size. CSS then fits it to the window.
   resize() {
-    const scale = ((this.canvas.clientWidth || CANVAS.width) / CANVAS.width) * (window.devicePixelRatio || 1);
-    this.canvas.width = Math.round(CANVAS.width * scale);
-    this.canvas.height = Math.round(CANVAS.height * scale);
+    const shown = (this.canvas.clientWidth || CANVAS.width) * (window.devicePixelRatio || 1);
+    const zoom = Math.max(1, Math.ceil(shown / (CANVAS.width / PIXEL)));
+    const scale = zoom / PIXEL;
+    this.canvas.width = CANVAS.width * scale;
+    this.canvas.height = CANVAS.height * scale;
     this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
     this.grid.setScale(scale);
   }
 
@@ -177,6 +182,10 @@ export class Game {
     const { ctx } = this;
     ctx.fillStyle = COLORS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
+    ctx.fillStyle = COLORS.backgroundDot;
+    for (let y = 400; y < CANVAS.height; y += 40) {
+      for (let x = 20; x < CANVAS.width; x += 40) ctx.fillRect(x, y, PIXEL, PIXEL);
+    }
 
     const highlighted =
       this.pointer && !this.state.finished
@@ -186,7 +195,7 @@ export class Game {
 
     if (this.state.finished) {
       ctx.fillStyle = COLORS.oneBlock;
-      ctx.font = 'bold 40px monospace';
+      ctx.font = '64px VT323, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('ALL 640K CLEARED', CANVAS.width / 2, CANVAS.height / 2);

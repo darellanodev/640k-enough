@@ -30,8 +30,9 @@ Rules that follow from the pillars:
   (old changelog entries and old save keys are the exception).
 - Do not add random angles to normal bounces. The only exception is the
   anti-stuck turn (`stuckSeconds` in `config.js`).
-- Pixel art (planned for 0.5.0): turn off image smoothing, draw on whole pixels,
-  avoid gradients and blur. Any pixel font must be bundled in the project with a
+- Pixel art: turn off image smoothing, draw on the `PIXEL` grid (use `snap()`
+  from `PixelArt.js`), keep colors in `config.js` and CSS variables, no blur or
+  smooth gradients. Any pixel font must be bundled in the project with a
   license that allows it, never loaded from another server.
 - Sound (planned for 0.6.0): Web Audio API only, start it after a player action,
   limit how many sounds play at once and always offer mute.
@@ -67,6 +68,7 @@ Rules that follow from the pillars:
 | `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
 | `src/BitBlock.js` | A single bit: value, health, reward, drawing |
 | `src/Pulse.js` | Movement, bouncing, damage |
+| `src/PixelArt.js` | Pixel glyphs, pulse sprite, pixel snapping |
 | `src/Effects.js` | Particles and floating numbers (pooled) |
 | `src/Shop.js` | Upgrade logic and scalable pricing |
 | `src/UI.js` | All HTML updates |
@@ -74,8 +76,8 @@ Rules that follow from the pillars:
 
 ### Canvas and DOM separation
 
-- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Pulse.js`
-  and `Effects.js`.
+- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Pulse.js`,
+  `Effects.js` and `PixelArt.js`.
 - HTML elements are read and changed only in `UI.js`.
   Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events, and
   `Grid.js` creates a hidden canvas as a drawing cache.
