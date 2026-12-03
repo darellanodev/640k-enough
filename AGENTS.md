@@ -1,0 +1,89 @@
+# AGENTS.md
+
+Context and rules for AI coding assistants working on **640K Enough** (`640k-enough`).
+
+## Language rules (strict)
+
+- Chat replies and explanations to the project owner: **Spanish**.
+- Everything inside the project (UI text, code, names, comments, docs, commit
+  messages): **simple, clear English**.
+
+## Project summary
+
+Incremental / idle Breakout-style game. The player clears 5,242,880 bits (640 KB),
+in 10,240 sectors of 512 bits each (32 columns x 16 rows).
+
+## Workflow
+
+- Build one agreed feature at a time. Do not add features that were not requested.
+- Every delivery is a zip of the full project, named `640k-enough-vX.Y.Z.zip`,
+  without `node_modules/` or `dist/`. It must run with `npm install && npm run dev`.
+- End each delivery by stating the version, what it contains, and 2 or 3 suggested
+  next features from the roadmap in `README.md`.
+
+## Versioning (Semantic Versioning, strict)
+
+- New roadmap feature: increase **MINOR** (`0.1.0` -> `0.2.0`) and reset PATCH.
+- Bug fix or balance tweak: increase **PATCH** (`0.1.0` -> `0.1.1`).
+- `1.0.0` is reserved for the first complete public release.
+- On every version change, update `package.json`, `package-lock.json`
+  (`npm version X.Y.Z --no-git-tag-version` does both) and the changelog and
+  roadmap in `README.md`.
+- The version shown in the game comes from `package.json`. Do not hard-code it.
+
+## Architecture
+
+| File | Responsibility |
+| --- | --- |
+| `src/main.js` | Entry point; connects Game, Shop and UI |
+| `src/config.js` | All constants and balance values |
+| `src/Game.js` | Loop, state, sector progression, canvas input |
+| `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
+| `src/BitBlock.js` | A single bit: value, health, reward, drawing |
+| `src/Ball.js` | Movement, bouncing, damage |
+| `src/Shop.js` | Upgrade logic and scalable pricing |
+| `src/UI.js` | All HTML updates |
+| `src/Save.js` | The only file that uses `localStorage` |
+
+### Canvas and DOM separation
+
+- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js` and `Ball.js`.
+- HTML elements are read and changed only in `UI.js`.
+  Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events, and
+  `Grid.js` creates a hidden canvas as a drawing cache.
+- `Game.js` reports state through a callback. It never imports `UI.js`.
+- `Shop.js` has no DOM or canvas code.
+- `main.js` may listen to page events (`pagehide`, `visibilitychange`) to save.
+- If the saved data shape changes, update `SAVE.format` and handle old saves,
+  so players do not lose progress.
+
+## Naming conventions
+
+- Files with one class: `PascalCase.js`. Other files: lowercase (`main.js`).
+- Classes: `PascalCase`. Variables and functions: `camelCase`.
+- Exported constants: `UPPER_SNAKE_CASE`.
+- HTML ids and CSS classes: `kebab-case`.
+- ES Modules only, with explicit `.js` extensions in imports.
+
+## Dependencies
+
+- No frameworks, game engines or runtime libraries.
+- Vite is the only development dependency. Ask the owner before adding anything.
+
+## Performance (target: 60 FPS with many balls)
+
+- All movement uses `deltaTime` (seconds), limited by `MAX_DELTA_TIME`.
+- Balls move in sub-steps so they do not pass through blocks.
+- Collision checks only look at grid cells near the ball. Never loop over all
+  512 blocks for each ball.
+- Blocks are cached on a hidden canvas and redrawn only when the grid changes.
+  With many balls the grid changes on most frames; if profiling shows a problem,
+  redraw only the destroyed cells.
+- Avoid creating objects or closures inside the frame loop.
+- Update the DOM only when a value changed, at most once per frame.
+- Avoid `shadowBlur` and per-ball style changes. Batch drawing when possible.
+
+## Code style
+
+- Short functions with one job. Short comments in simple English that explain why.
+- Put new balance numbers in `config.js`, not inside classes.

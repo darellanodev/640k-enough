@@ -1,10 +1,17 @@
 import { Game } from './Game.js';
 import { Shop } from './Shop.js';
 import { UI } from './UI.js';
+import { readSave, writeSave, deleteSave } from './Save.js';
+import { SAVE } from './config.js';
 
 const ui = new UI();
 const game = new Game(document.getElementById('game-canvas'), refresh);
 const shop = new Shop(game);
+let savingEnabled = true;
+
+function save() {
+  if (savingEnabled) writeSave({ ...game.getSaveData(), levels: shop.levels });
+}
 
 function refresh(state) {
   ui.update(state);
@@ -13,9 +20,30 @@ function refresh(state) {
 
 ui.setVersion(__APP_VERSION__);
 ui.createShop(shop.getItems(), (id) => {
-  if (shop.buy(id)) refresh(game.state);
+  if (shop.buy(id)) {
+    refresh(game.state);
+    save();
+  }
 });
+ui.bindReset(() => {
+  savingEnabled = false; // Do not save again while the page reloads.
+  deleteSave();
+  location.reload();
+});
+
+const saved = readSave();
+if (saved) {
+  game.load(saved);
+  shop.load(saved.levels);
+}
 game.start();
+
+// Save often, and also when the player leaves or hides the page.
+setInterval(save, SAVE.intervalMs);
+window.addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save();
+});
 
 // Handy for testing in the browser console. Not included in production builds.
 if (import.meta.env.DEV) window.game = game;

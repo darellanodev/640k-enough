@@ -28,7 +28,10 @@ starting point of this game.
 - Buy upgrades in the shop on the right (below the game on small screens):
   Extra Ball and Ball Speed.
 - Clear all 512 bits to move to the next sector.
-- Progress is **not saved yet**: reloading the page starts again.
+- The game is saved in your browser (`localStorage`) every 5 seconds, after each
+  purchase and when you leave the page. Balls restart from the bottom.
+- **Reset game** erases the save. Click it twice to confirm.
+- Nothing happens while the page is closed (offline progress comes later).
 
 ## Setup
 
@@ -58,6 +61,7 @@ npm run preview  # serve the production build
     ├── BitBlock.js   # One bit
     ├── Ball.js       # Ball movement, bounces and damage
     ├── Shop.js       # Upgrade data and pricing
+    ├── Save.js       # Save and load with localStorage
     ├── UI.js         # HTML updates (HUD and shop)
     └── style.css     # Dark mode styles
 ```
@@ -68,7 +72,7 @@ npm run preview  # serve the production build
 | --- | --- |
 | **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, sector progression |
 | **0.2.0** (done) | Shop: buy extra balls and ball speed |
-| 0.3.0 | Save and load with `localStorage`, reset button |
+| **0.3.0** (done) | Save and load with `localStorage`, reset button |
 | 0.4.0 | Click upgrades and visual feedback (particles, floating numbers) |
 | 0.5.0 | Special balls (for example: explosive, piercing, overclocked) |
 | 0.6.0 | Tougher bits (more health, protected memory), ball damage upgrade and balance pass |
@@ -78,6 +82,11 @@ npm run preview  # serve the production build
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.3.0
+
+- Automatic save and load of sector, bits, CPU Cycles and shop levels.
+- Reset button with a second click to confirm.
 
 ### 0.2.0
 

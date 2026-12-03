@@ -5,6 +5,7 @@ import {
   CANVAS,
   COLORS,
   TOTAL_BITS,
+  BITS_PER_SECTOR,
   TOTAL_SECTORS,
   CLICK_DAMAGE,
   INITIAL_STATE,
@@ -74,6 +75,21 @@ export class Game {
   collect(block) {
     this.state.bitsLeft--;
     this.state.cycles += block.reward;
+    this.stateChanged = true;
+  }
+
+  getSaveData() {
+    return { sector: this.state.sector, cycles: this.state.cycles, bits: this.grid.serialize() };
+  }
+
+  load({ sector, cycles, bits }) {
+    this.grid.restore(bits);
+    this.state.sector = sector;
+    this.state.cycles = cycles;
+    // Bits left comes from the sector and the grid, so they always agree.
+    const destroyed = BITS_PER_SECTOR - this.grid.remaining;
+    this.state.bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - destroyed;
+    this.state.finished = this.state.bitsLeft === 0;
     this.stateChanged = true;
   }
 

@@ -19,9 +19,25 @@ export class Shop {
     if (!this.game.spend(this.getPrice(upgrade))) return false;
 
     this.levels[id]++;
+    this.apply(id);
+    return true;
+  }
+
+  // Give the game the effect of one level.
+  apply(id) {
     if (id === 'extraBall') this.game.addBall();
     if (id === 'ballSpeed') this.game.setBallSpeed(BALL.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
-    return true;
+  }
+
+  // Restore saved levels on a new game, without paying again.
+  load(levels) {
+    for (const upgrade of UPGRADES) {
+      const target = Math.min(levels[upgrade.id] ?? 0, upgrade.maxLevel);
+      while (this.levels[upgrade.id] < target) {
+        this.levels[upgrade.id]++;
+        this.apply(upgrade.id);
+      }
+    }
   }
 
   // What the UI needs to show the list.

@@ -1,0 +1,47 @@
+import { SAVE, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+
+// Reads and writes the saved game in localStorage.
+// Storage can be blocked or full, so every access is protected.
+
+export function writeSave(data) {
+  try {
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, ...data }));
+  } catch {
+    // The game still works without saving.
+  }
+}
+
+// Returns the saved game, or null if there is none or it is damaged.
+export function readSave() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE.key));
+    return isValid(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function deleteSave() {
+  try {
+    localStorage.removeItem(SAVE.key);
+  } catch {
+    // Nothing to delete if storage is blocked.
+  }
+}
+
+function isValid(data) {
+  const isCount = (value) => Number.isInteger(value) && value >= 0;
+  return (
+    data?.format === SAVE.format &&
+    isCount(data.cycles) &&
+    isCount(data.sector) &&
+    data.sector >= 1 &&
+    data.sector <= TOTAL_SECTORS &&
+    typeof data.bits === 'string' &&
+    data.bits.length === BITS_PER_SECTOR &&
+    /^[01.]+$/.test(data.bits) &&
+    typeof data.levels === 'object' &&
+    data.levels !== null &&
+    Object.values(data.levels).every(isCount)
+  );
+}

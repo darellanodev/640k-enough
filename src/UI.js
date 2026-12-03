@@ -1,4 +1,4 @@
-import { TOTAL_BITS, TOTAL_SECTORS } from './config.js';
+import { TOTAL_BITS, TOTAL_SECTORS, RESET_CONFIRM_MS } from './config.js';
 
 const format = new Intl.NumberFormat('en-US');
 
@@ -12,6 +12,28 @@ export class UI {
     this.progressFill = document.getElementById('progress-fill');
     this.shopList = document.getElementById('shop-list');
     this.version = document.getElementById('version');
+  }
+
+  // The first click asks for confirmation, the second one resets.
+  bindReset(onReset) {
+    const button = document.getElementById('reset-button');
+    const label = button.textContent;
+    let timer = null;
+    button.addEventListener('click', (event) => {
+      if (timer === null) {
+        button.textContent = 'Click again to erase all';
+        button.classList.add('confirm');
+        timer = setTimeout(() => {
+          timer = null;
+          button.textContent = label;
+          button.classList.remove('confirm');
+        }, RESET_CONFIRM_MS);
+      } else if (event.detail < 2) {
+        // A fast double click does not count as a confirmation.
+        clearTimeout(timer);
+        onReset();
+      }
+    });
   }
 
   setVersion(version) {

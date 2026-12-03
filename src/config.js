@@ -68,3 +68,12 @@ export const UPGRADES = [
 
 // Speed added per Ball Speed level (0.1 = 10% of the starting speed).
 export const SPEED_PER_LEVEL = 0.1;
+
+export const SAVE = {
+  key: '640k-enough-save',
+  format: 1, // Increase if the shape of the saved data changes.
+  intervalMs: 5000,
+};
+
+// Time to click "Reset game" a second time.
+export const RESET_CONFIRM_MS = 3000;

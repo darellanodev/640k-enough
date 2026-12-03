@@ -173,6 +173,19 @@ body {
   color: var(--cyan);
 }
 
+.save-note {
+  margin: 16px 0 8px;
+}
+
+.shop button.reset {
+  text-align: center;
+}
+
+.shop button.reset.confirm {
+  color: #f87171;
+  border-color: #f87171;
+}
+
 @media (max-width: 700px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
