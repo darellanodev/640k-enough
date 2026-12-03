@@ -1,4 +1,4 @@
-import { SAVE, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+import { SAVE, SOUND, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
 
 // Reads and writes the saved game in localStorage.
 // Storage can be blocked or full, so every access is protected.
@@ -26,6 +26,23 @@ export function deleteSave() {
     localStorage.removeItem(SAVE.key);
   } catch {
     // Nothing to delete if storage is blocked.
+  }
+}
+
+// Settings are kept apart, so "Reset game" does not change them.
+export function readMuted() {
+  try {
+    return JSON.parse(localStorage.getItem(SOUND.settingsKey))?.muted === true;
+  } catch {
+    return false;
+  }
+}
+
+export function writeMuted(muted) {
+  try {
+    localStorage.setItem(SOUND.settingsKey, JSON.stringify({ muted }));
+  } catch {
+    // The choice lasts until the page closes.
   }
 }
 

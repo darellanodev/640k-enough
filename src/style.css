@@ -77,6 +77,20 @@ strong {
   margin-left: auto;
 }
 
+.sound-button {
+  padding: 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--border);
+  cursor: pointer;
+}
+
+.sound-button:hover,
+.sound-button:focus-visible {
+  border-color: var(--accent);
+}
+
 /* Square pixel frames with a hard shadow. */
 .hud,
 .shop,

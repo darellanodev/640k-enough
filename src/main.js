@@ -1,11 +1,13 @@
 import { Game } from './Game.js';
 import { Shop } from './Shop.js';
 import { UI } from './UI.js';
-import { readSave, writeSave, deleteSave } from './Save.js';
+import { Sound } from './Sound.js';
+import { readSave, writeSave, deleteSave, readMuted, writeMuted } from './Save.js';
 import { SAVE } from './config.js';
 
 const ui = new UI();
-const game = new Game(document.getElementById('game-canvas'), refresh);
+const sound = new Sound(readMuted());
+const game = new Game(document.getElementById('game-canvas'), refresh, (name) => sound.play(name));
 const shop = new Shop(game);
 let savingEnabled = true;
 
@@ -21,10 +23,20 @@ function refresh(state) {
 ui.setVersion(__APP_VERSION__);
 ui.createShop(shop.getItems(), (id) => {
   if (shop.buy(id)) {
+    sound.play('buy');
     refresh(game.state);
     save();
   }
 });
+ui.bindSound(sound.muted, () => {
+  sound.muted = !sound.muted;
+  writeMuted(sound.muted);
+  return sound.muted;
+});
+// Audio can only start after the player does something.
+// "true" runs this before the click reaches the game.
+window.addEventListener('pointerdown', () => sound.unlock(), true);
+window.addEventListener('keydown', () => sound.unlock(), true);
 ui.bindReset(() => {
   savingEnabled = false; // Do not save again while the page reloads.
   deleteSave();

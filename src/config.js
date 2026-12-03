@@ -118,3 +118,19 @@ export const EFFECTS = {
   numberLife: 0.7,
   numberRise: 34, // pixels per second
 };
+
+// All sounds are made by code. Each note: frequency (Hz), start and length (seconds).
+// minGap is the shortest time between two plays of the same sound.
+// priority sounds play even when all voices are busy.
+export const SOUND = {
+  volume: 0.25, // Overall loudness, from 0 to 1
+  maxVoices: 8, // Notes that can play at the same time
+  settingsKey: '640k-enough-settings',
+  effects: {
+    wall: { wave: 'triangle', gain: 0.15, minGap: 0.09, notes: [[196, 0, 0.04]] },
+    zero: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[330, 0, 0.06]] },
+    one: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[494, 0, 0.04], [659, 0.04, 0.06]] },
+    buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
+    sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
+  },
+};

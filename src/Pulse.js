@@ -33,7 +33,8 @@ export class Pulse {
   }
 
   // onBlockDestroyed(block) is called for every block this pulse destroys.
-  update(deltaTime, grid, onBlockDestroyed) {
+  // onWallBounce() is called every time it hits a wall.
+  update(deltaTime, grid, onBlockDestroyed, onWallBounce) {
     this.idleTime += deltaTime;
 
     // Move in small steps so a fast pulse cannot jump over a block.
@@ -43,12 +44,12 @@ export class Pulse {
 
     for (let i = 0; i < steps; i++) {
       // One axis at a time tells us which side was hit.
-      this.moveAxis('x', 'vx', stepTime, grid, onBlockDestroyed);
-      this.moveAxis('y', 'vy', stepTime, grid, onBlockDestroyed);
+      this.moveAxis('x', 'vx', stepTime, grid, onBlockDestroyed, onWallBounce);
+      this.moveAxis('y', 'vy', stepTime, grid, onBlockDestroyed, onWallBounce);
     }
   }
 
-  moveAxis(position, velocity, time, grid, onBlockDestroyed) {
+  moveAxis(position, velocity, time, grid, onBlockDestroyed, onWallBounce) {
     const previous = this[position];
     this[position] += this[velocity] * time;
 
@@ -69,10 +70,12 @@ export class Pulse {
       this[position] = 2 * this.radius - this[position];
       this[velocity] = Math.abs(this[velocity]);
       this.unstick();
+      onWallBounce?.();
     } else if (this[position] > limit - this.radius) {
       this[position] = 2 * (limit - this.radius) - this[position];
       this[velocity] = -Math.abs(this[velocity]);
       this.unstick();
+      onWallBounce?.();
     }
   }
 

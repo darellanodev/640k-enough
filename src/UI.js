@@ -14,6 +14,17 @@ export class UI {
     this.version = document.getElementById('version');
   }
 
+  // onToggle() returns the new muted value.
+  bindSound(muted, onToggle) {
+    const button = document.getElementById('sound-button');
+    const show = (isMuted) => {
+      button.textContent = isMuted ? 'Sound: Off' : 'Sound: On';
+      button.setAttribute('aria-pressed', String(!isMuted));
+    };
+    show(muted);
+    button.addEventListener('click', () => show(onToggle()));
+  }
+
   // The first click asks for confirmation, the second one resets.
   bindReset(onReset) {
     const button = document.getElementById('reset-button');

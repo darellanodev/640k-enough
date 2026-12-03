@@ -34,8 +34,9 @@ Rules that follow from the pillars:
   from `PixelArt.js`), keep colors in `config.js` and CSS variables, no blur or
   smooth gradients. Any pixel font must be bundled in the project with a
   license that allows it, never loaded from another server.
-- Sound (planned for 0.6.0): Web Audio API only, start it after a player action,
-  limit how many sounds play at once and always offer mute.
+- Sound: only `Sound.js` uses the Web Audio API. Start it after a player action,
+  keep the limits (`maxVoices`, `minGap`) and always offer mute. Sound values
+  live in `config.js`. `Game.js` only reports sound names through a callback.
 
 ## Workflow
 
@@ -69,6 +70,7 @@ Rules that follow from the pillars:
 | `src/BitBlock.js` | A single bit: value, health, reward, drawing |
 | `src/Pulse.js` | Movement, bouncing, damage |
 | `src/PixelArt.js` | Pixel glyphs, pulse sprite, pixel snapping |
+| `src/Sound.js` | Sound effects made with the Web Audio API |
 | `src/Effects.js` | Particles and floating numbers (pooled) |
 | `src/Shop.js` | Upgrade logic and scalable pricing |
 | `src/UI.js` | All HTML updates |

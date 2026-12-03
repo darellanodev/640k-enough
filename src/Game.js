@@ -19,10 +19,12 @@ import {
 // This class draws on the canvas but never touches the HTML interface.
 export class Game {
   // onStateChange(state) is called when the numbers on the HUD change.
-  constructor(canvas, onStateChange) {
+  // onSound(name) is called when something should be heard.
+  constructor(canvas, onStateChange, onSound) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.onStateChange = onStateChange;
+    this.onSound = onSound;
 
     this.state = {
       bitsLeft: TOTAL_BITS,
@@ -42,6 +44,7 @@ export class Game {
     this.lastTime = null;
 
     this.collect = this.collect.bind(this);
+    this.bounce = this.bounce.bind(this);
     this.loop = this.loop.bind(this);
 
     this.bindInput();
@@ -73,7 +76,7 @@ export class Game {
     if (this.state.finished) return;
 
     for (const pulse of this.pulses) {
-      pulse.update(deltaTime, this.grid, this.collect);
+      pulse.update(deltaTime, this.grid, this.collect, this.bounce);
     }
     if (this.grid.cleared) this.advanceSector();
   }
@@ -82,6 +85,7 @@ export class Game {
   collect(block, bonus = 0) {
     const reward = block.reward + bonus;
     this.effects.burst(block, reward);
+    this.onSound(block.value === 1 ? 'one' : 'zero');
     this.state.bitsLeft--;
     this.state.cycles += reward;
     this.stateChanged = true;
@@ -100,6 +104,11 @@ export class Game {
     this.state.bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - destroyed;
     this.state.finished = this.state.bitsLeft === 0;
     this.stateChanged = true;
+  }
+
+  // A pulse hit a wall.
+  bounce() {
+    this.onSound('wall');
   }
 
   // Pay for something. Returns false if there are not enough cycles.
@@ -122,6 +131,7 @@ export class Game {
   }
 
   advanceSector() {
+    this.onSound('sector');
     if (this.state.sector >= TOTAL_SECTORS) {
       this.state.finished = true;
     } else {
