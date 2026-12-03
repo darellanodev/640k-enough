@@ -26,6 +26,8 @@ export class Shop {
   // Give the game the effect of one level.
   apply(id) {
     if (id === 'extraBall') this.game.addBall();
+    if (id === 'clickSize') this.game.clickSize = this.levels[id];
+    if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
     if (id === 'ballSpeed') this.game.setBallSpeed(BALL.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
   }
 

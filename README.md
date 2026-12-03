@@ -26,7 +26,7 @@ starting point of this game.
 - Click (or tap) a bit to break it yourself.
 - A `1` gives 3 CPU Cycles. A `0` gives 1 CPU Cycle.
 - Buy upgrades in the shop on the right (below the game on small screens):
-  Extra Ball and Ball Speed.
+  Extra Ball, Ball Speed, Click Size (up to 15 bits per click) and Click Bonus.
 - Clear all 512 bits to move to the next sector.
 - The game is saved in your browser (`localStorage`) every 5 seconds, after each
   purchase and when you leave the page. Balls restart from the bottom.
@@ -60,6 +60,7 @@ npm run preview  # serve the production build
     ├── Grid.js       # The 512 bits of a sector, collision search
     ├── BitBlock.js   # One bit
     ├── Ball.js       # Ball movement, bounces and damage
+    ├── Effects.js    # Particles and floating numbers
     ├── Shop.js       # Upgrade data and pricing
     ├── Save.js       # Save and load with localStorage
     ├── UI.js         # HTML updates (HUD and shop)
@@ -73,7 +74,7 @@ npm run preview  # serve the production build
 | **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, sector progression |
 | **0.2.0** (done) | Shop: buy extra balls and ball speed |
 | **0.3.0** (done) | Save and load with `localStorage`, reset button |
-| 0.4.0 | Click upgrades and visual feedback (particles, floating numbers) |
+| **0.4.0** (done) | Click upgrades and visual feedback (particles, floating numbers) |
 | 0.5.0 | Special balls (for example: explosive, piercing, overclocked) |
 | 0.6.0 | Tougher bits (more health, protected memory), ball damage upgrade and balance pass |
 | 0.7.0 | Offline progress |
@@ -82,6 +83,13 @@ npm run preview  # serve the production build
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.4.0
+
+- New upgrades: Click Size and Click Bonus.
+- Particles and floating numbers when a bit breaks.
+- Click area preview and more compact shop buttons.
+- Saves from 0.3.0 still work.
 
 ### 0.3.0
 

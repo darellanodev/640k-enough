@@ -29,6 +29,7 @@ export const COLORS = {
   oneText: '#052E22',
   ball: '#E6EDF3',
   hover: '#06B6D4',
+  number: '#67E8F9',
 };
 
 export const BALL = {
@@ -64,6 +65,8 @@ export const MAX_DELTA_TIME = 0.05;
 export const UPGRADES = [
   { id: 'extraBall', name: 'Extra Ball', description: 'One more ball on screen.', basePrice: 50, growth: 1.6, maxLevel: 49 },
   { id: 'ballSpeed', name: 'Ball Speed', description: 'All balls move 10% faster.', basePrice: 80, growth: 1.5, maxLevel: 10 },
+  { id: 'clickSize', name: 'Click Size', description: 'One click breaks more bits.', basePrice: 100, growth: 3, maxLevel: 4 },
+  { id: 'clickBonus', name: 'Click Bonus', description: '+1 cycle for each clicked bit.', basePrice: 60, growth: 1.7, maxLevel: 10 },
 ];
 
 // Speed added per Ball Speed level (0.1 = 10% of the starting speed).
@@ -77,3 +80,26 @@ export const SAVE = {
 
 // Time to click "Reset game" a second time.
 export const RESET_CONFIRM_MS = 3000;
+
+// Cells broken by one click, as [column, row] offsets. One entry per Click Size level.
+const SQUARE = [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => [column, row]));
+export const CLICK_PATTERNS = [
+  [[0, 0]], // 1 bit
+  [[-1, 0], [0, 0], [1, 0]], // 3 bits
+  [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]], // 5 bits
+  SQUARE, // 9 bits
+  [...SQUARE, [-2, -1], [-2, 0], [-2, 1], [2, -1], [2, 0], [2, 1]], // 15 bits
+];
+
+// Visual effects. The limits keep the frame rate stable with many balls.
+export const EFFECTS = {
+  maxParticles: 300,
+  particlesPerBlock: 5,
+  particleLife: 0.45, // seconds
+  particleSpeed: 130, // pixels per second
+  particleSize: 4,
+  gravity: 320,
+  maxNumbers: 40,
+  numberLife: 0.7,
+  numberRise: 34, // pixels per second
+};

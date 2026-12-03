@@ -64,6 +64,23 @@ export class Grid {
     return block.alive && block.contains(px, py) ? block : null;
   }
 
+  // Living blocks around the cell under a point, following a click pattern.
+  blocksInArea(px, py, pattern) {
+    const column = Math.floor((px - this.left) / this.cellWidth);
+    const row = Math.floor((py - this.top) / this.cellHeight);
+    if (column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows) return [];
+
+    const found = [];
+    for (const [dx, dy] of pattern) {
+      const c = column + dx;
+      const r = row + dy;
+      if (c < 0 || c >= GRID.columns || r < 0 || r >= GRID.rows) continue;
+      const block = this.blocks[r * GRID.columns + c];
+      if (block.alive) found.push(block);
+    }
+    return found;
+  }
+
   // The living block that touches a circle, or null.
   // Only the nearby cells are checked, so this stays fast with many balls.
   findCollision(cx, cy, radius) {
@@ -122,14 +139,15 @@ export class Grid {
     this.dirty = false;
   }
 
-  draw(ctx, hovered) {
+  // highlighted: the blocks the next click would hit.
+  draw(ctx, highlighted) {
     if (this.dirty) this.redrawCache();
     ctx.drawImage(this.cache, 0, 0, CANVAS.width, CANVAS.height);
 
-    if (hovered && hovered.alive) {
-      ctx.strokeStyle = COLORS.hover;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(hovered.x, hovered.y, hovered.width, hovered.height);
+    ctx.strokeStyle = COLORS.hover;
+    ctx.lineWidth = 2;
+    for (const block of highlighted) {
+      ctx.strokeRect(block.x, block.y, block.width, block.height);
     }
   }
 }

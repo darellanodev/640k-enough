@@ -1,5 +1,6 @@
 import { Grid } from './Grid.js';
 import { Ball } from './Ball.js';
+import { Effects } from './Effects.js';
 import {
   BALL,
   CANVAS,
@@ -8,6 +9,7 @@ import {
   BITS_PER_SECTOR,
   TOTAL_SECTORS,
   CLICK_DAMAGE,
+  CLICK_PATTERNS,
   INITIAL_STATE,
   MAX_DELTA_TIME,
 } from './config.js';
@@ -31,6 +33,9 @@ export class Game {
 
     this.grid = new Grid();
     this.ballSpeed = BALL.speed;
+    this.effects = new Effects();
+    this.clickSize = 0; // Index in CLICK_PATTERNS
+    this.clickBonus = 0; // Extra cycles per clicked bit
     this.balls = Array.from({ length: INITIAL_STATE.balls }, () => new Ball());
     this.pointer = null;
     this.lastTime = null;
@@ -63,6 +68,7 @@ export class Game {
   }
 
   update(deltaTime) {
+    this.effects.update(deltaTime);
     if (this.state.finished) return;
 
     for (const ball of this.balls) {
@@ -72,9 +78,11 @@ export class Game {
   }
 
   // Count a destroyed block and pay its reward.
-  collect(block) {
+  collect(block, bonus = 0) {
+    const reward = block.reward + bonus;
+    this.effects.burst(block, reward);
     this.state.bitsLeft--;
-    this.state.cycles += block.reward;
+    this.state.cycles += reward;
     this.stateChanged = true;
   }
 
@@ -126,11 +134,10 @@ export class Game {
   // Manual damage from a click or tap.
   clickAt(x, y) {
     if (this.state.finished) return;
-    const block = this.grid.blockAt(x, y);
-    if (block && this.grid.hit(block, CLICK_DAMAGE)) {
-      this.collect(block);
-      if (this.grid.cleared) this.advanceSector();
+    for (const block of this.grid.blocksInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
+      if (this.grid.hit(block, CLICK_DAMAGE)) this.collect(block, this.clickBonus);
     }
+    if (this.grid.cleared) this.advanceSector();
   }
 
   bindInput() {
@@ -171,8 +178,11 @@ export class Game {
     ctx.fillStyle = COLORS.background;
     ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
 
-    const hovered = this.pointer ? this.grid.blockAt(this.pointer.x, this.pointer.y) : null;
-    this.grid.draw(ctx, hovered);
+    const highlighted =
+      this.pointer && !this.state.finished
+        ? this.grid.blocksInArea(this.pointer.x, this.pointer.y, CLICK_PATTERNS[this.clickSize])
+        : [];
+    this.grid.draw(ctx, highlighted);
 
     if (this.state.finished) {
       ctx.fillStyle = COLORS.oneBlock;
@@ -183,6 +193,7 @@ export class Game {
       return;
     }
 
+    this.effects.draw(ctx);
     for (const ball of this.balls) ball.draw(ctx);
   }
 }

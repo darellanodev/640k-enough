@@ -41,13 +41,15 @@ in 10,240 sectors of 512 bits each (32 columns x 16 rows).
 | `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
 | `src/BitBlock.js` | A single bit: value, health, reward, drawing |
 | `src/Ball.js` | Movement, bouncing, damage |
+| `src/Effects.js` | Particles and floating numbers (pooled) |
 | `src/Shop.js` | Upgrade logic and scalable pricing |
 | `src/UI.js` | All HTML updates |
 | `src/Save.js` | The only file that uses `localStorage` |
 
 ### Canvas and DOM separation
 
-- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js` and `Ball.js`.
+- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Ball.js`
+  and `Effects.js`.
 - HTML elements are read and changed only in `UI.js`.
   Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events, and
   `Grid.js` creates a hidden canvas as a drawing cache.
@@ -79,6 +81,7 @@ in 10,240 sectors of 512 bits each (32 columns x 16 rows).
 - Blocks are cached on a hidden canvas and redrawn only when the grid changes.
   With many balls the grid changes on most frames; if profiling shows a problem,
   redraw only the destroyed cells.
+- Effects use fixed-size pools. Never grow them while the game runs.
 - Avoid creating objects or closures inside the frame loop.
 - Update the DOM only when a value changed, at most once per frame.
 - Avoid `shadowBlur` and per-ball style changes. Batch drawing when possible.
