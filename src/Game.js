@@ -43,8 +43,12 @@ export class Game {
     this.pointer = null;
     this.lastTime = null;
 
-    this.collect = this.collect.bind(this);
-    this.bounce = this.bounce.bind(this);
+    // What the pulses report. Created once, not on every frame.
+    this.pulseEvents = {
+      destroyed: (block) => this.collect(block),
+      wall: () => this.onSound('wall'),
+      blast: () => this.onSound('blast'),
+    };
     this.loop = this.loop.bind(this);
 
     this.bindInput();
@@ -76,7 +80,7 @@ export class Game {
     if (this.state.finished) return;
 
     for (const pulse of this.pulses) {
-      pulse.update(deltaTime, this.grid, this.collect, this.bounce);
+      pulse.update(deltaTime, this.grid, this.pulseEvents);
     }
     if (this.grid.cleared) this.advanceSector();
   }
@@ -106,11 +110,6 @@ export class Game {
     this.stateChanged = true;
   }
 
-  // A pulse hit a wall.
-  bounce() {
-    this.onSound('wall');
-  }
-
   // Pay for something. Returns false if there are not enough cycles.
   spend(amount) {
     if (this.state.cycles < amount) return false;
@@ -119,8 +118,8 @@ export class Game {
     return true;
   }
 
-  addPulse() {
-    const pulse = new Pulse();
+  addPulse(type) {
+    const pulse = new Pulse(type);
     pulse.setSpeed(this.pulseSpeed);
     this.pulses.push(pulse);
   }

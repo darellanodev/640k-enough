@@ -40,6 +40,12 @@ export const COLORS = {
   pulse: '#F2CC60',
   pulseLight: '#FCEBB6',
   pulseShade: '#B98A2E',
+  explosive: '#EF8A6F',
+  explosiveLight: '#FBD0C3',
+  explosiveShade: '#A8503C',
+  piercing: '#9D9BF0',
+  piercingLight: '#DAD9FB',
+  piercingShade: '#605DB4',
   hover: '#06B6D4',
   number: '#7DD3E0',
 };
@@ -77,11 +83,14 @@ export const INITIAL_STATE = {
 export const MAX_DELTA_TIME = 0.05;
 
 // Items in the shop. Price = basePrice * growth ^ level.
+// Keep descriptions short: they share one line with the level.
 export const UPGRADES = [
-  { id: 'extraPulse', name: 'Extra Pulse', description: 'One more electric pulse on screen.', basePrice: 50, growth: 1.6, maxLevel: 49 },
-  { id: 'pulseSpeed', name: 'Pulse Speed', description: 'All pulses move 10% faster.', basePrice: 80, growth: 1.5, maxLevel: 10 },
-  { id: 'clickSize', name: 'Click Size', description: 'One click breaks more bits.', basePrice: 100, growth: 3, maxLevel: 4 },
-  { id: 'clickBonus', name: 'Click Bonus', description: '+1 cycle for each clicked bit.', basePrice: 60, growth: 1.7, maxLevel: 10 },
+  { id: 'extraPulse', name: 'Extra Pulse', description: 'One more pulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
+  { id: 'pulseSpeed', name: 'Pulse Speed', description: '+10% speed', basePrice: 80, growth: 1.5, maxLevel: 10 },
+  { id: 'piercingPulse', name: 'Piercing Pulse', description: 'Goes through bits', basePrice: 300, growth: 2.2, maxLevel: 5 },
+  { id: 'explosivePulse', name: 'Blast Pulse', description: 'Breaks 3x3 bits', basePrice: 500, growth: 2.2, maxLevel: 5 },
+  { id: 'clickSize', name: 'Click Size', description: 'Bigger click', basePrice: 100, growth: 3, maxLevel: 4 },
+  { id: 'clickBonus', name: 'Click Bonus', description: '+1 per click bit', basePrice: 60, growth: 1.7, maxLevel: 10 },
 ];
 
 // Speed added per Pulse Speed level (0.1 = 10% of the starting speed).
@@ -96,8 +105,8 @@ export const SAVE = {
 // Time to click "Reset game" a second time.
 export const RESET_CONFIRM_MS = 3000;
 
-// Cells broken by one click, as [column, row] offsets. One entry per Click Size level.
-const SQUARE = [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => [column, row]));
+// Cells broken by one click or by a blast, as [column, row] offsets. One entry per Click Size level.
+export const SQUARE = [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => [column, row]));
 export const CLICK_PATTERNS = [
   [[0, 0]], // 1 bit
   [[-1, 0], [0, 0], [1, 0]], // 3 bits
@@ -130,6 +139,7 @@ export const SOUND = {
     wall: { wave: 'triangle', gain: 0.15, minGap: 0.09, notes: [[196, 0, 0.04]] },
     zero: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[330, 0, 0.06]] },
     one: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[494, 0, 0.04], [659, 0.04, 0.06]] },
+    blast: { wave: 'sawtooth', gain: 0.25, minGap: 0.12, notes: [[110, 0, 0.12], [73, 0.03, 0.14]] },
     buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
   },

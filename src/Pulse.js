@@ -1,11 +1,13 @@
-import { PULSE, CANVAS } from './config.js';
+import { PULSE, CANVAS, SQUARE } from './config.js';
 import { snap, createPulseSprite } from './PixelArt.js';
 
-let sprite = null; // Shared by all pulses
+const sprites = {}; // One per type, shared by all pulses
 
 // An electric pulse, drawn as a ball. It bounces on walls and blocks by itself.
 export class Pulse {
-  constructor() {
+  // type: 'normal', 'explosive' or 'piercing'
+  constructor(type = 'normal') {
+    this.type = type;
     this.radius = PULSE.radius;
     this.speed = PULSE.speed;
     this.damage = PULSE.damage;
@@ -32,9 +34,8 @@ export class Pulse {
     this.speed = speed;
   }
 
-  // onBlockDestroyed(block) is called for every block this pulse destroys.
-  // onWallBounce() is called every time it hits a wall.
-  update(deltaTime, grid, onBlockDestroyed, onWallBounce) {
+  // events.destroyed(block), events.wall() and events.blast() report what happened.
+  update(deltaTime, grid, events) {
     this.idleTime += deltaTime;
 
     // Move in small steps so a fast pulse cannot jump over a block.
@@ -44,23 +45,26 @@ export class Pulse {
 
     for (let i = 0; i < steps; i++) {
       // One axis at a time tells us which side was hit.
-      this.moveAxis('x', 'vx', stepTime, grid, onBlockDestroyed, onWallBounce);
-      this.moveAxis('y', 'vy', stepTime, grid, onBlockDestroyed, onWallBounce);
+      this.moveAxis('x', 'vx', stepTime, grid, events);
+      this.moveAxis('y', 'vy', stepTime, grid, events);
     }
   }
 
-  moveAxis(position, velocity, time, grid, onBlockDestroyed, onWallBounce) {
+  moveAxis(position, velocity, time, grid, events) {
     const previous = this[position];
     this[position] += this[velocity] * time;
 
-    const block = grid.findCollision(this.x, this.y, this.radius);
-    if (block) {
+    let block = grid.findCollision(this.x, this.y, this.radius);
+    if (this.type === 'piercing') {
+      // Break everything on the way and keep going.
+      // If bits ever need more than one hit, hit each one only once per pass.
+      while (block && this.breakBlock(block, grid, events)) {
+        block = grid.findCollision(this.x, this.y, this.radius);
+      }
+    } else if (block) {
       this[position] = previous;
       this[velocity] = -this[velocity];
-      if (grid.hit(block, this.damage)) {
-        this.idleTime = 0;
-        onBlockDestroyed(block);
-      }
+      if (this.breakBlock(block, grid, events) && this.type === 'explosive') this.blast(block, grid, events);
       return;
     }
 
@@ -70,13 +74,29 @@ export class Pulse {
       this[position] = 2 * this.radius - this[position];
       this[velocity] = Math.abs(this[velocity]);
       this.unstick();
-      onWallBounce?.();
+      events.wall();
     } else if (this[position] > limit - this.radius) {
       this[position] = 2 * (limit - this.radius) - this[position];
       this[velocity] = -Math.abs(this[velocity]);
       this.unstick();
-      onWallBounce?.();
+      events.wall();
     }
+  }
+
+  // Returns true if the block was destroyed.
+  breakBlock(block, grid, events) {
+    if (!grid.hit(block, this.damage)) return false;
+    this.idleTime = 0;
+    events.destroyed(block);
+    return true;
+  }
+
+  // Also damage the blocks around the one that was hit.
+  blast(center, grid, events) {
+    const x = center.x + center.width / 2;
+    const y = center.y + center.height / 2;
+    for (const block of grid.blocksInArea(x, y, SQUARE)) this.breakBlock(block, grid, events);
+    events.blast();
   }
 
   // Only acts when the pulse has not broken anything for a long time.
@@ -92,7 +112,7 @@ export class Pulse {
   }
 
   draw(ctx) {
-    sprite ??= createPulseSprite();
+    const sprite = (sprites[this.type] ??= createPulseSprite(this.type));
     const size = this.radius * 2;
     ctx.drawImage(sprite, snap(this.x - this.radius), snap(this.y - this.radius), size, size);
   }

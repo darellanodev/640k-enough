@@ -26,6 +26,8 @@ export class Shop {
   // Give the game the effect of one level.
   apply(id) {
     if (id === 'extraPulse') this.game.addPulse();
+    if (id === 'piercingPulse') this.game.addPulse('piercing');
+    if (id === 'explosivePulse') this.game.addPulse('explosive');
     if (id === 'clickSize') this.game.clickSize = this.levels[id];
     if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
     if (id === 'pulseSpeed') this.game.setPulseSpeed(PULSE.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));

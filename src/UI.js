@@ -69,7 +69,8 @@ export class UI {
       button.type = 'button';
       const level = createText('span', '', 'level');
       const price = createText('span', '', 'price');
-      button.append(createText('strong', item.name), createText('span', item.description, 'description'), level, price);
+      // Two lines: name and price, then description and level.
+      button.append(createText('strong', item.name), price, createText('span', item.description), level);
       button.addEventListener('click', () => onBuy(item.id));
 
       const row = document.createElement('li');
@@ -84,8 +85,8 @@ export class UI {
     for (const item of items) {
       const { button, level, price } = this.shopButtons.get(item.id);
       button.disabled = !item.affordable;
-      level.textContent = `Level ${item.level}`;
-      price.textContent = item.maxed ? 'MAX' : `${format.format(item.price)} cycles`;
+      level.textContent = `Lv ${item.level}`;
+      price.textContent = item.maxed ? 'MAX' : format.format(item.price);
     }
   }
 }

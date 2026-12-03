@@ -89,6 +89,12 @@ Rules that follow from the pillars:
 - If the saved data shape changes, update `SAVE.format` and handle old saves,
   so players do not lose progress.
 
+### Pulse types
+
+- `Pulse.type` is `normal`, `explosive` (shown as "Blast Pulse") or `piercing`.
+- Piercing pulses do not bounce on blocks; this is the intended exception.
+- A new type needs: a shop entry, a sprite and colors, and its effect in `Pulse.js`.
+
 ## Naming conventions
 
 - Files with one class: `PascalCase.js`. Other files: lowercase (`main.js`).

@@ -37,17 +37,28 @@ export function drawGlyphs(ctx, text, centerX, centerY) {
   }
 }
 
-// The pulse is drawn once and then copied. 'h' = light, 's' = shade.
-const PULSE_SHAPE = ['..xx..', '.hhxx.', 'xhxxxx', 'xxxxxs', '.xxss.', '..ss..'];
+// Each pulse type is drawn once and then copied. 'h' = light, 's' = shade.
+const PULSE_SHAPES = {
+  normal: ['..xx..', '.hhxx.', 'xhxxxx', 'xxxxxs', '.xxss.', '..ss..'],
+  explosive: ['..xx..', '.hxxx.', 'xxsshx', 'xxsshx', '.xxxs.', '..ss..'], // dark core
+  piercing: ['..xx..', '.xhhx.', 'xhhhhx', 'xhhhhx', '.shhs.', '..ss..'], // bright core
+};
+const PULSE_COLORS = {
+  normal: ['pulse', 'pulseLight', 'pulseShade'],
+  explosive: ['explosive', 'explosiveLight', 'explosiveShade'],
+  piercing: ['piercing', 'piercingLight', 'piercingShade'],
+};
 
-export function createPulseSprite() {
+export function createPulseSprite(type) {
+  const shape = PULSE_SHAPES[type];
+  const [base, light, shade] = PULSE_COLORS[type].map((name) => COLORS[name]);
   const sprite = document.createElement('canvas');
-  sprite.width = PULSE_SHAPE[0].length;
-  sprite.height = PULSE_SHAPE.length;
+  sprite.width = shape[0].length;
+  sprite.height = shape.length;
   const ctx = sprite.getContext('2d');
-  const colors = { x: COLORS.pulse, h: COLORS.pulseLight, s: COLORS.pulseShade };
+  const colors = { x: base, h: light, s: shade };
 
-  PULSE_SHAPE.forEach((row, y) => {
+  shape.forEach((row, y) => {
     [...row].forEach((code, x) => {
       if (code === '.') return;
       ctx.fillStyle = colors[code];

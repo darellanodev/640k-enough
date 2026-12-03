@@ -189,9 +189,9 @@ strong {
 
 .shop button {
   width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
   gap: 0 8px;
   text-align: left;
   padding: 3px 8px;
@@ -220,13 +220,13 @@ strong {
 }
 
 .shop button strong {
-  font-size: 22px;
+  font-size: 20px;
   color: var(--accent);
 }
 
-.shop button strong,
-.shop button .description {
-  width: 100%;
+.shop .price,
+.shop button span:last-child {
+  text-align: right;
 }
 
 .shop .price {
@@ -238,7 +238,8 @@ strong {
 }
 
 .shop button.reset {
-  justify-content: center;
+  grid-template-columns: 1fr;
+  text-align: center;
 }
 
 .shop button.reset.confirm {
