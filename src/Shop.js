@@ -1,4 +1,4 @@
-import { UPGRADES, BALL, SPEED_PER_LEVEL } from './config.js';
+import { UPGRADES, PULSE, SPEED_PER_LEVEL } from './config.js';
 
 // Upgrade logic and pricing. No DOM code here.
 export class Shop {
@@ -25,10 +25,10 @@ export class Shop {
 
   // Give the game the effect of one level.
   apply(id) {
-    if (id === 'extraBall') this.game.addBall();
+    if (id === 'extraPulse') this.game.addPulse();
     if (id === 'clickSize') this.game.clickSize = this.levels[id];
     if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
-    if (id === 'ballSpeed') this.game.setBallSpeed(BALL.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
+    if (id === 'pulseSpeed') this.game.setPulseSpeed(PULSE.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
   }
 
   // Restore saved levels on a new game, without paying again.

@@ -13,11 +13,37 @@ Context and rules for AI coding assistants working on **640K Enough** (`640k-eno
 Incremental / idle Breakout-style game. The player clears 5,242,880 bits (640 KB),
 in 10,240 sectors of 512 bits each (32 columns x 16 rows).
 
+## Design pillars
+
+- **Pixel art in dark mode:** crisp square pixels, soft colors that are easy on
+  the eyes, no pure white or pure black.
+- **Sound made by code:** every sound is generated with the Web Audio API.
+  No audio files.
+- **Pulses:** the balls are called "pulses", as electric pulses in a circuit.
+  They still look like balls.
+- **Natural bounces:** the angle going out matches the angle coming in, as the
+  player expects.
+
+Rules that follow from the pillars:
+
+- Always say "pulse" in UI text, code and docs. Do not use "ball" as a name
+  (old changelog entries and old save keys are the exception).
+- Do not add random angles to normal bounces. The only exception is the
+  anti-stuck turn (`stuckSeconds` in `config.js`).
+- Pixel art (planned for 0.5.0): turn off image smoothing, draw on whole pixels,
+  avoid gradients and blur. Any pixel font must be bundled in the project with a
+  license that allows it, never loaded from another server.
+- Sound (planned for 0.6.0): Web Audio API only, start it after a player action,
+  limit how many sounds play at once and always offer mute.
+
 ## Workflow
 
 - Build one agreed feature at a time. Do not add features that were not requested.
 - Every delivery is a zip of the full project, named `640k-enough-vX.Y.Z.zip`,
   without `node_modules/` or `dist/`. It must run with `npm install && npm run dev`.
+- The project files must be at the **root of the zip**, with no top-level folder
+  inside it (`package.json` is at the root). From the project folder:
+  `zip -r ../640k-enough-vX.Y.Z.zip . -x 'node_modules/*' 'dist/*' '.git/*'`
 - End each delivery by stating the version, what it contains, and 2 or 3 suggested
   next features from the roadmap in `README.md`.
 
@@ -40,7 +66,7 @@ in 10,240 sectors of 512 bits each (32 columns x 16 rows).
 | `src/Game.js` | Loop, state, sector progression, canvas input |
 | `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
 | `src/BitBlock.js` | A single bit: value, health, reward, drawing |
-| `src/Ball.js` | Movement, bouncing, damage |
+| `src/Pulse.js` | Movement, bouncing, damage |
 | `src/Effects.js` | Particles and floating numbers (pooled) |
 | `src/Shop.js` | Upgrade logic and scalable pricing |
 | `src/UI.js` | All HTML updates |
@@ -48,7 +74,7 @@ in 10,240 sectors of 512 bits each (32 columns x 16 rows).
 
 ### Canvas and DOM separation
 
-- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Ball.js`
+- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Pulse.js`
   and `Effects.js`.
 - HTML elements are read and changed only in `UI.js`.
   Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events, and
@@ -72,19 +98,19 @@ in 10,240 sectors of 512 bits each (32 columns x 16 rows).
 - No frameworks, game engines or runtime libraries.
 - Vite is the only development dependency. Ask the owner before adding anything.
 
-## Performance (target: 60 FPS with many balls)
+## Performance (target: 60 FPS with many pulses)
 
 - All movement uses `deltaTime` (seconds), limited by `MAX_DELTA_TIME`.
-- Balls move in sub-steps so they do not pass through blocks.
-- Collision checks only look at grid cells near the ball. Never loop over all
-  512 blocks for each ball.
+- Pulses move in sub-steps so they do not pass through blocks.
+- Collision checks only look at grid cells near the pulse. Never loop over all
+  512 blocks for each pulse.
 - Blocks are cached on a hidden canvas and redrawn only when the grid changes.
-  With many balls the grid changes on most frames; if profiling shows a problem,
+  With many pulses the grid changes on most frames; if profiling shows a problem,
   redraw only the destroyed cells.
 - Effects use fixed-size pools. Never grow them while the game runs.
 - Avoid creating objects or closures inside the frame loop.
 - Update the DOM only when a value changed, at most once per frame.
-- Avoid `shadowBlur` and per-ball style changes. Batch drawing when possible.
+- Avoid `shadowBlur` and per-pulse style changes. Batch drawing when possible.
 
 ## Code style
 

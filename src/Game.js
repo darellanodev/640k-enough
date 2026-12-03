@@ -1,8 +1,8 @@
 import { Grid } from './Grid.js';
-import { Ball } from './Ball.js';
+import { Pulse } from './Pulse.js';
 import { Effects } from './Effects.js';
 import {
-  BALL,
+  PULSE,
   CANVAS,
   COLORS,
   TOTAL_BITS,
@@ -32,11 +32,11 @@ export class Game {
     this.stateChanged = true;
 
     this.grid = new Grid();
-    this.ballSpeed = BALL.speed;
+    this.pulseSpeed = PULSE.speed;
     this.effects = new Effects();
     this.clickSize = 0; // Index in CLICK_PATTERNS
     this.clickBonus = 0; // Extra cycles per clicked bit
-    this.balls = Array.from({ length: INITIAL_STATE.balls }, () => new Ball());
+    this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
     this.pointer = null;
     this.lastTime = null;
 
@@ -71,8 +71,8 @@ export class Game {
     this.effects.update(deltaTime);
     if (this.state.finished) return;
 
-    for (const ball of this.balls) {
-      ball.update(deltaTime, this.grid, this.collect);
+    for (const pulse of this.pulses) {
+      pulse.update(deltaTime, this.grid, this.collect);
     }
     if (this.grid.cleared) this.advanceSector();
   }
@@ -109,15 +109,15 @@ export class Game {
     return true;
   }
 
-  addBall() {
-    const ball = new Ball();
-    ball.setSpeed(this.ballSpeed);
-    this.balls.push(ball);
+  addPulse() {
+    const pulse = new Pulse();
+    pulse.setSpeed(this.pulseSpeed);
+    this.pulses.push(pulse);
   }
 
-  setBallSpeed(speed) {
-    this.ballSpeed = speed;
-    this.balls.forEach((ball) => ball.setSpeed(speed));
+  setPulseSpeed(speed) {
+    this.pulseSpeed = speed;
+    this.pulses.forEach((pulse) => pulse.setSpeed(speed));
   }
 
   advanceSector() {
@@ -126,7 +126,7 @@ export class Game {
     } else {
       this.state.sector++;
       this.grid.generate();
-      this.balls.forEach((ball) => ball.reset());
+      this.pulses.forEach((pulse) => pulse.reset());
     }
     this.stateChanged = true;
   }
@@ -194,6 +194,6 @@ export class Game {
     }
 
     this.effects.draw(ctx);
-    for (const ball of this.balls) ball.draw(ctx);
+    for (const pulse of this.pulses) pulse.draw(ctx);
   }
 }

@@ -27,20 +27,23 @@ export const COLORS = {
   zeroText: '#64748B',
   oneBlock: '#10B981',
   oneText: '#052E22',
-  ball: '#E6EDF3',
+  pulse: '#E6EDF3',
   hover: '#06B6D4',
   number: '#67E8F9',
 };
 
-export const BALL = {
+export const PULSE = {
   radius: 6,
   speed: 420, // pixels per second
   damage: 1,
-  // Random change of direction (radians) on each wall bounce.
-  // It stops the ball from repeating the same path forever.
-  wallJitter: 0.06,
-  // Smallest share of the speed on each axis, to avoid flat paths.
-  minAxisRatio: 0.25,
+  // Start angle, measured from straight up (degrees). Never close to 0,
+  // so a pulse does not travel up and down the same column.
+  minStartAngle: 20,
+  maxStartAngle: 55,
+  // Safety net: after this many seconds without breaking a bit, the next wall
+  // bounce turns a little, so a pulse cannot repeat one path forever.
+  stuckSeconds: 20,
+  stuckTurn: 0.08, // radians
 };
 
 export const CLICK_DAMAGE = 1;
@@ -55,7 +58,7 @@ export const REWARD = {
 
 export const INITIAL_STATE = {
   cycles: 0,
-  balls: 1,
+  pulses: 1,
 };
 
 // Longest frame we simulate, in seconds. Avoids big jumps after a pause.
@@ -63,13 +66,13 @@ export const MAX_DELTA_TIME = 0.05;
 
 // Items in the shop. Price = basePrice * growth ^ level.
 export const UPGRADES = [
-  { id: 'extraBall', name: 'Extra Ball', description: 'One more ball on screen.', basePrice: 50, growth: 1.6, maxLevel: 49 },
-  { id: 'ballSpeed', name: 'Ball Speed', description: 'All balls move 10% faster.', basePrice: 80, growth: 1.5, maxLevel: 10 },
+  { id: 'extraPulse', name: 'Extra Pulse', description: 'One more electric pulse on screen.', basePrice: 50, growth: 1.6, maxLevel: 49 },
+  { id: 'pulseSpeed', name: 'Pulse Speed', description: 'All pulses move 10% faster.', basePrice: 80, growth: 1.5, maxLevel: 10 },
   { id: 'clickSize', name: 'Click Size', description: 'One click breaks more bits.', basePrice: 100, growth: 3, maxLevel: 4 },
   { id: 'clickBonus', name: 'Click Bonus', description: '+1 cycle for each clicked bit.', basePrice: 60, growth: 1.7, maxLevel: 10 },
 ];
 
-// Speed added per Ball Speed level (0.1 = 10% of the starting speed).
+// Speed added per Pulse Speed level (0.1 = 10% of the starting speed).
 export const SPEED_PER_LEVEL = 0.1;
 
 export const SAVE = {
@@ -91,7 +94,7 @@ export const CLICK_PATTERNS = [
   [...SQUARE, [-2, -1], [-2, 0], [-2, 1], [2, -1], [2, 0], [2, 1]], // 15 bits
 ];
 
-// Visual effects. The limits keep the frame rate stable with many balls.
+// Visual effects. The limits keep the frame rate stable with many pulses.
 export const EFFECTS = {
   maxParticles: 300,
   particlesPerBlock: 5,

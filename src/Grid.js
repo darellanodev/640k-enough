@@ -82,7 +82,7 @@ export class Grid {
   }
 
   // The living block that touches a circle, or null.
-  // Only the nearby cells are checked, so this stays fast with many balls.
+  // Only the nearby cells are checked, so this stays fast with many pulses.
   findCollision(cx, cy, radius) {
     const firstColumn = Math.max(0, Math.floor((cx - radius - this.left) / this.cellWidth));
     const lastColumn = Math.min(GRID.columns - 1, Math.floor((cx + radius - this.left) / this.cellWidth));

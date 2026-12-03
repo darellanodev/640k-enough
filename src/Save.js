@@ -15,7 +15,7 @@ export function writeSave(data) {
 export function readSave() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE.key));
-    return isValid(data) ? data : null;
+    return isValid(data) ? upgradeOldNames(data) : null;
   } catch {
     return null;
   }
@@ -27,6 +27,14 @@ export function deleteSave() {
   } catch {
     // Nothing to delete if storage is blocked.
   }
+}
+
+// Saves made before 0.4.2 called pulses "balls".
+function upgradeOldNames(data) {
+  const { extraBall, ballSpeed, ...levels } = data.levels;
+  if (extraBall !== undefined) levels.extraPulse = extraBall;
+  if (ballSpeed !== undefined) levels.pulseSpeed = ballSpeed;
+  return { ...data, levels };
 }
 
 function isValid(data) {
