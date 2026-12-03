@@ -1,0 +1,172 @@
+import { Grid } from './Grid.js';
+import { Ball } from './Ball.js';
+import {
+  BALL,
+  CANVAS,
+  COLORS,
+  TOTAL_BITS,
+  TOTAL_SECTORS,
+  CLICK_DAMAGE,
+  INITIAL_STATE,
+  MAX_DELTA_TIME,
+} from './config.js';
+
+// Main loop, game state and sector progression.
+// This class draws on the canvas but never touches the HTML interface.
+export class Game {
+  // onStateChange(state) is called when the numbers on the HUD change.
+  constructor(canvas, onStateChange) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.onStateChange = onStateChange;
+
+    this.state = {
+      bitsLeft: TOTAL_BITS,
+      sector: 1,
+      cycles: INITIAL_STATE.cycles,
+      finished: false,
+    };
+    this.stateChanged = true;
+
+    this.grid = new Grid();
+    this.ballSpeed = BALL.speed;
+    this.balls = Array.from({ length: INITIAL_STATE.balls }, () => new Ball());
+    this.pointer = null;
+    this.lastTime = null;
+
+    this.collect = this.collect.bind(this);
+    this.loop = this.loop.bind(this);
+
+    this.bindInput();
+    this.resize();
+    new ResizeObserver(() => this.resize()).observe(canvas);
+  }
+
+  start() {
+    requestAnimationFrame(this.loop);
+  }
+
+  loop(time) {
+    // Seconds since the last frame, so speed does not depend on frame rate.
+    const elapsed = this.lastTime === null ? 0 : (time - this.lastTime) / 1000;
+    this.lastTime = time;
+
+    this.update(Math.min(elapsed, MAX_DELTA_TIME));
+    this.draw();
+
+    if (this.stateChanged) {
+      this.onStateChange(this.state);
+      this.stateChanged = false;
+    }
+    requestAnimationFrame(this.loop);
+  }
+
+  update(deltaTime) {
+    if (this.state.finished) return;
+
+    for (const ball of this.balls) {
+      ball.update(deltaTime, this.grid, this.collect);
+    }
+    if (this.grid.cleared) this.advanceSector();
+  }
+
+  // Count a destroyed block and pay its reward.
+  collect(block) {
+    this.state.bitsLeft--;
+    this.state.cycles += block.reward;
+    this.stateChanged = true;
+  }
+
+  // Pay for something. Returns false if there are not enough cycles.
+  spend(amount) {
+    if (this.state.cycles < amount) return false;
+    this.state.cycles -= amount;
+    this.stateChanged = true;
+    return true;
+  }
+
+  addBall() {
+    const ball = new Ball();
+    ball.setSpeed(this.ballSpeed);
+    this.balls.push(ball);
+  }
+
+  setBallSpeed(speed) {
+    this.ballSpeed = speed;
+    this.balls.forEach((ball) => ball.setSpeed(speed));
+  }
+
+  advanceSector() {
+    if (this.state.sector >= TOTAL_SECTORS) {
+      this.state.finished = true;
+    } else {
+      this.state.sector++;
+      this.grid.generate();
+      this.balls.forEach((ball) => ball.reset());
+    }
+    this.stateChanged = true;
+  }
+
+  // Manual damage from a click or tap.
+  clickAt(x, y) {
+    if (this.state.finished) return;
+    const block = this.grid.blockAt(x, y);
+    if (block && this.grid.hit(block, CLICK_DAMAGE)) {
+      this.collect(block);
+      if (this.grid.cleared) this.advanceSector();
+    }
+  }
+
+  bindInput() {
+    this.canvas.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      const { x, y } = this.toCanvasPoint(event);
+      this.clickAt(x, y);
+    });
+    this.canvas.addEventListener('pointermove', (event) => {
+      this.pointer = this.toCanvasPoint(event);
+    });
+    this.canvas.addEventListener('pointerleave', () => {
+      this.pointer = null;
+    });
+  }
+
+  // Convert a mouse position into logical canvas coordinates.
+  toCanvasPoint(event) {
+    const bounds = this.canvas.getBoundingClientRect();
+    // clientLeft/clientTop and clientWidth/clientHeight skip the CSS border.
+    return {
+      x: ((event.clientX - bounds.left - this.canvas.clientLeft) / this.canvas.clientWidth) * CANVAS.width,
+      y: ((event.clientY - bounds.top - this.canvas.clientTop) / this.canvas.clientHeight) * CANVAS.height,
+    };
+  }
+
+  // Keep the drawing sharp at any window size and pixel density.
+  resize() {
+    const scale = ((this.canvas.clientWidth || CANVAS.width) / CANVAS.width) * (window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(CANVAS.width * scale);
+    this.canvas.height = Math.round(CANVAS.height * scale);
+    this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    this.grid.setScale(scale);
+  }
+
+  draw() {
+    const { ctx } = this;
+    ctx.fillStyle = COLORS.background;
+    ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
+
+    const hovered = this.pointer ? this.grid.blockAt(this.pointer.x, this.pointer.y) : null;
+    this.grid.draw(ctx, hovered);
+
+    if (this.state.finished) {
+      ctx.fillStyle = COLORS.oneBlock;
+      ctx.font = 'bold 40px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('ALL 640K CLEARED', CANVAS.width / 2, CANVAS.height / 2);
+      return;
+    }
+
+    for (const ball of this.balls) ball.draw(ctx);
+  }
+}

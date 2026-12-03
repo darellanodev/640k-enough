@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>640K Enough</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230D1117'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%2310B981'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="title-bar">
+        <h1>640K Enough</h1>
+        <p>"640K ought to be enough for anybody." Free every bit.</p>
+        <span id="version" class="version"></span>
+      </header>
+
+      <section class="hud" aria-label="Game status">
+        <div class="stat">
+          <span class="label">Bits left</span>
+          <span class="value" id="bits-left"></span>
+        </div>
+        <div class="stat">
+          <span class="label">RAM cleared</span>
+          <span class="value" id="percent-cleared"></span>
+        </div>
+        <div class="stat">
+          <span class="label">Sector</span>
+          <span class="value" id="sector"></span>
+        </div>
+        <div class="stat stat-currency">
+          <span class="label">CPU Cycles</span>
+          <span class="value" id="cycles"></span>
+        </div>
+        <div class="progress" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </section>
+
+      <section class="screen">
+        <canvas id="game-canvas" aria-label="Memory sector. Click a bit to break it."></canvas>
+        <p class="hint">Click a bit to break it. A "1" is worth more than a "0".</p>
+      </section>
+
+      <aside class="shop">
+        <h2>Shop</h2>
+        <p class="shop-note">Spend your CPU Cycles here.</p>
+        <ul id="shop-list"></ul>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

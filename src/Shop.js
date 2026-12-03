@@ -1,0 +1,44 @@
+import { UPGRADES, BALL, SPEED_PER_LEVEL } from './config.js';
+
+// Upgrade logic and pricing. No DOM code here.
+export class Shop {
+  constructor(game) {
+    this.game = game;
+    this.levels = Object.fromEntries(UPGRADES.map((upgrade) => [upgrade.id, 0]));
+  }
+
+  // Each level costs more than the one before.
+  getPrice(upgrade) {
+    return Math.floor(upgrade.basePrice * upgrade.growth ** this.levels[upgrade.id]);
+  }
+
+  // Returns true if the purchase worked.
+  buy(id) {
+    const upgrade = UPGRADES.find((item) => item.id === id);
+    if (!upgrade || this.levels[id] >= upgrade.maxLevel) return false;
+    if (!this.game.spend(this.getPrice(upgrade))) return false;
+
+    this.levels[id]++;
+    if (id === 'extraBall') this.game.addBall();
+    if (id === 'ballSpeed') this.game.setBallSpeed(BALL.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
+    return true;
+  }
+
+  // What the UI needs to show the list.
+  getItems() {
+    return UPGRADES.map((upgrade) => {
+      const level = this.levels[upgrade.id];
+      const maxed = level >= upgrade.maxLevel;
+      const price = this.getPrice(upgrade);
+      return {
+        id: upgrade.id,
+        name: upgrade.name,
+        description: upgrade.description,
+        level,
+        maxed,
+        price,
+        affordable: !maxed && this.game.state.cycles >= price,
+      };
+    });
+  }
+}

@@ -1,0 +1,193 @@
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --muted: #8b949e;
+  --accent: #10b981;
+  --cyan: #06b6d4;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-areas:
+    'title title'
+    'hud hud'
+    'screen shop';
+  gap: 12px;
+  max-width: 1260px;
+  margin: 0 auto;
+}
+
+.title-bar {
+  grid-area: title;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.title-bar h1 {
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+
+.title-bar p,
+.version,
+.hint,
+.shop-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.version {
+  margin-left: auto;
+}
+
+.hud,
+.shop {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.hud {
+  grid-area: hud;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.value {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-currency .value {
+  color: var(--cyan);
+}
+
+.progress {
+  grid-column: 1 / -1;
+  height: 4px;
+  background: var(--bg);
+}
+
+.progress-fill {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+.screen {
+  grid-area: screen;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5; /* Same ratio as CANVAS in config.js */
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.shop {
+  grid-area: shop;
+  align-self: start;
+  position: sticky;
+  top: 16px;
+  padding: 16px;
+}
+
+.shop h2 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.shop ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.shop button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.shop button:enabled:hover,
+.shop button:focus-visible {
+  border-color: var(--accent);
+}
+
+.shop button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.shop .price {
+  color: var(--cyan);
+}
+
+@media (max-width: 700px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'hud'
+      'screen'
+      'shop';
+  }
+
+  .shop {
+    position: static;
+  }
+
+  .hud {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
