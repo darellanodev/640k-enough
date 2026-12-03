@@ -116,7 +116,9 @@ body {
 
 #game-canvas {
   display: block;
-  width: 100%;
+  /* Never taller than the window. 190px is the room used above and below. */
+  width: min(100%, max(320px, (100vh - 190px) * 1.6));
+  margin: 0 auto;
   aspect-ratio: 8 / 5; /* Same ratio as CANVAS in config.js */
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -129,6 +131,9 @@ body {
   align-self: start;
   position: sticky;
   top: 16px;
+  /* On short windows the shop scrolls by itself. */
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
   padding: 16px;
 }
 
@@ -203,11 +208,20 @@ body {
       'shop';
   }
 
+  #game-canvas {
+    width: 100%;
+  }
+
   .shop {
     position: static;
+    max-height: none;
   }
 
   .hud {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.screen .hint {
+  text-align: center;
 }

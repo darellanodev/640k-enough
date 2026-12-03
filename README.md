@@ -84,6 +84,11 @@ npm run preview  # serve the production build
 
 ## Changelog
 
+### 0.4.1
+
+- Fixed: the game area now fits inside the window height on wide screens.
+- The shop scrolls by itself when the window is short.
+
 ### 0.4.0
 
 - New upgrades: Click Size and Click Bonus.
