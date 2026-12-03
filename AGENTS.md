@@ -67,7 +67,7 @@ Rules that follow from the pillars:
 | `src/config.js` | All constants and balance values |
 | `src/Game.js` | Loop, state, sector progression, canvas input |
 | `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
-| `src/BitBlock.js` | A single bit: value, health, reward, drawing |
+| `src/BitBlock.js` | A single bit: value, health, protected look, reward, drawing |
 | `src/Pulse.js` | Movement, bouncing, damage |
 | `src/PixelArt.js` | Pixel glyphs, pulse sprite, pixel snapping |
 | `src/Sound.js` | Sound effects made with the Web Audio API |
@@ -87,12 +87,16 @@ Rules that follow from the pillars:
 - `Shop.js` has no DOM or canvas code.
 - `main.js` may listen to page events (`pagehide`, `visibilitychange`) to save.
 - If the saved data shape changes, update `SAVE.format` and handle old saves,
-  so players do not lose progress.
+  so players do not lose progress. Format 2 (0.8.0) adds `health` and `maxHealth`
+  strings (base 36, one character per bit); format 1 is still accepted.
 
 ### Pulse types
 
 - `Pulse.type` is `normal`, `explosive` (shown as "Blast Pulse") or `piercing`.
 - Piercing pulses do not bounce on blocks; this is the intended exception.
+  They remember the bits they are crossing (`pierced`) and hit each one once per pass.
+- Blast pulses explode only when the first bit breaks.
+- Damage comes from `pulse.damage` (Pulse Damage upgrade). Clicks always use `CLICK_DAMAGE`.
 - A new type needs: a shop entry, a sprite and colors, and its effect in `Pulse.js`.
 
 ## Naming conventions

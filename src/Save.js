@@ -54,10 +54,14 @@ function upgradeOldNames(data) {
   return { ...data, levels };
 }
 
+function isHealthString(text) {
+  return typeof text === 'string' && text.length === BITS_PER_SECTOR && /^[0-9a-z]+$/.test(text);
+}
+
 function isValid(data) {
   const isCount = (value) => Number.isInteger(value) && value >= 0;
   return (
-    data?.format === SAVE.format &&
+    (data?.format === 1 || data?.format === SAVE.format) &&
     isCount(data.cycles) &&
     isCount(data.sector) &&
     data.sector >= 1 &&
@@ -65,6 +69,8 @@ function isValid(data) {
     typeof data.bits === 'string' &&
     data.bits.length === BITS_PER_SECTOR &&
     /^[01.]+$/.test(data.bits) &&
+    // Saves from before 0.8.0 (format 1) have no health strings.
+    (data.format === 1 || (isHealthString(data.health) && isHealthString(data.maxHealth))) &&
     typeof data.levels === 'object' &&
     data.levels !== null &&
     Object.values(data.levels).every(isCount)

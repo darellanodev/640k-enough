@@ -39,6 +39,7 @@ export class Game {
     this.effects = new Effects();
     this.clickSize = 0; // Index in CLICK_PATTERNS
     this.clickBonus = 0; // Extra cycles per clicked bit
+    this.pulseDamage = PULSE.damage;
     this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
     this.pointer = null;
     this.lastTime = null;
@@ -46,6 +47,7 @@ export class Game {
     // What the pulses report. Created once, not on every frame.
     this.pulseEvents = {
       destroyed: (block) => this.collect(block),
+      armor: () => this.onSound('armor'),
       wall: () => this.onSound('wall'),
       blast: () => this.onSound('blast'),
     };
@@ -96,11 +98,11 @@ export class Game {
   }
 
   getSaveData() {
-    return { sector: this.state.sector, cycles: this.state.cycles, bits: this.grid.serialize() };
+    return { sector: this.state.sector, cycles: this.state.cycles, ...this.grid.serialize() };
   }
 
-  load({ sector, cycles, bits }) {
-    this.grid.restore(bits);
+  load({ sector, cycles, bits, health, maxHealth }) {
+    this.grid.restore(bits, health, maxHealth);
     this.state.sector = sector;
     this.state.cycles = cycles;
     // Bits left comes from the sector and the grid, so they always agree.
@@ -121,6 +123,7 @@ export class Game {
   addPulse(type) {
     const pulse = new Pulse(type);
     pulse.setSpeed(this.pulseSpeed);
+    pulse.damage = this.pulseDamage;
     this.pulses.push(pulse);
   }
 
@@ -129,13 +132,20 @@ export class Game {
     this.pulses.forEach((pulse) => pulse.setSpeed(speed));
   }
 
+  setPulseDamage(damage) {
+    this.pulseDamage = damage;
+    this.pulses.forEach((pulse) => {
+      pulse.damage = damage;
+    });
+  }
+
   advanceSector() {
     this.onSound('sector');
     if (this.state.sector >= TOTAL_SECTORS) {
       this.state.finished = true;
     } else {
       this.state.sector++;
-      this.grid.generate();
+      this.grid.generate(this.state.sector);
       this.pulses.forEach((pulse) => pulse.reset());
     }
     this.stateChanged = true;
@@ -146,6 +156,7 @@ export class Game {
     if (this.state.finished) return;
     for (const block of this.grid.blocksInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
       if (this.grid.hit(block, CLICK_DAMAGE)) this.collect(block, this.clickBonus);
+      else this.onSound('armor');
     }
     if (this.grid.cleared) this.advanceSector();
   }

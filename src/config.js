@@ -46,6 +46,11 @@ export const COLORS = {
   piercing: '#9D9BF0',
   piercingLight: '#DAD9FB',
   piercingShade: '#605DB4',
+  // Protected bits: a steel frame and one pip per hit left.
+  armor: '#8B9BB4',
+  armorLight: '#B4C0D4',
+  armorShade: '#56647C',
+  armorPip: '#CBD5E1',
   hover: '#06B6D4',
   number: '#7DD3E0',
 };
@@ -68,6 +73,26 @@ export const CLICK_DAMAGE = 1;
 
 export const BLOCK_HEALTH = 1;
 
+// Protected memory: some bits take several hits. They pay more cycles
+// (reward x health). Special pulses are slowed down by them: a blast only
+// goes off when its first bit breaks, and a piercing pulse hits each bit once per pass.
+export const PROTECTED = {
+  firstSector: 3, // Sectors 1 and 2 have no protected bits
+  baseChance: 0.1, // Chance for a bit to be protected in the first sector with protection
+  chancePerSector: 0.02, // Added for every sector after that
+  maxChance: 0.6,
+  // [first sector, health]. The last row that matches the sector is used.
+  healthTiers: [
+    [3, 2],
+    [10, 3],
+    [25, 4],
+    [50, 5],
+    [100, 6],
+  ],
+};
+// The biggest health a bit can have. Pips and the save format depend on it (max 35).
+export const MAX_BLOCK_HEALTH = 6;
+
 // Currency (CPU Cycles) given when a bit is destroyed.
 export const REWARD = {
   zero: 1,
@@ -87,8 +112,9 @@ export const MAX_DELTA_TIME = 0.05;
 export const UPGRADES = [
   { id: 'extraPulse', name: 'Extra Pulse', description: 'One more pulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
   { id: 'pulseSpeed', name: 'Pulse Speed', description: '+10% speed', basePrice: 80, growth: 1.5, maxLevel: 10 },
-  { id: 'piercingPulse', name: 'Piercing Pulse', description: 'Goes through bits', basePrice: 300, growth: 2.2, maxLevel: 5 },
-  { id: 'explosivePulse', name: 'Blast Pulse', description: 'Breaks 3x3 bits', basePrice: 500, growth: 2.2, maxLevel: 5 },
+  { id: 'pulseDamage', name: 'Pulse Damage', description: '+1 damage', basePrice: 120, growth: 2, maxLevel: 9 },
+  { id: 'piercingPulse', name: 'Piercing Pulse', description: 'Goes through bits', basePrice: 800, growth: 2.4, maxLevel: 5 },
+  { id: 'explosivePulse', name: 'Blast Pulse', description: 'Breaks 3x3 bits', basePrice: 600, growth: 2.2, maxLevel: 5 },
   { id: 'clickSize', name: 'Click Size', description: 'Bigger click', basePrice: 100, growth: 3, maxLevel: 4 },
   { id: 'clickBonus', name: 'Click Bonus', description: '+1 per click bit', basePrice: 60, growth: 1.7, maxLevel: 10 },
 ];
@@ -96,9 +122,12 @@ export const UPGRADES = [
 // Speed added per Pulse Speed level (0.1 = 10% of the starting speed).
 export const SPEED_PER_LEVEL = 0.1;
 
+// Damage added to every pulse per Pulse Damage level.
+export const DAMAGE_PER_LEVEL = 1;
+
 export const SAVE = {
   key: '640k-enough-save',
-  format: 1, // Increase if the shape of the saved data changes.
+  format: 2, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 
@@ -139,6 +168,7 @@ export const SOUND = {
     wall: { wave: 'triangle', gain: 0.15, minGap: 0.09, notes: [[196, 0, 0.04]] },
     zero: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[330, 0, 0.06]] },
     one: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[494, 0, 0.04], [659, 0.04, 0.06]] },
+    armor: { wave: 'square', gain: 0.14, minGap: 0.06, notes: [[262, 0, 0.035]] },
     blast: { wave: 'sawtooth', gain: 0.25, minGap: 0.12, notes: [[110, 0, 0.12], [73, 0.03, 0.14]] },
     buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },

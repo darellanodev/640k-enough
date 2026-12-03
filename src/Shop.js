@@ -1,4 +1,4 @@
-import { UPGRADES, PULSE, SPEED_PER_LEVEL } from './config.js';
+import { UPGRADES, PULSE, SPEED_PER_LEVEL, DAMAGE_PER_LEVEL } from './config.js';
 
 // Upgrade logic and pricing. No DOM code here.
 export class Shop {
@@ -30,6 +30,7 @@ export class Shop {
     if (id === 'explosivePulse') this.game.addPulse('explosive');
     if (id === 'clickSize') this.game.clickSize = this.levels[id];
     if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
+    if (id === 'pulseDamage') this.game.setPulseDamage(PULSE.damage + this.levels[id] * DAMAGE_PER_LEVEL);
     if (id === 'pulseSpeed') this.game.setPulseSpeed(PULSE.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
   }
 

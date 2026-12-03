@@ -11,6 +11,8 @@ export class Pulse {
     this.radius = PULSE.radius;
     this.speed = PULSE.speed;
     this.damage = PULSE.damage;
+    // Bits a piercing pulse is crossing right now. Each one is hit once per pass.
+    this.pierced = [];
     this.reset();
   }
 
@@ -21,7 +23,8 @@ export class Pulse {
     const spread = PULSE.minStartAngle + Math.random() * (PULSE.maxStartAngle - PULSE.minStartAngle);
     const side = Math.random() < 0.5 ? -1 : 1;
     const angle = ((-90 + side * spread) * Math.PI) / 180;
-    this.idleTime = 0; // Seconds since the last destroyed bit
+    this.idleTime = 0; // Seconds since the last hit
+    this.pierced.length = 0;
     this.vx = Math.cos(angle) * this.speed;
     this.vy = Math.sin(angle) * this.speed;
   }
@@ -34,7 +37,7 @@ export class Pulse {
     this.speed = speed;
   }
 
-  // events.destroyed(block), events.wall() and events.blast() report what happened.
+  // events.destroyed(block), events.armor(), events.wall() and events.blast() report what happened.
   update(deltaTime, grid, events) {
     this.idleTime += deltaTime;
 
@@ -47,6 +50,7 @@ export class Pulse {
       // One axis at a time tells us which side was hit.
       this.moveAxis('x', 'vx', stepTime, grid, events);
       this.moveAxis('y', 'vy', stepTime, grid, events);
+      if (this.pierced.length > 0) this.forgetLeftBlocks(grid);
     }
   }
 
@@ -54,18 +58,23 @@ export class Pulse {
     const previous = this[position];
     this[position] += this[velocity] * time;
 
-    let block = grid.findCollision(this.x, this.y, this.radius);
     if (this.type === 'piercing') {
-      // Break everything on the way and keep going.
-      // If bits ever need more than one hit, hit each one only once per pass.
-      while (block && this.breakBlock(block, grid, events)) {
-        block = grid.findCollision(this.x, this.y, this.radius);
+      // Hit everything on the way and keep going. A bit that survives is
+      // remembered, so it takes one hit per pass and not one per step.
+      let block = grid.findCollision(this.x, this.y, this.radius, this.pierced);
+      while (block) {
+        if (!this.breakBlock(block, grid, events)) this.pierced.push(block);
+        block = grid.findCollision(this.x, this.y, this.radius, this.pierced);
       }
-    } else if (block) {
-      this[position] = previous;
-      this[velocity] = -this[velocity];
-      if (this.breakBlock(block, grid, events) && this.type === 'explosive') this.blast(block, grid, events);
-      return;
+    } else {
+      const block = grid.findCollision(this.x, this.y, this.radius);
+      if (block) {
+        this[position] = previous;
+        this[velocity] = -this[velocity];
+        // A blast only goes off when the first bit breaks, so protected bits slow it down.
+        if (this.breakBlock(block, grid, events) && this.type === 'explosive') this.blast(block, grid, events);
+        return;
+      }
     }
 
     const limit = position === 'x' ? CANVAS.width : CANVAS.height;
@@ -85,10 +94,23 @@ export class Pulse {
 
   // Returns true if the block was destroyed.
   breakBlock(block, grid, events) {
-    if (!grid.hit(block, this.damage)) return false;
     this.idleTime = 0;
+    if (!grid.hit(block, this.damage)) {
+      events.armor();
+      return false;
+    }
     events.destroyed(block);
     return true;
+  }
+
+  // Forget the bits this piercing pulse has left, so the next pass hits them again.
+  forgetLeftBlocks(grid) {
+    for (let i = this.pierced.length - 1; i >= 0; i--) {
+      const block = this.pierced[i];
+      if (block.alive && grid.touches(block, this.x, this.y, this.radius)) continue;
+      this.pierced[i] = this.pierced[this.pierced.length - 1];
+      this.pierced.pop();
+    }
   }
 
   // Also damage the blocks around the one that was hit.
