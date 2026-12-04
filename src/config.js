@@ -125,9 +125,49 @@ export const SPEED_PER_LEVEL = 0.1;
 // Damage added to every pulse per Pulse Damage level.
 export const DAMAGE_PER_LEVEL = 1;
 
+// Achievements are grouped in the sidebar in this order.
+export const ACHIEVEMENT_CATEGORIES = [
+  { id: 'memory', name: 'Memory Milestones' },
+  { id: 'shields', name: 'Shields & Pins' },
+  { id: 'pulses', name: 'Pulses & Upgrades' },
+  { id: 'cycles', name: 'CPU Cycles' },
+];
+
+// Each achievement unlocks once and pays its reward in CPU Cycles.
+// condition is either a counter name, 'allUpgrades' or 'finished'.
+export const ACHIEVEMENTS = [
+  { id: 'firstBit', category: 'memory', name: 'First Bit', description: 'Destroy your first bit.', condition: 'bitsCleared', threshold: 1, reward: 25 },
+  { id: 'firstByte', category: 'memory', name: 'First Byte', description: 'Destroy 8 bits in total.', condition: 'bitsCleared', threshold: 8, reward: 100 },
+  { id: 'cellCleared', category: 'memory', name: 'Cell Cleared', description: 'Clear your first Cell (64 Bytes).', condition: 'sectorsCleared', threshold: 1, reward: 500 },
+  { id: 'kilobyteClub', category: 'memory', name: 'Kilobyte Club', description: 'Clear your first Chip (1 KB).', condition: 'sectorsCleared', threshold: 16, reward: 5000 },
+  { id: 'memoryBank', category: 'memory', name: 'Memory Bank', description: 'Clear your first Bank (64 KB).', condition: 'sectorsCleared', threshold: 1024, reward: 100000 },
+  { id: 'halfwayThere', category: 'memory', name: 'Halfway There', description: 'Reach 320 KB of cleared memory.', condition: 'sectorsCleared', threshold: 5120, reward: 500000 },
+  { id: 'enoughForAnybody', category: 'memory', name: 'Enough For Anybody', description: 'Clear the entire 640 KB System.', condition: 'finished', threshold: 1, reward: 5000000 },
+
+  { id: 'looseScrew', category: 'shields', name: 'Loose Screw', description: 'Knock off your first Pin from a Shield.', condition: 'pinsKnocked', threshold: 1, reward: 300 },
+  { id: 'unscrewed', category: 'shields', name: 'Unscrewed', description: 'Break your first full Shield plate.', condition: 'platesBroken', threshold: 1, reward: 1500 },
+  { id: 'heavyDuty', category: 'shields', name: 'Heavy Duty', description: 'Break 25 Shield plates.', condition: 'platesBroken', threshold: 25, reward: 15000 },
+  { id: 'demolitionExpert', category: 'shields', name: 'Demolition Expert', description: 'Break 100 Shield plates.', condition: 'platesBroken', threshold: 100, reward: 75000 },
+
+  { id: 'secondPulse', category: 'pulses', name: 'Second Pulse', description: 'Buy your second pulse in the Shop.', condition: 'pulses', threshold: 2, reward: 250 },
+  { id: 'swarm', category: 'pulses', name: 'Swarm', description: 'Have 10 pulses bouncing at the same time.', condition: 'pulses', threshold: 10, reward: 2500 },
+  { id: 'overclocked', category: 'pulses', name: 'Overclocked', description: 'Have 50 pulses bouncing at the same time.', condition: 'pulses', threshold: 50, reward: 25000 },
+  { id: 'fullSpec', category: 'pulses', name: 'Full Spec', description: 'Buy at least one of every upgrade.', condition: 'allUpgrades', threshold: 1, reward: 10000 },
+
+  { id: 'pocketChange', category: 'cycles', name: 'Pocket Change', description: 'Earn 1,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 1000, reward: 200 },
+  { id: 'processorPower', category: 'cycles', name: 'Processor Power', description: 'Earn 50,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 50000, reward: 5000 },
+  { id: 'megaHertz', category: 'cycles', name: 'Mega Hertz', description: 'Earn 1,000,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 1000000, reward: 100000 },
+  { id: 'gigaHertz', category: 'cycles', name: 'Giga Hertz', description: 'Earn 10,000,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 10000000, reward: 1000000 },
+];
+
+export const ACHIEVEMENT_SETTINGS = {
+  toastMs: 4200,
+  maxToasts: 3,
+};
+
 export const SAVE = {
   key: '640k-enough-save',
-  format: 2, // Increase if the shape of the saved data changes.
+  format: 3, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 
@@ -171,6 +211,7 @@ export const SOUND = {
     armor: { wave: 'square', gain: 0.14, minGap: 0.06, notes: [[262, 0, 0.035]] },
     blast: { wave: 'sawtooth', gain: 0.25, minGap: 0.12, notes: [[110, 0, 0.12], [73, 0.03, 0.14]] },
     buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
+    achievement: { wave: 'triangle', gain: 0.35, minGap: 0.2, priority: true, notes: [[523, 0, 0.08], [659, 0.08, 0.08], [784, 0.16, 0.08], [1047, 0.24, 0.2]] },
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
   },
 };

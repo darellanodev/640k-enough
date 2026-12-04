@@ -7,7 +7,18 @@ import { SAVE } from './config.js';
 
 const ui = new UI();
 const sound = new Sound(readMuted());
-const game = new Game(document.getElementById('game-canvas'), refresh, (name) => sound.play(name));
+const game = new Game(
+  document.getElementById('game-canvas'),
+  refresh,
+  (name) => sound.play(name),
+  (achievement) => {
+    sound.play('achievement');
+    ui.showAchievementToast(achievement);
+    ui.updateAchievements(game.getAchievementItems());
+    refresh(game.state);
+    save();
+  },
+);
 const shop = new Shop(game);
 let savingEnabled = true;
 
@@ -47,7 +58,10 @@ const saved = readSave();
 if (saved) {
   game.load(saved);
   shop.load(saved.levels);
+  game.reconcileAchievements(shop.levels, shop.getTotalSpent());
 }
+ui.createAchievements(game.getAchievementItems());
+refresh(game.state);
 game.start();
 
 // Save often, and also when the player leaves or hides the page.

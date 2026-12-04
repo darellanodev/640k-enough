@@ -15,7 +15,9 @@ export function writeSave(data) {
 export function readSave() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE.key));
-    return isValid(data) ? upgradeOldNames(data) : null;
+    if (!isValid(data)) return null;
+    const upgraded = upgradeOldNames(data);
+    return { ...upgraded, achievements: normalizeAchievements(upgraded.achievements) };
   } catch {
     return null;
   }
@@ -58,10 +60,30 @@ function isHealthString(text) {
   return typeof text === 'string' && text.length === BITS_PER_SECTOR && /^[0-9a-z]+$/.test(text);
 }
 
+// Bad achievement data never rejects the save. Unknown ids are removed later.
+function normalizeAchievements(data) {
+  if (!data || typeof data !== 'object') return undefined;
+  const completed = Array.isArray(data.completed)
+    ? data.completed.filter((id) => typeof id === 'string')
+    : [];
+  const stats = data.stats && typeof data.stats === 'object' ? data.stats : {};
+  const count = (value) => (Number.isInteger(value) && value >= 0 ? value : 0);
+  return {
+    completed,
+    stats: {
+      bitsCleared: count(stats.bitsCleared),
+      sectorsCleared: count(stats.sectorsCleared),
+      pinsKnocked: count(stats.pinsKnocked),
+      platesBroken: count(stats.platesBroken),
+      cyclesEarned: count(stats.cyclesEarned),
+    },
+  };
+}
+
 function isValid(data) {
   const isCount = (value) => Number.isInteger(value) && value >= 0;
   return (
-    (data?.format === 1 || data?.format === SAVE.format) &&
+    [1, 2, 3].includes(data?.format) &&
     isCount(data.cycles) &&
     isCount(data.sector) &&
     data.sector >= 1 &&

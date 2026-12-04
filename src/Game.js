@@ -1,6 +1,7 @@
 import { Grid } from './Grid.js';
 import { Pulse } from './Pulse.js';
 import { Effects } from './Effects.js';
+import { Achievements } from './Achievements.js';
 import {
   PULSE,
   CANVAS,
@@ -13,6 +14,7 @@ import {
   CLICK_PATTERNS,
   INITIAL_STATE,
   MAX_DELTA_TIME,
+  UPGRADES,
 } from './config.js';
 
 // Main loop, game state and sector progression.
@@ -20,11 +22,13 @@ import {
 export class Game {
   // onStateChange(state) is called when the numbers on the HUD change.
   // onSound(name) is called when something should be heard.
-  constructor(canvas, onStateChange, onSound) {
+  // onAchievement(achievement) is called once for each new unlock.
+  constructor(canvas, onStateChange, onSound, onAchievement = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.onStateChange = onStateChange;
     this.onSound = onSound;
+    this.onAchievement = onAchievement;
 
     this.state = {
       bitsLeft: TOTAL_BITS,
@@ -43,11 +47,15 @@ export class Game {
     this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
     this.pointer = null;
     this.lastTime = null;
+    this.achievements = new Achievements();
+    this.upgradeLevels = UPGRADES.map(() => 0);
+    this.loading = false;
+    this.needsLegacyReconcile = false;
 
     // What the pulses report. Created once, not on every frame.
     this.pulseEvents = {
       destroyed: (block) => this.collect(block),
-      armor: () => this.onSound('armor'),
+      armor: (block) => this.armorHit(block),
       wall: () => this.onSound('wall'),
       blast: () => this.onSound('blast'),
     };
@@ -87,21 +95,68 @@ export class Game {
     if (this.grid.cleared) this.advanceSector();
   }
 
-  // Count a destroyed block and pay its reward.
+  // Count a destroyed block, its counters and its reward.
   collect(block, bonus = 0) {
     const reward = block.reward + bonus;
     this.effects.burst(block, reward);
     this.onSound(block.value === 1 ? 'one' : 'zero');
     this.state.bitsLeft--;
     this.state.cycles += reward;
+    this.achievements.recordBits();
+    this.achievements.recordCycles(reward);
+    if (block.armored) this.achievements.recordPlate();
     this.stateChanged = true;
+    this.checkAchievements();
+  }
+
+  // A hit that did not break the bit. Protected bits lose a pin.
+  armorHit(block) {
+    if (block?.armored) {
+      this.achievements.recordPin();
+      this.checkAchievements();
+    }
+    this.onSound('armor');
+  }
+
+  checkAchievements({ silent = false } = {}) {
+    if (this.loading) return [];
+    const unlocked = this.achievements.check({
+      pulses: this.pulses.length,
+      upgradeLevels: this.upgradeLevels,
+      finished: this.state.finished,
+    });
+    if (unlocked.length === 0) return unlocked;
+
+    // Rewards are paid directly, so they never count as earned cycles.
+    for (const achievement of unlocked) this.state.cycles += achievement.reward;
+    this.stateChanged = true;
+    if (!silent) {
+      for (const achievement of unlocked) this.onAchievement?.(achievement);
+    }
+    return unlocked;
+  }
+
+  setUpgradeLevels(levels) {
+    this.upgradeLevels = UPGRADES.map((upgrade) => levels?.[upgrade.id] ?? 0);
+    if (!this.loading) this.checkAchievements();
+  }
+
+  getAchievementItems() {
+    return this.achievements.getItems();
   }
 
   getSaveData() {
-    return { sector: this.state.sector, cycles: this.state.cycles, ...this.grid.serialize() };
+    return {
+      sector: this.state.sector,
+      cycles: this.state.cycles,
+      ...this.grid.serialize(),
+      achievements: this.achievements.serialize(),
+    };
   }
 
-  load({ sector, cycles, bits, health, maxHealth }) {
+  load({ sector, cycles, bits, health, maxHealth, achievements }) {
+    this.loading = true;
+    this.needsLegacyReconcile = !achievements;
     this.grid.restore(bits, health, maxHealth);
     this.state.sector = sector;
     this.state.cycles = cycles;
@@ -109,6 +164,27 @@ export class Game {
     const destroyed = BITS_PER_SECTOR - this.grid.remaining;
     this.state.bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - destroyed;
     this.state.finished = this.state.bitsLeft === 0;
+    this.achievements.load(achievements);
+    this.stateChanged = true;
+  }
+
+  // Called after the shop restores its levels. Old saves get counters rebuilt
+  // here and unlock their achievements without toasts or callbacks.
+  reconcileAchievements(levels, spent = 0) {
+    this.upgradeLevels = UPGRADES.map((upgrade) => levels?.[upgrade.id] ?? 0);
+    if (this.needsLegacyReconcile) {
+      const sectorsCleared = this.state.finished ? TOTAL_SECTORS : this.state.sector - 1;
+      this.achievements.reconstruct({
+        bitsCleared: TOTAL_BITS - this.state.bitsLeft,
+        sectorsCleared,
+        pinsKnocked: 0,
+        platesBroken: 0,
+        cyclesEarned: this.state.cycles + spent,
+      });
+      this.needsLegacyReconcile = false;
+    }
+    this.loading = false;
+    this.checkAchievements({ silent: true });
     this.stateChanged = true;
   }
 
@@ -141,6 +217,7 @@ export class Game {
 
   advanceSector() {
     this.onSound('sector');
+    this.achievements.recordSector();
     if (this.state.sector >= TOTAL_SECTORS) {
       this.state.finished = true;
     } else {
@@ -149,6 +226,7 @@ export class Game {
       this.pulses.forEach((pulse) => pulse.reset());
     }
     this.stateChanged = true;
+    this.checkAchievements();
   }
 
   // Manual damage from a click or tap.
@@ -156,7 +234,7 @@ export class Game {
     if (this.state.finished) return;
     for (const block of this.grid.blocksInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
       if (this.grid.hit(block, CLICK_DAMAGE)) this.collect(block, this.clickBonus);
-      else this.onSound('armor');
+      else this.armorHit(block);
     }
     if (this.grid.cleared) this.advanceSector();
   }

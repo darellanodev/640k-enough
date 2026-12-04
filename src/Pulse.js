@@ -96,7 +96,7 @@ export class Pulse {
   breakBlock(block, grid, events) {
     this.idleTime = 0;
     if (!grid.hit(block, this.damage)) {
-      events.armor();
+      events.armor(block);
       return false;
     }
     events.destroyed(block);

@@ -41,11 +41,7 @@ Rules that follow from the pillars:
 ## Workflow
 
 - Build one agreed feature at a time. Do not add features that were not requested.
-- Every delivery is a zip of the full project, named `640k-enough-vX.Y.Z.zip`,
-  without `node_modules/` or `dist/`. It must run with `npm install && npm run dev`.
-- The project files must be at the **root of the zip**, with no top-level folder
-  inside it (`package.json` is at the root). From the project folder:
-  `zip -r ../640k-enough-vX.Y.Z.zip . -x 'node_modules/*' 'dist/*' '.git/*'`
+- Deliver changes directly in the project. Do not create delivery ZIP files.
 - End each delivery by stating the version, what it contains, and 2 or 3 suggested
   next features from the roadmap in `README.md`.
 
@@ -73,6 +69,7 @@ Rules that follow from the pillars:
 | `src/Sound.js` | Sound effects made with the Web Audio API |
 | `src/Effects.js` | Particles and floating numbers (pooled) |
 | `src/Shop.js` | Upgrade logic and scalable pricing |
+| `src/Achievements.js` | Achievement progress, counters and unlocks (no DOM) |
 | `src/UI.js` | All HTML updates |
 | `src/Save.js` | The only file that uses `localStorage` |
 
@@ -88,7 +85,8 @@ Rules that follow from the pillars:
 - `main.js` may listen to page events (`pagehide`, `visibilitychange`) to save.
 - If the saved data shape changes, update `SAVE.format` and handle old saves,
   so players do not lose progress. Format 2 (0.8.0) adds `health` and `maxHealth`
-  strings (base 36, one character per bit); format 1 is still accepted.
+  strings (base 36, one character per bit). Format 3 (0.9.0) adds achievement
+  progress and counters. Formats 1 and 2 are still accepted.
 
 ### Pulse types
 

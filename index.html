@@ -44,13 +44,28 @@
       </section>
 
       <aside class="shop">
-        <h2>Shop</h2>
-        <p class="shop-note">Prices in CPU Cycles.</p>
-        <ul id="shop-list"></ul>
-        <p class="shop-note save-note">Your game is saved automatically.</p>
-        <button type="button" id="reset-button" class="reset">Reset game</button>
+        <div class="tabs" role="tablist" aria-label="Sidebar">
+          <button type="button" class="tab" id="shop-tab" role="tab" aria-selected="true" aria-controls="shop-panel">Shop</button>
+          <button type="button" class="tab" id="achievements-tab" role="tab" aria-selected="false" aria-controls="achievements-panel" tabindex="-1">Achievements</button>
+        </div>
+
+        <section id="shop-panel" role="tabpanel" aria-labelledby="shop-tab">
+          <h2>Shop</h2>
+          <p class="shop-note">Prices in CPU Cycles.</p>
+          <ul id="shop-list"></ul>
+          <p class="shop-note save-note">Your game is saved automatically.</p>
+          <button type="button" id="reset-button" class="reset">Reset game</button>
+        </section>
+
+        <section id="achievements-panel" role="tabpanel" aria-labelledby="achievements-tab" hidden>
+          <h2>Achievements</h2>
+          <p class="shop-note">Unlocked achievements pay CPU Cycles automatically.</p>
+          <div id="achievement-list" class="achievement-list"></div>
+        </section>
       </aside>
     </main>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

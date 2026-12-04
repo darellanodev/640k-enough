@@ -20,6 +20,7 @@ export class Shop {
 
     this.levels[id]++;
     this.apply(id);
+    this.game.setUpgradeLevels?.(this.levels);
     return true;
   }
 
@@ -43,6 +44,18 @@ export class Shop {
         this.apply(upgrade.id);
       }
     }
+    this.game.setUpgradeLevels?.(this.levels);
+  }
+
+  // Total cycles spent on upgrades for this save.
+  getTotalSpent() {
+    let total = 0;
+    for (const upgrade of UPGRADES) {
+      for (let level = 0; level < this.levels[upgrade.id]; level++) {
+        total += Math.floor(upgrade.basePrice * upgrade.growth ** level);
+      }
+    }
+    return total;
   }
 
   // What the UI needs to show the list.

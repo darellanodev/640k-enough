@@ -247,6 +247,122 @@ strong {
   border-color: var(--danger);
 }
 
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* The tab buttons keep the pixel frame but not the shop button layout. */
+.tabs .tab {
+  display: block;
+  width: auto;
+  text-align: center;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.tabs .tab[aria-selected='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+[role='tabpanel'][hidden] {
+  display: none;
+}
+
+.achievement-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.achievement-group {
+  margin-top: 10px;
+}
+
+.achievement-category {
+  margin-top: 4px;
+  font-size: 20px;
+  color: var(--cyan);
+}
+
+.achievement {
+  padding: 5px 8px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+  opacity: 0.75;
+}
+
+.achievement.completed {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.achievement-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.achievement-head strong {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.achievement-reward {
+  color: var(--cyan);
+  white-space: nowrap;
+}
+
+.achievement-description {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.achievement-status {
+  display: inline-block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.achievement.completed .achievement-status {
+  color: var(--accent);
+}
+
+.toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(92vw, 520px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  padding: 6px 10px;
+  text-align: center;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  box-shadow: 3px 3px 0 var(--shadow);
+  opacity: 1;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast.toast-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
 @media (max-width: 700px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
