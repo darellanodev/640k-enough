@@ -44,6 +44,9 @@ starting point of this game.
 - From sector 3, some bits are **protected**. They have a steel frame and one pip
   for each hit they can still take. They pay more: reward x their health.
   Deeper sectors have more of them, and tougher ones (up to 6 hits).
+- **Shields** are steel plates over a rectangle of bits. They block pulses,
+  clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
+  Pins left the plate is loose, and the next hit drops it, exposing the bits.
 - Use the two tabs on the right (below the game on small screens). **Shop** sells
   upgrades: Extra Pulse, Pulse Speed, Pulse Damage (+1 damage for every pulse),
   Piercing Pulse (goes through bits and only bounces on walls), Blast Pulse
@@ -87,6 +90,7 @@ npm run preview  # serve the production build
     ├── Game.js       # Main loop, state, sectors, input
     ├── Grid.js       # The 512 bits of a sector, collision search
     ├── BitBlock.js   # One bit
+    ├── Shield.js     # Shield plate, Pins and their state
     ├── Pulse.js      # Pulse movement, bounces and damage
     ├── Effects.js    # Particles and floating numbers
     ├── PixelArt.js   # Pixel glyphs, pulse sprite, pixel snapping
@@ -112,11 +116,25 @@ npm run preview  # serve the production build
 | **0.7.0** (done) | Special pulses: piercing and blast |
 | **0.8.0** (done) | Protected bits (more health), pulse damage upgrade and balance pass |
 | **0.9.0** (done) | Achievements and sidebar tabs (Shop / Achievements) |
-| 0.10.0 | Offline progress |
-| 0.11.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.10.0** (done) | Shields: steel plates held by Pins |
+| 0.11.0 | Offline progress |
+| 0.12.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.10.0
+
+- Shields: from the first sector, a steel plate can cover a rectangle of bits.
+  Pulses, clicks and blasts cannot damage the bits under it.
+- Every pulse hit or click knocks off the nearest Pin. When the last Pin is gone,
+  the plate is loose and the next hit drops it. A falling plate stops blocking
+  immediately, so the exposed bits can be hit in the same pulse movement.
+- Pins and plates fall with gravity, a slight rotation and a fade out.
+- New `pin` and `plate` sounds made with the Web Audio API.
+- The first sector always has a Shield; later sectors have a 70% chance of one.
+- Save format 4 stores Shields. Formats 1 to 3 still load without Shields.
+- Roadmap: Offline progress moved to 0.11.0.
 
 ### 0.9.0
 

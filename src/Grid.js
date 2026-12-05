@@ -1,12 +1,13 @@
 import { BitBlock } from './BitBlock.js';
-import { CANVAS, GRID, COLORS, PIXEL, BLOCK_HEALTH, MAX_BLOCK_HEALTH, PROTECTED } from './config.js';
+import { Shield, pinCenter } from './Shield.js';
+import { CANVAS, GRID, COLORS, PIXEL, BLOCK_HEALTH, MAX_BLOCK_HEALTH, PROTECTED, SHIELD } from './config.js';
 import { snap } from './PixelArt.js';
 
 // Health of a new bit. Deeper sectors have more and tougher protected bits.
-function rollHealth(sector) {
+function rollHealth(sector, random = Math.random) {
   if (sector < PROTECTED.firstSector) return BLOCK_HEALTH;
   const chance = Math.min(PROTECTED.maxChance, PROTECTED.baseChance + (sector - PROTECTED.firstSector) * PROTECTED.chancePerSector);
-  if (Math.random() >= chance) return BLOCK_HEALTH;
+  if (random() >= chance) return BLOCK_HEALTH;
 
   let health = BLOCK_HEALTH;
   for (const [firstSector, tierHealth] of PROTECTED.healthTiers) {
@@ -40,22 +41,130 @@ export class Grid {
 
     this.blocks = [];
     this.remaining = 0;
+    this.shields = [];
+    this.coverage = new Map();
+    this.pinGeometry = {
+      left: this.left,
+      top: this.top,
+      cellWidth: this.cellWidth,
+      cellHeight: this.cellHeight,
+      blockWidth: GRID.blockWidth,
+      blockHeight: GRID.blockHeight,
+    };
     this.generate(1);
   }
 
-  // Fill the sector with new random bits.
-  generate(sector) {
+  // Fill the sector with new random bits and maybe one Shield.
+  generate(sector, random = Math.random) {
     this.blocks = [];
     for (let row = 0; row < GRID.rows; row++) {
       for (let column = 0; column < GRID.columns; column++) {
         const x = this.left + column * this.cellWidth;
         const y = this.top + row * this.cellHeight;
-        const value = Math.random() < 0.5 ? 0 : 1;
-        this.blocks.push(new BitBlock(x, y, GRID.blockWidth, GRID.blockHeight, value, rollHealth(sector)));
+        const value = random() < 0.5 ? 0 : 1;
+        this.blocks.push(new BitBlock(x, y, GRID.blockWidth, GRID.blockHeight, value, rollHealth(sector, random)));
       }
     }
     this.remaining = this.blocks.length;
+    this.generateShields(sector, random);
     this.dirty = true;
+  }
+
+  generateShields(sector, random) {
+    this.shields = [];
+    if (sector < SHIELD.firstSector) {
+      this.rebuildCoverage();
+      return;
+    }
+
+    const forced = sector === SHIELD.firstSector && SHIELD.guaranteedFirst;
+    const count = forced || random() < SHIELD.baseChance ? SHIELD.maxPerSector : 0;
+    for (let index = 0; index < count; index += 1) {
+      const shield = this.placeShield(random);
+      if (shield) this.shields.push(shield);
+    }
+    this.rebuildCoverage();
+  }
+
+  placeShield(random) {
+    for (let attempt = 0; attempt < SHIELD.placementAttempts; attempt += 1) {
+      const width = SHIELD.minWidth + Math.floor(random() * (SHIELD.maxWidth - SHIELD.minWidth + 1));
+      const height = SHIELD.minHeight + Math.floor(random() * (SHIELD.maxHeight - SHIELD.minHeight + 1));
+      const maxColumn = GRID.columns - SHIELD.margin - width;
+      const maxRow = GRID.rows - SHIELD.margin - height;
+      const column = SHIELD.margin + Math.floor(random() * (maxColumn - SHIELD.margin + 1));
+      const row = SHIELD.margin + Math.floor(random() * (maxRow - SHIELD.margin + 1));
+      if (!this.overlapsShield(column, row, width, height)) {
+        return new Shield(column, row, width, height);
+      }
+    }
+    return null;
+  }
+
+  overlapsShield(column, row, width, height) {
+    return this.shields.some((shield) => (
+      column < shield.column + shield.width &&
+      column + width > shield.column &&
+      row < shield.row + shield.height &&
+      row + height > shield.row
+    ));
+  }
+
+  rebuildCoverage() {
+    this.coverage.clear();
+    for (const shield of this.shields) {
+      if (!shield.covering) continue;
+      for (let row = shield.row; row < shield.row + shield.height; row += 1) {
+        for (let column = shield.column; column < shield.column + shield.width; column += 1) {
+          this.coverage.set(row * GRID.columns + column, shield);
+        }
+      }
+    }
+  }
+
+  isCovered(column, row) {
+    return this.coverage.has(row * GRID.columns + column);
+  }
+
+  shieldAt(px, py) {
+    const column = Math.floor((px - this.left) / this.cellWidth);
+    const row = Math.floor((py - this.top) / this.cellHeight);
+    if (column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows) return null;
+    return this.coverage.get(row * GRID.columns + column) ?? null;
+  }
+
+  shieldRect(shield) {
+    return {
+      x: this.left + shield.column * this.cellWidth,
+      y: this.top + shield.row * this.cellHeight,
+      width: shield.width * this.cellWidth - GRID.gap,
+      height: shield.height * this.cellHeight - GRID.gap,
+    };
+  }
+
+  findShieldCollision(cx, cy, radius) {
+    for (const shield of this.shields) {
+      if (!shield.covering) continue;
+      const rect = this.shieldRect(shield);
+      const dx = cx - Math.max(rect.x, Math.min(cx, rect.x + rect.width));
+      const dy = cy - Math.max(rect.y, Math.min(cy, rect.y + rect.height));
+      if (dx * dx + dy * dy < radius * radius) return shield;
+    }
+    return null;
+  }
+
+  // A hit on a plate: knock one Pin, or drop the loose plate.
+  hitShield(shield, px, py) {
+    if (shield.state === 'loose') {
+      if (!shield.drop()) return null;
+      this.rebuildCoverage();
+      this.dirty = true;
+      return { kind: 'drop', shield };
+    }
+    const pin = shield.knockNearestPin(px, py, this.pinGeometry);
+    if (!pin) return null;
+    this.dirty = true;
+    return { kind: 'pin', shield, pin };
   }
 
   // Three strings with one character per bit:
@@ -69,11 +178,17 @@ export class Grid {
       health += block.alive ? block.health.toString(36) : '0';
       maxHealth += block.alive ? block.maxHealth.toString(36) : '0';
     }
-    return { bits, health, maxHealth };
+    return {
+      bits,
+      health,
+      maxHealth,
+      shields: this.shields.filter((shield) => shield.covering).map((shield) => shield.serialize()),
+    };
   }
 
   // health and maxHealth are missing in saves from before 0.8.0: every bit then has 1 health.
-  restore(bits, health, maxHealth) {
+  // shields are missing in saves from before 0.10.0: they appear in the next sector.
+  restore(bits, health, maxHealth, shields = null) {
     this.blocks.forEach((block, index) => {
       const destroyed = bits[index] === '.';
       block.value = bits[index] === '1' ? 1 : 0;
@@ -81,6 +196,8 @@ export class Grid {
       const left = Math.min(block.maxHealth, Math.max(1, readDigit(health, index, block.maxHealth)));
       block.health = destroyed ? 0 : left;
     });
+    this.shields = Array.isArray(shields) ? shields.map((data) => Shield.from(data)).filter(Boolean) : [];
+    this.rebuildCoverage();
     this.remaining = this.blocks.filter((block) => block.alive).length;
     this.dirty = true;
   }
@@ -109,6 +226,7 @@ export class Grid {
       const c = column + dx;
       const r = row + dy;
       if (c < 0 || c >= GRID.columns || r < 0 || r >= GRID.rows) continue;
+      if (this.isCovered(c, r)) continue;
       const block = this.blocks[r * GRID.columns + c];
       if (block.alive) found.push(block);
     }
@@ -135,6 +253,7 @@ export class Grid {
 
     for (let row = firstRow; row <= lastRow; row++) {
       for (let column = firstColumn; column <= lastColumn; column++) {
+        if (this.isCovered(column, row)) continue;
         const block = this.blocks[row * GRID.columns + column];
         if (!block.alive || (skip !== null && skip.includes(block))) continue;
         const dx = cx - Math.max(block.x, Math.min(cx, block.x + block.width));
@@ -166,6 +285,39 @@ export class Grid {
     this.dirty = true;
   }
 
+  drawShields(ctx) {
+    for (const shield of this.shields) {
+      if (!shield.covering) continue;
+      const rect = this.shieldRect(shield);
+
+      ctx.globalAlpha = SHIELD.plateAlpha;
+      ctx.fillStyle = COLORS.shieldPlate;
+      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+      ctx.globalAlpha = Math.min(1, SHIELD.plateAlpha + 0.25);
+      ctx.fillStyle = COLORS.shieldPlateLight;
+      ctx.fillRect(rect.x, rect.y, rect.width, PIXEL);
+      ctx.fillRect(rect.x, rect.y, PIXEL, rect.height);
+      ctx.fillStyle = COLORS.shieldPlateShade;
+      ctx.fillRect(rect.x, rect.y + rect.height - PIXEL, rect.width, PIXEL);
+      ctx.fillRect(rect.x + rect.width - PIXEL, rect.y, PIXEL, rect.height);
+      ctx.globalAlpha = 1;
+
+      const size = SHIELD.pinSize;
+      for (let index = 0; index < shield.pins.length; index += 1) {
+        if (!shield.pins[index]) continue;
+        const center = pinCenter(shield, shield.offsets[index], this.pinGeometry);
+        const x = snap(center.x - size / 2);
+        const y = snap(center.y - size / 2);
+        ctx.fillStyle = COLORS.shieldPin;
+        ctx.fillRect(x, y, size, size);
+        ctx.fillStyle = COLORS.shieldPinShade;
+        ctx.fillRect(x, y + size - PIXEL, size, PIXEL);
+        ctx.fillRect(x + size - PIXEL, y, PIXEL, size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   redrawCache() {
     const ctx = this.cache.getContext('2d');
     ctx.setTransform(this.cacheScale, 0, 0, this.cacheScale, 0, 0);
@@ -173,6 +325,7 @@ export class Grid {
     for (const block of this.blocks) {
       if (block.alive) block.draw(ctx);
     }
+    this.drawShields(ctx);
     this.dirty = false;
   }
 

@@ -1,4 +1,5 @@
 import { SAVE, SOUND, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+import { isValidShieldData } from './Shield.js';
 
 // Reads and writes the saved game in localStorage.
 // Storage can be blocked or full, so every access is protected.
@@ -82,8 +83,12 @@ function normalizeAchievements(data) {
 
 function isValid(data) {
   const isCount = (value) => Number.isInteger(value) && value >= 0;
+  const shieldsValid =
+    data?.format < 4 ||
+    (Array.isArray(data.shields) && data.shields.every((shield) => isValidShieldData(shield)));
   return (
-    [1, 2, 3].includes(data?.format) &&
+    [1, 2, 3, 4].includes(data?.format) &&
+    shieldsValid &&
     isCount(data.cycles) &&
     isCount(data.sector) &&
     data.sector >= 1 &&

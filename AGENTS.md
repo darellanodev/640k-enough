@@ -64,6 +64,7 @@ Rules that follow from the pillars:
 | `src/Game.js` | Loop, state, sector progression, canvas input |
 | `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
 | `src/BitBlock.js` | A single bit: value, health, protected look, reward, drawing |
+| `src/Shield.js` | Shield plate, its Pins and their state (no DOM) |
 | `src/Pulse.js` | Movement, bouncing, damage |
 | `src/PixelArt.js` | Pixel glyphs, pulse sprite, pixel snapping |
 | `src/Sound.js` | Sound effects made with the Web Audio API |
@@ -86,7 +87,8 @@ Rules that follow from the pillars:
 - If the saved data shape changes, update `SAVE.format` and handle old saves,
   so players do not lose progress. Format 2 (0.8.0) adds `health` and `maxHealth`
   strings (base 36, one character per bit). Format 3 (0.9.0) adds achievement
-  progress and counters. Formats 1 and 2 are still accepted.
+  progress and counters. Format 4 (0.10.0) adds shield plates and Pins.
+  Formats 1, 2 and 3 are still accepted.
 
 ### Pulse types
 

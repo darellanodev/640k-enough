@@ -13,6 +13,8 @@ export class Pulse {
     this.damage = PULSE.damage;
     // Bits a piercing pulse is crossing right now. Each one is hit once per pass.
     this.pierced = [];
+    // The Shield this pulse just bounced from, so one arrival knocks one Pin.
+    this.shieldIgnore = null;
     this.reset();
   }
 
@@ -25,6 +27,7 @@ export class Pulse {
     const angle = ((-90 + side * spread) * Math.PI) / 180;
     this.idleTime = 0; // Seconds since the last hit
     this.pierced.length = 0;
+    this.shieldIgnore = null;
     this.vx = Math.cos(angle) * this.speed;
     this.vy = Math.sin(angle) * this.speed;
   }
@@ -37,7 +40,7 @@ export class Pulse {
     this.speed = speed;
   }
 
-  // events.destroyed(block), events.armor(), events.wall() and events.blast() report what happened.
+  // Handlers report what happened: destroyed, armor, wall, blast, shieldPin and shieldDrop.
   update(deltaTime, grid, events) {
     this.idleTime += deltaTime;
 
@@ -51,12 +54,31 @@ export class Pulse {
       this.moveAxis('x', 'vx', stepTime, grid, events);
       this.moveAxis('y', 'vy', stepTime, grid, events);
       if (this.pierced.length > 0) this.forgetLeftBlocks(grid);
+      if (this.shieldIgnore && !grid.findShieldCollision(this.x, this.y, this.radius)) {
+        this.shieldIgnore = null;
+      }
     }
   }
 
   moveAxis(position, velocity, time, grid, events) {
     const previous = this[position];
     this[position] += this[velocity] * time;
+
+    const touching = grid.findShieldCollision(this.x, this.y, this.radius);
+    if (this.shieldIgnore && touching !== this.shieldIgnore) this.shieldIgnore = null;
+    const shield = this.shieldIgnore ? null : touching;
+    if (shield) {
+      const result = grid.hitShield(shield, this.x, this.y);
+      if (result?.kind === 'pin') {
+        this.idleTime = 0;
+        this[position] = previous;
+        this[velocity] = -this[velocity];
+        this.shieldIgnore = shield;
+        events.shieldPin?.(result.shield, result.pin);
+        return;
+      }
+      if (result?.kind === 'drop') events.shieldDrop?.(result.shield);
+    }
 
     if (this.type === 'piercing') {
       // Hit everything on the way and keep going. A bit that survives is

@@ -51,6 +51,12 @@ export const COLORS = {
   armorLight: '#B4C0D4',
   armorShade: '#56647C',
   armorPip: '#CBD5E1',
+  // Shields: a semi-transparent plate held by Pins.
+  shieldPlate: '#A9B7CC',
+  shieldPlateLight: '#C9D3E2',
+  shieldPlateShade: '#6B7A93',
+  shieldPin: '#D7DEE9',
+  shieldPinShade: '#7C8AA3',
   hover: '#06B6D4',
   number: '#7DD3E0',
 };
@@ -92,6 +98,29 @@ export const PROTECTED = {
 };
 // The biggest health a bit can have. Pips and the save format depend on it (max 35).
 export const MAX_BLOCK_HEALTH = 6;
+
+// Shields: a steel plate over a rectangle of bits. Each hit knocks off one
+// Pin; when none remain the plate is loose, and the next hit drops it.
+export const SHIELD = {
+  firstSector: 1,
+  guaranteedFirst: true,
+  baseChance: 0.7, // Chance of one Shield per sector after the guaranteed first
+  maxPerSector: 1,
+  minWidth: 3,
+  maxWidth: 5,
+  minHeight: 3,
+  maxHeight: 4,
+  margin: 1, // Free cells between a Shield and the grid edge
+  placementAttempts: 30,
+  plateInset: 2,
+  plateAlpha: 0.55,
+  pinSize: 4,
+  fallGravity: 900,
+  pinFadeSeconds: 0.8,
+  plateFadeSeconds: 1.2,
+  maxFallingPins: 32,
+  maxFallingPlates: 4,
+};
 
 // Currency (CPU Cycles) given when a bit is destroyed.
 export const REWARD = {
@@ -167,7 +196,7 @@ export const ACHIEVEMENT_SETTINGS = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 3, // Increase if the shape of the saved data changes.
+  format: 4, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 
@@ -209,6 +238,8 @@ export const SOUND = {
     zero: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[330, 0, 0.06]] },
     one: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[494, 0, 0.04], [659, 0.04, 0.06]] },
     armor: { wave: 'square', gain: 0.14, minGap: 0.06, notes: [[262, 0, 0.035]] },
+    pin: { wave: 'square', gain: 0.16, minGap: 0.05, notes: [[392, 0, 0.035]] },
+    plate: { wave: 'sawtooth', gain: 0.28, minGap: 0.2, notes: [[147, 0, 0.16], [98, 0.04, 0.18]] },
     blast: { wave: 'sawtooth', gain: 0.25, minGap: 0.12, notes: [[110, 0, 0.12], [73, 0.03, 0.14]] },
     buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
     achievement: { wave: 'triangle', gain: 0.35, minGap: 0.2, priority: true, notes: [[523, 0, 0.08], [659, 0.08, 0.08], [784, 0.16, 0.08], [1047, 0.24, 0.2]] },

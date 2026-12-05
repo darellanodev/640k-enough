@@ -58,6 +58,8 @@ export class Game {
       armor: (block) => this.armorHit(block),
       wall: () => this.onSound('wall'),
       blast: () => this.onSound('blast'),
+      shieldPin: (shield, pin) => this.handlePin(shield, pin),
+      shieldDrop: (shield) => this.handleDrop(shield),
     };
     this.loop = this.loop.bind(this);
 
@@ -104,18 +106,38 @@ export class Game {
     this.state.cycles += reward;
     this.achievements.recordBits();
     this.achievements.recordCycles(reward);
-    if (block.armored) this.achievements.recordPlate();
     this.stateChanged = true;
     this.checkAchievements();
   }
 
-  // A hit that did not break the bit. Protected bits lose a pin.
-  armorHit(block) {
-    if (block?.armored) {
-      this.achievements.recordPin();
-      this.checkAchievements();
-    }
+  // A hit that did not break the bit.
+  armorHit() {
     this.onSound('armor');
+  }
+
+  // A real Shield lost a Pin, or started falling.
+  handlePin(shield, pin) {
+    this.achievements.recordPin();
+    this.effects.fallPin(pin.x, pin.y);
+    this.onSound('pin');
+    this.stateChanged = true;
+    this.checkAchievements();
+  }
+
+  handleDrop(shield) {
+    this.achievements.recordPlate();
+    this.effects.fallPlate(this.grid.shieldRect(shield));
+    this.onSound('plate');
+    this.stateChanged = true;
+    this.checkAchievements();
+  }
+
+  hitShield(shield, x, y) {
+    const result = this.grid.hitShield(shield, x, y);
+    if (!result) return false;
+    if (result.kind === 'pin') this.handlePin(result.shield, result.pin);
+    else this.handleDrop(result.shield);
+    return true;
   }
 
   checkAchievements({ silent = false } = {}) {
@@ -154,10 +176,10 @@ export class Game {
     };
   }
 
-  load({ sector, cycles, bits, health, maxHealth, achievements }) {
+  load({ sector, cycles, bits, health, maxHealth, shields, achievements }) {
     this.loading = true;
     this.needsLegacyReconcile = !achievements;
-    this.grid.restore(bits, health, maxHealth);
+    this.grid.restore(bits, health, maxHealth, shields);
     this.state.sector = sector;
     this.state.cycles = cycles;
     // Bits left comes from the sector and the grid, so they always agree.
@@ -232,6 +254,11 @@ export class Game {
   // Manual damage from a click or tap.
   clickAt(x, y) {
     if (this.state.finished) return;
+    const shield = this.grid.shieldAt(x, y);
+    if (shield) {
+      this.hitShield(shield, x, y);
+      return;
+    }
     for (const block of this.grid.blocksInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
       if (this.grid.hit(block, CLICK_DAMAGE)) this.collect(block, this.clickBonus);
       else this.armorHit(block);

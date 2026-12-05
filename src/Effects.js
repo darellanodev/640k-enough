@@ -1,14 +1,22 @@
-import { EFFECTS, COLORS, PIXEL } from './config.js';
+import { EFFECTS, SHIELD, COLORS, PIXEL } from './config.js';
 import { snap, drawGlyphs } from './PixelArt.js';
 
-// Particles and floating numbers. Objects are created once and reused,
-// so nothing new is allocated while the game runs.
+// Particles, floating numbers and falling Shield pieces. Objects are created
+// once and reused, so nothing new is allocated while the game runs.
 export class Effects {
   constructor() {
     this.particles = Array.from({ length: EFFECTS.maxParticles }, () => ({ life: 0, x: 0, y: 0, vx: 0, vy: 0, value: 0 }));
     this.numbers = Array.from({ length: EFFECTS.maxNumbers }, () => ({ life: 0, x: 0, y: 0, text: '' }));
+    this.pins = Array.from({ length: SHIELD.maxFallingPins }, () => ({
+      life: 0, maxLife: 1, x: 0, y: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
+    }));
+    this.plates = Array.from({ length: SHIELD.maxFallingPlates }, () => ({
+      life: 0, maxLife: 1, x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
+    }));
     this.nextParticle = 0;
     this.nextNumber = 0;
+    this.nextPin = 0;
+    this.nextPlate = 0;
   }
 
   // Called when a block is destroyed. When a pool is full, the oldest is reused.
@@ -37,6 +45,34 @@ export class Effects {
     number.text = `+${reward}`;
   }
 
+  fallPin(x, y) {
+    const pin = this.pins[this.nextPin];
+    this.nextPin = (this.nextPin + 1) % this.pins.length;
+    pin.life = SHIELD.pinFadeSeconds;
+    pin.maxLife = SHIELD.pinFadeSeconds;
+    pin.x = x;
+    pin.y = y;
+    pin.vx = (Math.random() - 0.5) * 50;
+    pin.vy = -20;
+    pin.rotation = 0;
+    pin.spin = (Math.random() - 0.5) * 8;
+  }
+
+  fallPlate(rect) {
+    const plate = this.plates[this.nextPlate];
+    this.nextPlate = (this.nextPlate + 1) % this.plates.length;
+    plate.life = SHIELD.plateFadeSeconds;
+    plate.maxLife = SHIELD.plateFadeSeconds;
+    plate.x = rect.x;
+    plate.y = rect.y;
+    plate.width = rect.width;
+    plate.height = rect.height;
+    plate.vx = (Math.random() - 0.5) * 20;
+    plate.vy = 0;
+    plate.rotation = 0;
+    plate.spin = (Math.random() - 0.5) * 0.7;
+  }
+
   update(deltaTime) {
     for (const particle of this.particles) {
       if (particle.life <= 0) continue;
@@ -50,9 +86,27 @@ export class Effects {
       number.life -= deltaTime;
       number.y -= EFFECTS.numberRise * deltaTime;
     }
+    for (const pin of this.pins) {
+      if (pin.life <= 0) continue;
+      pin.life -= deltaTime;
+      pin.vy += SHIELD.fallGravity * deltaTime;
+      pin.x += pin.vx * deltaTime;
+      pin.y += pin.vy * deltaTime;
+      pin.rotation += pin.spin * deltaTime;
+    }
+    for (const plate of this.plates) {
+      if (plate.life <= 0) continue;
+      plate.life -= deltaTime;
+      plate.vy += SHIELD.fallGravity * deltaTime;
+      plate.x += plate.vx * deltaTime;
+      plate.y += plate.vy * deltaTime;
+      plate.rotation += plate.spin * deltaTime;
+    }
   }
 
   draw(ctx) {
+    this.drawPlates(ctx);
+    this.drawPins(ctx);
     this.drawParticles(ctx, 0, COLORS.zeroText);
     this.drawParticles(ctx, 1, COLORS.oneBlock);
 
@@ -63,6 +117,39 @@ export class Effects {
       drawGlyphs(ctx, number.text, number.x, number.y);
     }
     ctx.globalAlpha = 1;
+  }
+
+  drawPlates(ctx) {
+    for (const plate of this.plates) {
+      if (plate.life <= 0) continue;
+      const alpha = Math.max(0, plate.life / plate.maxLife);
+      ctx.save();
+      ctx.translate(snap(plate.x + plate.width / 2), snap(plate.y + plate.height / 2));
+      ctx.rotate(plate.rotation);
+      ctx.globalAlpha = alpha * (SHIELD.plateAlpha + 0.25);
+      ctx.fillStyle = COLORS.shieldPlate;
+      ctx.fillRect(-plate.width / 2, -plate.height / 2, plate.width, plate.height);
+      ctx.fillStyle = COLORS.shieldPlateShade;
+      ctx.fillRect(-plate.width / 2, plate.height / 2 - PIXEL, plate.width, PIXEL);
+      ctx.restore();
+    }
+  }
+
+  drawPins(ctx) {
+    for (const pin of this.pins) {
+      if (pin.life <= 0) continue;
+      const alpha = Math.max(0, pin.life / pin.maxLife);
+      const size = SHIELD.pinSize;
+      ctx.save();
+      ctx.translate(snap(pin.x), snap(pin.y));
+      ctx.rotate(pin.rotation);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = COLORS.shieldPin;
+      ctx.fillRect(-size / 2, -size / 2, size, size);
+      ctx.fillStyle = COLORS.shieldPinShade;
+      ctx.fillRect(-size / 2, size / 2 - PIXEL, size, PIXEL);
+      ctx.restore();
+    }
   }
 
   // One color at a time. Particles shrink as they get old.
