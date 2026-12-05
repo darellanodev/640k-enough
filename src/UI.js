@@ -1,6 +1,4 @@
 import {
-  TOTAL_BITS,
-  TOTAL_SECTORS,
   RESET_CONFIRM_MS,
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
@@ -11,11 +9,13 @@ const format = new Intl.NumberFormat('en-US');
 // Everything that changes the HTML interface. No canvas drawing here.
 export class UI {
   constructor() {
-    this.bitsLeft = document.getElementById('bits-left');
-    this.percent = document.getElementById('percent-cleared');
-    this.sector = document.getElementById('sector');
+    this.cellProgress = document.getElementById('cell-progress');
+    this.cellProgressFill = document.getElementById('cell-progress-fill');
+    this.locationPath = document.getElementById('location-path');
+    this.locationIndex = document.getElementById('location-index');
+    this.ramCleared = document.getElementById('ram-cleared');
     this.cycles = document.getElementById('cycles');
-    this.progressFill = document.getElementById('progress-fill');
+    this.locationButton = document.getElementById('location-button');
     this.shopList = document.getElementById('shop-list');
     this.version = document.getElementById('version');
     this.achievementList = document.getElementById('achievement-list');
@@ -93,13 +93,12 @@ export class UI {
   }
 
   update(state) {
-    const percent = ((TOTAL_BITS - state.bitsLeft) / TOTAL_BITS) * 100;
-    this.bitsLeft.textContent = format.format(state.bitsLeft);
-    // One bit is about 0.00002%, so we need many decimals.
-    this.percent.textContent = `${percent.toFixed(5)}%`;
-    this.sector.textContent = `${format.format(state.sector)} / ${format.format(TOTAL_SECTORS)}`;
+    this.cellProgress.textContent = state.cellProgress;
+    this.cellProgressFill.style.width = `${state.cellPercent}%`;
+    this.locationPath.textContent = state.locationPath;
+    this.locationIndex.textContent = state.locationIndex;
+    this.ramCleared.textContent = state.ramCleared;
     this.cycles.textContent = format.format(state.cycles);
-    this.progressFill.style.width = `${percent}%`;
   }
 
   // Create the buttons once. onBuy(id) is called on click.

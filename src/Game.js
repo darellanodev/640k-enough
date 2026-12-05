@@ -17,6 +17,12 @@ import {
   UPGRADES,
 } from './config.js';
 
+const formatNumber = new Intl.NumberFormat('en-US');
+
+function pad2(value) {
+  return String(value).padStart(2, '0');
+}
+
 // Main loop, game state and sector progression.
 // This class draws on the canvas but never touches the HTML interface.
 export class Game {
@@ -51,6 +57,7 @@ export class Game {
     this.upgradeLevels = UPGRADES.map(() => 0);
     this.loading = false;
     this.needsLegacyReconcile = false;
+    this.pendingAdvance = false;
 
     // What the pulses report. Created once, not on every frame.
     this.pulseEvents = {
@@ -81,7 +88,7 @@ export class Game {
     this.draw();
 
     if (this.stateChanged) {
-      this.onStateChange(this.state);
+      this.onStateChange(this.getState());
       this.stateChanged = false;
     }
     requestAnimationFrame(this.loop);
@@ -89,12 +96,16 @@ export class Game {
 
   update(deltaTime) {
     this.effects.update(deltaTime);
+    if (this.pendingAdvance) {
+      this.advanceSector();
+      return;
+    }
     if (this.state.finished) return;
 
     for (const pulse of this.pulses) {
       pulse.update(deltaTime, this.grid, this.pulseEvents);
     }
-    if (this.grid.cleared) this.advanceSector();
+    if (this.grid.cleared) this.completeCell();
   }
 
   // Count a destroyed block, its counters and its reward.
@@ -167,6 +178,24 @@ export class Game {
     return this.achievements.getItems();
   }
 
+  getState() {
+    const sectorIndex = this.state.sector - 1;
+    const bank = Math.floor(sectorIndex / 1024);
+    const chip = Math.floor((sectorIndex % 1024) / 16);
+    const cell = sectorIndex % 16;
+    const cellDestroyed = this.pendingAdvance ? BITS_PER_SECTOR : BITS_PER_SECTOR - this.grid.remaining;
+    const cellPercent = (cellDestroyed / BITS_PER_SECTOR) * 100;
+    const ramKb = (TOTAL_BITS - this.state.bitsLeft) / 8192;
+    return {
+      ...this.state,
+      cellProgress: `${cellDestroyed} / ${BITS_PER_SECTOR}`,
+      cellPercent,
+      locationPath: `B${pad2(bank)} › C${pad2(chip)} › CELL ${pad2(cell)}`,
+      locationIndex: `Cell ${formatNumber.format(sectorIndex + 1)} / ${formatNumber.format(TOTAL_SECTORS)}`,
+      ramCleared: `${ramKb.toFixed(1)} / 640 KB`,
+    };
+  }
+
   getSaveData() {
     return {
       sector: this.state.sector,
@@ -237,23 +266,31 @@ export class Game {
     });
   }
 
+  completeCell() {
+    if (this.pendingAdvance || this.state.finished) return;
+    this.pendingAdvance = true;
+    this.stateChanged = true;
+  }
+
   advanceSector() {
+    if (!this.pendingAdvance || this.state.finished) return;
+    this.pendingAdvance = false;
     this.onSound('sector');
+    // Record and check the cleared Cell before the next Cell becomes active.
     this.achievements.recordSector();
-    if (this.state.sector >= TOTAL_SECTORS) {
-      this.state.finished = true;
-    } else {
+    if (this.state.sector >= TOTAL_SECTORS) this.state.finished = true;
+    this.checkAchievements();
+    if (!this.state.finished) {
       this.state.sector++;
       this.grid.generate(this.state.sector);
       this.pulses.forEach((pulse) => pulse.reset());
     }
     this.stateChanged = true;
-    this.checkAchievements();
   }
 
   // Manual damage from a click or tap.
   clickAt(x, y) {
-    if (this.state.finished) return;
+    if (this.state.finished || this.pendingAdvance) return;
     const shield = this.grid.shieldAt(x, y);
     if (shield) {
       this.hitShield(shield, x, y);
@@ -263,7 +300,7 @@ export class Game {
       if (this.grid.hit(block, CLICK_DAMAGE)) this.collect(block, this.clickBonus);
       else this.armorHit(block);
     }
-    if (this.grid.cleared) this.advanceSector();
+    if (this.grid.cleared) this.completeCell();
   }
 
   bindInput() {

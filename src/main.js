@@ -15,7 +15,7 @@ const game = new Game(
     sound.play('achievement');
     ui.showAchievementToast(achievement);
     ui.updateAchievements(game.getAchievementItems());
-    refresh(game.state);
+    refresh();
     save();
   },
 );
@@ -26,7 +26,7 @@ function save() {
   if (savingEnabled) writeSave({ ...game.getSaveData(), levels: shop.levels });
 }
 
-function refresh(state) {
+function refresh(state = game.getState()) {
   ui.update(state);
   ui.updateShop(shop.getItems());
 }
@@ -35,7 +35,7 @@ ui.setVersion(__APP_VERSION__);
 ui.createShop(shop.getItems(), (id) => {
   if (shop.buy(id)) {
     sound.play('buy');
-    refresh(game.state);
+    refresh();
     save();
   }
 });
@@ -61,7 +61,7 @@ if (saved) {
   game.reconcileAchievements(shop.levels, shop.getTotalSpent());
 }
 ui.createAchievements(game.getAchievementItems());
-refresh(game.state);
+refresh();
 game.start();
 
 // Save often, and also when the player leaves or hides the page.
