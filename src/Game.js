@@ -58,6 +58,7 @@ export class Game {
     this.loading = false;
     this.needsLegacyReconcile = false;
     this.pendingAdvance = false;
+    this.paused = false;
 
     // What the pulses report. Created once, not on every frame.
     this.pulseEvents = {
@@ -84,7 +85,7 @@ export class Game {
     const elapsed = this.lastTime === null ? 0 : (time - this.lastTime) / 1000;
     this.lastTime = time;
 
-    this.update(Math.min(elapsed, MAX_DELTA_TIME));
+    if (!this.paused) this.update(Math.min(elapsed, MAX_DELTA_TIME));
     this.draw();
 
     if (this.stateChanged) {
@@ -176,6 +177,26 @@ export class Game {
 
   getAchievementItems() {
     return this.achievements.getItems();
+  }
+
+  // The map freezes the simulation, but the scene stays visible behind it.
+  pause() {
+    this.paused = true;
+  }
+
+  resume() {
+    this.paused = false;
+    this.lastTime = null; // Do not simulate the time spent in the map.
+  }
+
+  // Plain data for the map. The UI never receives Grid or BitBlock objects.
+  getMemoryMapData() {
+    return {
+      sector: this.state.sector,
+      currentIndex: this.state.sector - 1,
+      finished: this.state.finished,
+      currentBits: this.grid.blocks.map((block) => (block.alive ? block.value : -1)),
+    };
   }
 
   getState() {

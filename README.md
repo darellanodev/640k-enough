@@ -53,6 +53,10 @@ starting point of this game.
   (breaks a 3 x 3 area), Click Size (up to 15 bits per click) and Click Bonus.
 - **Achievements** shows 19 goals in four groups. Each one pays CPU Cycles once
   when completed and shows a short notice on screen.
+- Click the **Location** card in the HUD to open the **640K RAM Map**. It starts
+  with the whole System, and you can zoom into Banks, Chips and Cells. Right-click
+  or use the breadcrumbs to zoom out. Gameplay pauses while the map is open; click
+  the active Cell to go back to play.
 - Protected bits slow down special pulses: a Blast Pulse only explodes when
   the first bit breaks, and a Piercing Pulse hits each bit once per pass.
   Clicks always do 1 damage.
@@ -91,6 +95,7 @@ npm run preview  # serve the production build
     ├── Grid.js       # The 512 bits of a sector, collision search
     ├── BitBlock.js   # One bit
     ├── Shield.js     # Shield plate, Pins and their state
+    ├── MemoryMap.js  # 640K RAM map: Cell states and zoom views
     ├── Pulse.js      # Pulse movement, bounces and damage
     ├── Effects.js    # Particles and floating numbers
     ├── PixelArt.js   # Pixel glyphs, pulse sprite, pixel snapping
@@ -117,11 +122,23 @@ npm run preview  # serve the production build
 | **0.8.0** (done) | Protected bits (more health), pulse damage upgrade and balance pass |
 | **0.9.0** (done) | Achievements and sidebar tabs (Shop / Achievements) |
 | **0.10.0** (done) | Shields: steel plates held by Pins |
-| 0.11.0 | Offline progress |
-| 0.12.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.11.0** (done) | 640K RAM Map: System, Banks, Chips and Cells views |
+| 0.12.0 | Offline progress |
+| 0.13.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.11.0
+
+- New **640K RAM Map**, opened from the HUD Location card.
+- Four zoom levels: System (128 x 80 Cells), Banks, Chips and the 16 Cells of a
+  Chip. Left-click zooms in; right-click, breadcrumbs, Close or Escape zoom out.
+- The map shows real progress: completed Cells, the active Cell and empty Cells,
+  with a blinking `YOU ARE HERE` marker at every level.
+- Gameplay pauses while the map is open. Clicking the active Cell returns to play;
+  completed and future Cells are informational only.
+- No save format change. The map is built from the current sector and Cell bits.
 
 ### 0.10.0
 

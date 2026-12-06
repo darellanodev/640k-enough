@@ -65,6 +65,7 @@ Rules that follow from the pillars:
 | `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
 | `src/BitBlock.js` | A single bit: value, health, protected look, reward, drawing |
 | `src/Shield.js` | Shield plate, its Pins and their state (no DOM) |
+| `src/MemoryMap.js` | 640K RAM map: Cell states, zoom views and pixel drawing (no DOM) |
 | `src/Pulse.js` | Movement, bouncing, damage |
 | `src/PixelArt.js` | Pixel glyphs, pulse sprite, pixel snapping |
 | `src/Sound.js` | Sound effects made with the Web Audio API |
@@ -77,10 +78,11 @@ Rules that follow from the pillars:
 ### Canvas and DOM separation
 
 - Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Pulse.js`,
-  `Effects.js` and `PixelArt.js`.
+  `Effects.js`, `PixelArt.js` and `MemoryMap.js`.
 - HTML elements are read and changed only in `UI.js`.
-  Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events, and
-  `Grid.js` creates a hidden canvas as a drawing cache.
+  Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events,
+  `Grid.js` creates a hidden canvas as a drawing cache, and `UI.js` creates the
+  map canvases and passes them to `MemoryMap.js`.
 - `Game.js` reports state through a callback. It never imports `UI.js`.
 - `Shop.js` has no DOM or canvas code.
 - `main.js` may listen to page events (`pagehide`, `visibilitychange`) to save.

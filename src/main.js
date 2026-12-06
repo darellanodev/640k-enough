@@ -53,6 +53,11 @@ ui.bindReset(() => {
   deleteSave();
   location.reload();
 });
+ui.bindMemoryMap(
+  () => game.getMemoryMapData(),
+  () => game.pause(),
+  () => game.resume(),
+);
 
 const saved = readSave();
 if (saved) {

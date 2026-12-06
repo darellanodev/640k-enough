@@ -26,7 +26,7 @@
         </div>
         <div class="stat stat-location">
           <span class="label">Location</span>
-          <button type="button" id="location-button" class="location-button" aria-label="Open memory map (coming soon)">
+          <button type="button" id="location-button" class="location-button" aria-label="Open memory map">
             <span class="value location-path" id="location-path">B00 › C00 › CELL 00</span>
             <span class="stat-secondary" id="location-index">Cell 1 / 10,240</span>
           </button>
@@ -67,6 +67,19 @@
         </section>
       </aside>
     </main>
+
+    <dialog id="memory-map" class="memory-map">
+      <div class="memory-map-head">
+        <div>
+          <p class="map-title">640K RAM Map</p>
+          <nav id="map-breadcrumbs" class="map-breadcrumbs" aria-label="Memory map location"></nav>
+          <p class="map-stats" id="map-stats"></p>
+        </div>
+        <button type="button" id="map-close" class="map-close">Close</button>
+      </div>
+      <div id="map-viewport" class="map-viewport"></div>
+      <p class="map-hint" id="map-hint">Left-click to zoom in. Right-click to zoom out. Click the active Cell to return to play.</p>
+    </dialog>
 
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 

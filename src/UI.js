@@ -2,7 +2,16 @@ import {
   RESET_CONFIRM_MS,
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
+  MAP,
+  TOTAL_SECTORS,
 } from './config.js';
+import {
+  MemoryMap,
+  cellsInBank,
+  cellsInChip,
+  toBankChipCell,
+  toGlobalIndex,
+} from './MemoryMap.js';
 
 const format = new Intl.NumberFormat('en-US');
 
@@ -16,6 +25,14 @@ export class UI {
     this.ramCleared = document.getElementById('ram-cleared');
     this.cycles = document.getElementById('cycles');
     this.locationButton = document.getElementById('location-button');
+    this.memoryMapDialog = document.getElementById('memory-map');
+    this.mapBreadcrumbs = document.getElementById('map-breadcrumbs');
+    this.mapStats = document.getElementById('map-stats');
+    this.mapViewport = document.getElementById('map-viewport');
+    this.mapClose = document.getElementById('map-close');
+    this.memoryMap = new MemoryMap();
+    this.mapData = null;
+    this.getMapData = null;
     this.shopList = document.getElementById('shop-list');
     this.version = document.getElementById('version');
     this.achievementList = document.getElementById('achievement-list');
@@ -86,6 +103,218 @@ export class UI {
         onReset();
       }
     });
+  }
+
+  // The LOCATION card opens a zoomable map of the whole 640 KB.
+  bindMemoryMap(getData, onOpen, onClose) {
+    this.getMapData = getData;
+    this.onMapOpen = onOpen;
+    this.onMapClose = onClose;
+
+    this.locationButton.addEventListener('click', () => this.openMemoryMap());
+    this.mapClose.addEventListener('click', () => this.memoryMapDialog.close());
+    this.memoryMapDialog.addEventListener('close', () => this.onMapClose?.());
+
+    // Right-click is the opposite of a left-click: go one level up.
+    this.mapViewport.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      this.memoryMap.zoomOut();
+      this.renderMap();
+    });
+  }
+
+  openMemoryMap() {
+    this.mapData = this.getMapData?.();
+    if (!this.mapData) return;
+    this.memoryMap.reset(this.mapData.currentIndex);
+    this.memoryMapDialog.showModal();
+    this.onMapOpen?.();
+    this.renderMap();
+  }
+
+  renderMap() {
+    if (!this.mapData) return;
+    const destroyed = this.mapData.currentBits.filter((bit) => bit === -1).length;
+    const cellNumber = format.format(this.mapData.currentIndex + 1);
+    this.mapStats.textContent = `${destroyed} / 512 bits cleared in this Cell · Cell ${cellNumber} of ${format.format(TOTAL_SECTORS)}`;
+    this.renderBreadcrumbs();
+    this.mapViewport.replaceChildren();
+
+    if (this.memoryMap.level === 'system') this.renderSystem();
+    else if (this.memoryMap.level === 'banks') this.renderBanks();
+    else if (this.memoryMap.level === 'chips') this.renderChips();
+    else this.renderCells();
+  }
+
+  renderSystem() {
+    const canvas = document.createElement('canvas');
+    canvas.width = MAP.systemColumns;
+    canvas.height = MAP.systemRows;
+    canvas.className = 'map-system';
+    canvas.setAttribute('aria-label', 'System view: 10,240 Cells');
+    this.memoryMap.drawSystem(canvas.getContext('2d'), this.mapData);
+    canvas.addEventListener('click', () => {
+      this.memoryMap.zoomIn();
+      this.renderMap();
+    });
+    this.mapViewport.append(canvas);
+  }
+
+  renderBanks() {
+    const activeBank = toBankChipCell(this.mapData.currentIndex).bank;
+    const grid = document.createElement('div');
+    grid.className = 'map-grid map-banks';
+    for (let bank = 0; bank < MAP.banks; bank += 1) {
+      const card = this.createMapCard({
+        label: `Bank ${pad2(bank)}`,
+        columns: MAP.bankColumns,
+        indices: cellsInBank(bank),
+        active: bank === activeBank,
+        onActivate: () => {
+          this.memoryMap.enterBank(bank);
+          this.renderMap();
+        },
+      });
+      grid.append(card);
+    }
+    this.mapViewport.append(grid);
+  }
+
+  renderChips() {
+    const active = toBankChipCell(this.mapData.currentIndex);
+    const grid = document.createElement('div');
+    grid.className = 'map-grid map-chips';
+    for (let chip = 0; chip < MAP.chipsPerBank; chip += 1) {
+      const card = this.createMapCard({
+        label: `Chip ${format.format(chip)}`,
+        columns: MAP.chipColumns,
+        indices: cellsInChip(this.memoryMap.bank, chip),
+        active: this.memoryMap.bank === active.bank && chip === active.chip,
+        onActivate: () => {
+          this.memoryMap.enterChip(chip);
+          this.renderMap();
+        },
+      });
+      grid.append(card);
+    }
+    this.mapViewport.append(grid);
+  }
+
+  renderCells() {
+    const grid = document.createElement('div');
+    grid.className = 'map-grid map-cells';
+    for (let cell = 0; cell < MAP.cellsPerChip; cell += 1) {
+      const index = toGlobalIndex(this.memoryMap.bank, this.memoryMap.chip, cell);
+      const active = index === this.mapData.currentIndex;
+      const card = document.createElement('div');
+      card.className = 'map-card';
+      const canvas = document.createElement('canvas');
+      canvas.width = MAP.cellColumns;
+      canvas.height = MAP.cellRows;
+      canvas.className = 'map-mini';
+      canvas.setAttribute('aria-hidden', 'true');
+      const ctx = canvas.getContext('2d');
+      if (active) {
+        this.memoryMap.drawBits(ctx, this.mapData.currentBits);
+      } else {
+        const status = this.mapData.finished || index < this.mapData.currentIndex ? 'done' : 'empty';
+        this.memoryMap.fill(ctx, MAP.cellColumns, MAP.cellRows, status);
+      }
+      const label = document.createElement('span');
+      label.className = 'map-card-label';
+      label.textContent = `Cell ${pad2(cell)}`;
+      card.append(canvas, label);
+
+      if (active) {
+        card.classList.add('map-here', 'actionable');
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', 'Active Cell. Return to play.');
+        const here = document.createElement('span');
+        here.className = 'map-here-label';
+        here.textContent = 'YOU ARE HERE';
+        card.append(here);
+        const activate = () => this.memoryMapDialog.close();
+        card.addEventListener('click', activate);
+        card.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            activate();
+          }
+        });
+      } else {
+        card.setAttribute('aria-disabled', 'true');
+      }
+      grid.append(card);
+    }
+    this.mapViewport.append(grid);
+  }
+
+  createMapCard({ label, columns, indices, active, onActivate }) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'map-card';
+    const canvas = document.createElement('canvas');
+    canvas.width = columns;
+    canvas.height = Math.ceil(indices.length / columns);
+    canvas.className = 'map-mini';
+    canvas.setAttribute('aria-hidden', 'true');
+    this.memoryMap.drawCells(canvas.getContext('2d'), indices, this.mapData, columns);
+    const name = document.createElement('span');
+    name.className = 'map-card-label';
+    name.textContent = label;
+    card.append(canvas, name);
+    if (active) {
+      card.classList.add('map-here');
+      const here = document.createElement('span');
+      here.className = 'map-here-label';
+      here.textContent = 'YOU ARE HERE';
+      card.append(here);
+    }
+    card.addEventListener('click', onActivate);
+    return card;
+  }
+
+  renderBreadcrumbs() {
+    const map = this.memoryMap;
+    const parts = [this.crumb('System', () => {
+      map.level = 'system';
+      this.renderMap();
+    })];
+    if (map.level !== 'system') {
+      if (map.level === 'banks') {
+        parts.push(this.crumb('Banks', null));
+      } else {
+        parts.push(this.crumb(`Bank ${pad2(map.bank)}`, () => {
+          map.level = 'banks';
+          this.renderMap();
+        }));
+        if (map.level === 'chips') {
+          parts.push(this.crumb('Chips', null));
+        } else {
+          parts.push(this.crumb(`Chip ${format.format(map.chip)}`, () => {
+            map.level = 'chips';
+            this.renderMap();
+          }));
+          parts.push(this.crumb('Cells', null));
+        }
+      }
+    }
+    const nodes = [];
+    parts.forEach((part, index) => {
+      if (index > 0) nodes.push(createText('span', '›', 'map-crumb-sep'));
+      nodes.push(part);
+    });
+    this.mapBreadcrumbs.replaceChildren(...nodes);
+  }
+
+  crumb(label, onClick) {
+    const item = document.createElement(onClick ? 'button' : 'span');
+    if (onClick) item.type = 'button';
+    item.className = 'map-crumb';
+    item.textContent = label;
+    if (onClick) item.addEventListener('click', onClick);
+    return item;
   }
 
   setVersion(version) {
@@ -209,4 +438,8 @@ function createText(tag, text, className = '') {
   element.textContent = text;
   element.className = className;
   return element;
+}
+
+function pad2(value) {
+  return String(value).padStart(2, '0');
 }

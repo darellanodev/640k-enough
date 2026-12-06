@@ -57,6 +57,12 @@ export const COLORS = {
   shieldPlateShade: '#6B7A93',
   shieldPin: '#D7DEE9',
   shieldPinShade: '#7C8AA3',
+  // Memory map: completed, active and empty Cells.
+  mapDone: '#10B981',
+  mapPartial: '#F2CC60',
+  mapEmpty: '#161B22',
+  mapHere: '#5CC8DA',
+  mapLine: '#2B3544',
   hover: '#06B6D4',
   number: '#7DD3E0',
 };
@@ -192,6 +198,21 @@ export const ACHIEVEMENTS = [
 export const ACHIEVEMENT_SETTINGS = {
   toastMs: 4200,
   maxToasts: 3,
+};
+
+// The 640 KB memory map. System is 128 x 80 Cells, one pixel each.
+export const MAP = {
+  banks: 10,
+  chipsPerBank: 64,
+  cellsPerChip: 16,
+  systemColumns: 128,
+  systemRows: 80,
+  bankColumns: 32,
+  bankRows: 32,
+  chipColumns: 4,
+  chipRows: 4,
+  cellColumns: 32,
+  cellRows: 16,
 };
 
 export const SAVE = {
