@@ -1,0 +1,216 @@
+﻿# Design System
+
+Visual guide for **640K Enough**. This document is the strict reference for future UI and canvas work. New features must follow these rules to keep the game coherent.
+
+## 1. Identity and General Aesthetic
+
+- **Theme:** technical dark mode with a retro terminal / RAM-memory feel.
+- **Tone:** clean, readable, high contrast, calm. The screen should feel like a memory debugger, not a neon arcade.
+- **Shapes:** hard edges. No large rounded corners. Default radius is none.
+- **Depth:** flat pixel UI. Depth is suggested with 3 px borders and hard offset shadows (`4px 4px 0` / `3px 3px 0` / `6px 6px 0`), never blur shadows.
+- **Pixel art rules:** draw on the logical pixel grid (`PIXEL = 2` canvas units, use `snap()` from `src/PixelArt.js`). Disable image smoothing (`imageSmoothingEnabled = false`; map canvases also use `image-rendering: pixelated`). No blur, no smooth gradients, no soft glow.
+- **Color discipline:** no pure white (`#FFFFFF`) and no pure black (`#000000`). Keep new colors in `src/config.js` (`COLORS`) or as CSS tokens in `:root` in `src/style.css`.
+- **Motion:** functional and short. Only the `YOU ARE HERE` marker blinks (`map-blink`, 1s, `steps(1)`). It must stop blinking under `prefers-reduced-motion: reduce`. UI transitions are small (progress fill width `80ms linear`; toast opacity/translate `0.25s`).
+- **Naming:** UI/code/docs use "pulse" (never "ball").
+
+## 2. Color Palette (Tokens)
+
+### 2.1 CSS UI Tokens (`src/style.css :root`)
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `--bg` | `#0D1117` | Page background, canvas area background, inner button/card background. |
+| `--panel` | `#151B24` | HUD, shop, modal, and toast surface. |
+| `--border` | `#2B3544` | Default frame/border for panels, buttons, bars, cards. |
+| `--shadow` | `#070A0E` | Hard offset shadow for frames and buttons. |
+| `--text` | `#C3CCD8` | Main body text and default values. |
+| `--muted` | `#8490A1` | Secondary labels, hints, notes, locked/secondary state. |
+| `--accent` | `#34C796` | Brand green: title, headings, selected tab, hover/focus border, primary accents. |
+| `--cyan` | `#5CC8DA` | Data accent: CPU Cycles value, prices, category names, breadcrumbs, current marker. |
+| `--danger` | `#E8837C` | Destructive confirm state (Reset game second click). |
+
+### 2.2 UI Fixed Colors (CSS literals)
+
+| Hex / Value | Use |
+| --- | --- |
+| `#10B981` | Current-cell progress fill, location focus outline, active map accent. |
+| `rgba(16, 185, 129, 0.35)` | Inner inset line on progress fill. |
+| `#7DE6BF` | Hover/focus color for LOCATION path text. |
+| `rgba(7, 10, 14, 0.78)` | Modal backdrop overlay. |
+
+### 2.3 Canvas / Game Tokens (`src/config.js COLORS`)
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `background` | `#0D1117` | Canvas clear color. |
+| `backgroundDot` | `#161B22` | Decorative background dots. |
+| `zeroBlock` | `#1E293B` | `0` bit base fill. |
+| `zeroLight` | `#2C3A52` | `0` bit top/left bevel. |
+| `zeroShade` | `#131C2B` | `0` bit bottom/right bevel. |
+| `zeroText` | `#64748B` | `0` glyph and `0` particle color. |
+| `oneBlock` | `#10B981` | `1` bit base fill. |
+| `oneLight` | `#4FD1A5` | `1` bit top/left bevel. |
+| `oneShade` | `#0A7F5A` | `1` bit bottom/right bevel. |
+| `oneText` | `#052E22` | `1` glyph (dark ink on green). |
+| `hover` | `#06B6D4` | Click target outline on canvas. |
+| `number` | `#7DD3E0` | Floating reward numbers (`+N`). |
+
+### 2.4 Pulse, Shield, and Map State Colors
+
+| Group | Tokens / Hex | Use |
+| --- | --- | --- |
+| Normal pulse | `pulse #F2CC60`, `pulseLight #FCEBB6`, `pulseShade #B98A2E` | Default pulse sprite. |
+| Blast pulse | `explosive #EF8A6F`, `explosiveLight #FBD0C3`, `explosiveShade #A8503C` | Blast pulse identity. |
+| Piercing pulse | `piercing #9D9BF0`, `piercingLight #DAD9FB`, `piercingShade #605DB4` | Piercing pulse identity. |
+| Protected bit frame | `armor #8B9BB4`, `armorLight #B4C0D4`, `armorShade #56647C`, `armorPip #CBD5E1` | Steel frame and remaining-hit pips. |
+| Shield plate | `shieldPlate #A9B7CC`, `shieldPlateLight #C9D3E2`, `shieldPlateShade #6B7A93` | Shield plate fill/bevel (plate alpha `0.55`). |
+| Shield pin | `shieldPin #D7DEE9`, `shieldPinShade #7C8AA3` | Pin body/shade and falling-pin debris. |
+| Memory map states | `mapDone #10B981`, `mapPartial #F2CC60`, `mapEmpty #161B22`, `mapHere #5CC8DA`, `mapLine #2B3544` | Completed, active/partial, empty, current marker, map line/border tone. |
+
+### 2.5 Color Usage Rules
+
+- Green (`--accent` / `#10B981`) = progress, success, active/complete, brand.
+- Cyan (`--cyan` / `#5CC8DA`) = numeric/data accent, current location, navigation.
+- Yellow (`#F2CC60`) = active/partial or normal pulse energy.
+- Coral/red (`--danger` / explosive tones) = destructive action or blast identity only.
+- Muted (`--muted`) = secondary information; never for primary values.
+- Do not introduce ad-hoc hex values when an existing token fits. Add new tokens to `src/config.js` or `:root`.
+
+## 3. Typography and Hierarchy
+
+### 3.1 Font
+
+- **Only font:** `VT323` (monospace), bundled locally at `src/assets/fonts/vt323-latin-400-normal.woff2`. No remote fonts.
+- **Fallback:** `monospace`.
+- **Rendering:** `font-synthesis: none` globally. Do not use fake bold/italic; pixel fonts must stay crisp.
+
+### 3.2 Type Scale (UI)
+
+| Element | Size | Color / Weight | Notes |
+| --- | --- | --- | --- |
+| Body | `18px` | `--text`, line-height `1` | Base for the whole app. |
+| H1 (`.title-bar h1`) | `36px` | `--accent`, weight `400` | Hard text shadow `3px 3px 0 var(--shadow)`. |
+| H2 (`.shop h2`) | `24px` | `--accent`, weight `400` | Section title. |
+| HUD value (`.value`) | `28px` | `--text` (currency uses `--cyan`) | Main readable number. |
+| Shop/achievement name (`strong`) | `20px` | `--accent`, weight `400` | Hierarchy by size/color, not bold. |
+| Map title | `24px` | `--accent` | Modal title. |
+| Map card label | `16px` | `--text` | Compact card label. |
+| Map "YOU ARE HERE" | `12px` | `--cyan` | Blinking marker label. |
+| Secondary stat (`.stat-secondary`) | `10px` | `--muted` | Small supporting metadata. |
+
+### 3.3 Hierarchy and Formatting Rules
+
+- **Labels:** `.label` uses `--muted` and `text-transform: uppercase`.
+- **Numbers:** format with `Intl.NumberFormat('en-US')` (thousands separators). CPU Cycles are the main currency.
+- **Primary value pattern:** muted uppercase label + large value.
+- **Text weight:** keep `h1, h2, strong { font-weight: 400; }`.
+- **Case:** HUD labels uppercase; button/content text in short English sentence/title case.
+- **Text style:** short, direct, muted hints/notes.
+
+## 4. UI Components
+
+### 4.1 Panels / Cards
+
+- **Main panels (`.hud`, `.shop`):** background `--panel`, border `3px solid var(--border)`, hard shadow `4px 4px 0 var(--shadow)`.
+- **Canvas frame (`#game-canvas`):** same 3 px border + hard shadow.
+- **Inner cards (`.achievement`, `.map-card`):** background `--bg`, border `2px solid var(--border)`, hard shadow `2px`/`3px` offset.
+- **Completed achievement:** `.achievement.completed` gets accent border and full opacity (`1`); default locked opacity is `0.75`.
+- **Current map card:** `.map-card.map-here` uses cyan border and `YOU ARE HERE` label.
+
+### 4.2 Buttons
+
+- **Base shop/action button:** full width, grid layout (name/price + description/level), `padding: 3px 8px`, inherited font, text `--text`, bg `--bg`, border `2px solid var(--border)`, shadow `3px 3px 0 var(--shadow)`, pointer cursor.
+- **Hover/focus (enabled):** `border-color: var(--accent)`. Keep visible focus.
+- **Active/pressed (enabled):** `transform: translate(3px, 3px); box-shadow: none;` (button moves into its shadow).
+- **Disabled:** `opacity: 0.55; cursor: default;` no hover movement.
+- **Sound button:** compact panel button (`padding 0 8px`, 2 px border), same accent hover/focus.
+- **Reset button:** single-column centered. Confirm state adds `.confirm` (`--danger` text and border).
+- **Location card button:** looks like content, not a framed button; full-width transparent button, hover/focus turns path to `#7DE6BF`, focus shows `1px solid #10B981` outline with offset.
+- **Tab buttons:** 2 px border, no shadow, muted text; selected tab uses accent text/border and panel background.
+- **Map close/crumb buttons:** small framed controls; hover/focus use accent/cyan border as appropriate.
+
+### 4.3 Progress Bar (Current Cell)
+
+- Track: `width: 100%`, `height: 10px`, `margin-top: 6px`, `border: 1px solid var(--border)`, background `--bg`.
+- Fill: green `#10B981`, width by percent, `transition: width 80ms linear`, inset line `box-shadow: inset 0 0 0 1px rgba(16,185,129,0.35)`.
+- Label/value above: `Current Cell` + `destroyed / 512`.
+
+### 4.4 Tabs
+
+- Container: `.tabs` 2-column grid, `gap: 6px`.
+- Roles/states: `role="tablist/tab/tabpanel"`, `aria-selected`, `aria-controls`, `hidden` on inactive panel.
+- Visual: inactive = muted; active = accent border/text.
+
+### 4.5 Toasts
+
+- Container: fixed bottom center (`left: 50%`, `bottom: 20px`, `z-index: 10`), width `min(92vw, 520px)`, stacked column, `pointer-events: none`.
+- Toast: panel bg, `2px solid var(--accent)`, hard shadow `3px 3px 0`, centered text.
+- Behavior: max 3 visible (`ACHIEVEMENT_SETTINGS.maxToasts`), queue extras, show ~4200 ms, leave by fading/sliding down (`.toast-leaving`).
+
+### 4.6 Modal (Memory Map)
+
+- Native `<dialog class="memory-map">`.
+- Panel: `width: min(92vw, 880px)`, `max-height: 90vh`, panel bg, 3 px border, `6px 6px 0` shadow.
+- Backdrop: `rgba(7, 10, 14, 0.78)`.
+- Header: title + breadcrumbs + stats left, Close button right.
+- Breadcrumbs: cyan clickable crumbs, current crumb plain text, `>` separator muted.
+- Viewport: System canvas (`image-rendering: pixelated`, max-width 640px, cursor zoom-in) or card grids (Banks 5 cols, Chips 8 cols, Cells 4 cols).
+- Close affordances: Close button and Escape (native dialog). Clicking the active Cell closes and returns to play.
+
+### 4.7 Canvas / In-Game Visuals
+
+- Canvas: logical `960x600` (`8/5`), CSS scaled; `cursor: crosshair`; touch-action `manipulation`.
+- Bit blocks: raised pixel tile (light top/left, shade bottom/right). `0` is dark slate, `1` is green. Protected bits add steel frame + pips (one pip per health left).
+- Hover target: cyan outline (`hover #06B6D4`).
+- Pulses: 6x6 sprite pixels scaled to radius; normal yellow, blast coral, piercing violet.
+- Floating numbers: cyan `+reward` glyphs.
+- Particles: square pixels, colored by bit value, shrink over life.
+- Shield: semi-transparent plate (`alpha 0.55`) + perimeter pins; falling pins/plate fade out.
+- Memory map drawing: crisp 1-pixel cells/colors by status; active cell marked with `mapHere`.
+
+## 5. Layout and Spacing Rules
+
+### 5.1 Main Structure
+
+- Page: `body` padding `16px`, min height `100vh`, bg `--bg`.
+- App container: `.app` max-width `1260px`, centered, CSS grid.
+- Desktop grid:
+  - columns: `minmax(0, 1fr) 260px` (main screen + fixed side shop)
+  - areas: `title title` / `hud hud` / `screen shop`
+  - gap: `12px`
+
+### 5.2 Top Area (Title + HUD)
+
+- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`).
+- HUD: full-width panel, 4 equal columns (`repeat(4, 1fr)`), gap `6px 16px`, padding `8px 14px 10px`.
+- HUD stat: vertical stack (`label` over `value`); currency value uses cyan.
+
+### 5.3 Main Screen and Right Sidebar
+
+- Screen (left): canvas + hint, vertical stack, gap `8px`; hint centered and muted.
+- Canvas sizing: `width: min(100%, max(320px, (100vh - 214px) * 1.6));` keeps it visible without overflowing short windows.
+- Shop (right): sticky `top: 16px`, `align-self: start`, `max-height: calc(100vh - 185px)`, `overflow-y: auto`, padding `6px 12px 8px`.
+- Shop list: vertical grid, gap `8px`; notes use muted color and small vertical margin.
+
+### 5.4 Spacing Scale (use existing values)
+
+- Micro: `2px`, `4px`, `6px`, `8px`
+- Standard: `10px`, `12px`, `14px`, `16px`
+- Layout: `20px`, `24px`
+- Prefer reusing these values; avoid one-off spacing unless required by pixel alignment.
+
+### 5.5 Responsive Behavior (`max-width: 700px`)
+
+- App collapses to one column: `title`, `hud`, `screen`, `shop`.
+- Canvas becomes `width: 100%`.
+- Shop loses sticky/scroll cap (`position: static; max-height: none`).
+- HUD becomes 2 columns.
+
+## 6. Implementation Checklist
+
+- Put new colors in `src/config.js` (`COLORS`) or `:root` tokens; do not scatter literals.
+- Put new balance/size constants in `src/config.js`.
+- Keep UI text in simple English and use "pulse" (never "ball").
+- For canvas additions: snap to `PIXEL`, no smoothing, no per-frame allocations.
+- For UI additions: keep hard borders/shadows, VT323, muted labels, accent/cyan semantics.
+- Verify reduced-motion behavior for any blinking/animation.
