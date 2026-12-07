@@ -107,9 +107,9 @@ strong {
 .hud {
   grid-area: hud;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px 16px;
-  padding: 8px 14px 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px 10px;
+  padding: 8px 10px 10px;
 }
 
 .stat {
@@ -177,6 +177,9 @@ strong {
 
 .location-path {
   color: var(--accent);
+  font-size: 24px;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .stat-secondary {
@@ -613,5 +616,6 @@ button.map-card:focus-visible,
 
   .hud {
     grid-template-columns: repeat(2, 1fr);
+    gap: 8px 12px;
   }
 }

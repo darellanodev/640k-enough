@@ -33,7 +33,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 | Hex / Value | Use |
 | --- | --- |
-| `#10B981` | Current-cell progress fill, location focus outline, active map accent. |
+| `#10B981` | Chip/Bank progress fill, location focus outline, active map accent. |
 | `rgba(16, 185, 129, 0.35)` | Inner inset line on progress fill. |
 | `#7DE6BF` | Hover/focus color for LOCATION path text. |
 | `rgba(7, 10, 14, 0.78)` | Modal backdrop overlay. |
@@ -129,11 +129,13 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Tab buttons:** 2 px border, no shadow, muted text; selected tab uses accent text/border and panel background.
 - **Map close/crumb buttons:** small framed controls; hover/focus use accent/cyan border as appropriate.
 
-### 4.3 Progress Bar (Current Cell)
+### 4.3 Progress Bars (Current Chip / Current Bank)
 
 - Track: `width: 100%`, `height: 10px`, `margin-top: 6px`, `border: 1px solid var(--border)`, background `--bg`.
 - Fill: green `#10B981`, width by percent, `transition: width 80ms linear`, inset line `box-shadow: inset 0 0 0 1px rgba(16,185,129,0.35)`.
-- Label/value above: `Current Cell` + `destroyed / 512`.
+- `CURRENT CHIP`: label + percent with one decimal (example `56.2%`) + bar. Progress is continuous by destroyed bits in the active Chip (`bitsInCurrentChip / 8192`) and resets at Chip boundary.
+- `CURRENT BANK`: label + `X.X / 64 KB` (example `2.6 / 64 KB`) + bar. Progress is continuous by destroyed bits in the active Bank (`bitsInCurrentBank / 524288`) and resets at Bank boundary.
+- Finished game state: `CURRENT CHIP` shows `100.0%`, `CURRENT BANK` shows `64.0 / 64 KB`, and both bars are full.
 
 ### 4.4 Tabs
 
@@ -182,8 +184,10 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 5.2 Top Area (Title + HUD)
 
 - Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`).
-- HUD: full-width panel, 4 equal columns (`repeat(4, 1fr)`), gap `6px 16px`, padding `8px 14px 10px`.
+- HUD: full-width panel, 5 equal columns (`repeat(5, minmax(0, 1fr))`), gap `6px 10px`, padding `8px 10px 10px`.
+- HUD order (left to right, ascending scale): `CURRENT CHIP`, `CURRENT BANK`, `LOCATION`, `RAM CLEARED`, `CPU CYCLES`.
 - HUD stat: vertical stack (`label` over `value`); currency value uses cyan.
+- LOCATION keeps the clickable memory-map control (`B00 › C00 › CELL 00` path + `Cell X / 10,240` secondary line) and must remain readable on one line.
 
 ### 5.3 Main Screen and Right Sidebar
 
@@ -204,7 +208,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - App collapses to one column: `title`, `hud`, `screen`, `shop`.
 - Canvas becomes `width: 100%`.
 - Shop loses sticky/scroll cap (`position: static; max-height: none`).
-- HUD becomes 2 columns.
+- HUD becomes 2 columns (3 rows for 5 cards) to keep labels and bars readable.
 
 ## 6. Implementation Checklist
 

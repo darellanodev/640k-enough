@@ -37,8 +37,10 @@ export interface GameState {
 
 // What the HUD shows: the game state plus text ready to display.
 export interface HudState extends GameState {
-  cellProgress: string;
-  cellPercent: number;
+  chipPercentText: string;
+  chipPercent: number;
+  bankProgressText: string;
+  bankPercent: number;
   locationPath: string;
   locationIndex: string;
   ramCleared: string;

@@ -17,11 +17,18 @@
       </header>
 
       <section class="hud" aria-label="Game status">
-        <div class="stat stat-cell">
-          <span class="label">Current Cell</span>
-          <span class="value" id="cell-progress">0 / 512</span>
-          <div class="cell-progress" aria-label="Current cell progress">
-            <div class="cell-progress-fill" id="cell-progress-fill"></div>
+        <div class="stat">
+          <span class="label">Current Chip</span>
+          <span class="value" id="chip-progress">0.0%</span>
+          <div class="cell-progress" aria-label="Current chip progress">
+            <div class="cell-progress-fill" id="chip-progress-fill"></div>
+          </div>
+        </div>
+        <div class="stat">
+          <span class="label">Current Bank</span>
+          <span class="value" id="bank-progress">0.0 / 64 KB</span>
+          <div class="cell-progress" aria-label="Current bank progress">
+            <div class="cell-progress-fill" id="bank-progress-fill"></div>
           </div>
         </div>
         <div class="stat stat-location">

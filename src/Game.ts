@@ -24,6 +24,7 @@ import {
   INITIAL_STATE,
   MAX_DELTA_TIME,
   UPGRADES,
+  MAP,
 } from './config.js';
 import type { AchievementDefinition, SoundName } from './config.js';
 
@@ -229,13 +230,20 @@ export class Game {
     const bank = Math.floor(sectorIndex / 1024);
     const chip = Math.floor((sectorIndex % 1024) / 16);
     const cell = sectorIndex % 16;
-    const cellDestroyed = this.pendingAdvance ? BITS_PER_SECTOR : BITS_PER_SECTOR - this.grid.remaining;
-    const cellPercent = (cellDestroyed / BITS_PER_SECTOR) * 100;
+    const destroyedInCell = this.pendingAdvance ? BITS_PER_SECTOR : BITS_PER_SECTOR - this.grid.remaining;
+    const bitsInChip = (sectorIndex % MAP.cellsPerChip) * BITS_PER_SECTOR + destroyedInCell;
+    const cellsPerBank = MAP.cellsPerChip * MAP.chipsPerBank;
+    const bitsInBank = (sectorIndex % cellsPerBank) * BITS_PER_SECTOR + destroyedInCell;
+    const chipPercent = (bitsInChip / (BITS_PER_SECTOR * MAP.cellsPerChip)) * 100;
+    const bankPercent = (bitsInBank / (BITS_PER_SECTOR * cellsPerBank)) * 100;
+    const bankKb = bitsInBank / 8192;
     const ramKb = (TOTAL_BITS - this.state.bitsLeft) / 8192;
     return {
       ...this.state,
-      cellProgress: `${cellDestroyed} / ${BITS_PER_SECTOR}`,
-      cellPercent,
+      chipPercentText: `${chipPercent.toFixed(1)}%`,
+      chipPercent,
+      bankProgressText: `${bankKb.toFixed(1)} / 64 KB`,
+      bankPercent,
       locationPath: `B${pad2(bank)} › C${pad2(chip)} › CELL ${pad2(cell)}`,
       locationIndex: `Cell ${formatNumber.format(sectorIndex + 1)} / ${formatNumber.format(TOTAL_SECTORS)}`,
       ramCleared: `${ramKb.toFixed(1)} / 640 KB`,
