@@ -29,14 +29,14 @@ Rules that follow from the pillars:
 - Always say "pulse" in UI text, code and docs. Do not use "ball" as a name
   (old changelog entries and old save keys are the exception).
 - Do not add random angles to normal bounces. The only exception is the
-  anti-stuck turn (`stuckSeconds` in `config.js`).
+  anti-stuck turn (`stuckSeconds` in `config.ts`).
 - Pixel art: turn off image smoothing, draw on the `PIXEL` grid (use `snap()`
-  from `PixelArt.js`), keep colors in `config.js` and CSS variables, no blur or
+  from `PixelArt.ts`), keep colors in `config.ts` and CSS variables, no blur or
   smooth gradients. Any pixel font must be bundled in the project with a
   license that allows it, never loaded from another server.
-- Sound: only `Sound.js` uses the Web Audio API. Start it after a player action,
+- Sound: only `Sound.ts` uses the Web Audio API. Start it after a player action,
   keep the limits (`maxVoices`, `minGap`) and always offer mute. Sound values
-  live in `config.js`. `Game.js` only reports sound names through a callback.
+  live in `config.ts`. `Game.ts` only reports sound names through a callback.
 
 ## Workflow
 
@@ -52,40 +52,43 @@ Rules that follow from the pillars:
 - `1.0.0` is reserved for the first complete public release.
 - On every version change, update `package.json`, `package-lock.json`
   (`npm version X.Y.Z --no-git-tag-version` does both) and the changelog and
-  roadmap in `README.md`.
+  roadmap in `README.md`. A new dependency also needs `pnpm-lock.yaml` updated
+  (`pnpm add -D name` does it).
 - The version shown in the game comes from `package.json`. Do not hard-code it.
 
 ## Architecture
 
 | File | Responsibility |
 | --- | --- |
-| `src/main.js` | Entry point; connects Game, Shop and UI |
-| `src/config.js` | All constants and balance values |
-| `src/Game.js` | Loop, state, sector progression, canvas input |
-| `src/Grid.js` | Blocks of the current sector, collision search, grid drawing |
-| `src/BitBlock.js` | A single bit: value, health, protected look, reward, drawing |
-| `src/Shield.js` | Shield plate, its Pins and their state (no DOM) |
-| `src/MemoryMap.js` | 640K RAM map: Cell states, zoom views and pixel drawing (no DOM) |
-| `src/Pulse.js` | Movement, bouncing, damage |
-| `src/PixelArt.js` | Pixel glyphs, pulse sprite, pixel snapping |
-| `src/Sound.js` | Sound effects made with the Web Audio API |
-| `src/Effects.js` | Particles and floating numbers (pooled) |
-| `src/Shop.js` | Upgrade logic and scalable pricing |
-| `src/Achievements.js` | Achievement progress, counters and unlocks (no DOM) |
-| `src/UI.js` | All HTML updates |
-| `src/Save.js` | The only file that uses `localStorage` |
+| `src/main.ts` | Entry point; connects Game, Shop and UI |
+| `src/config.ts` | All constants and balance values |
+| `src/Game.ts` | Loop, state, sector progression, canvas input |
+| `src/Grid.ts` | Blocks of the current sector, collision search, grid drawing |
+| `src/BitBlock.ts` | A single bit: value, health, protected look, reward, drawing |
+| `src/Shield.ts` | Shield plate, its Pins and their state (no DOM) |
+| `src/MemoryMap.ts` | 640K RAM map: Cell states, zoom views and pixel drawing (no DOM) |
+| `src/Pulse.ts` | Movement, bouncing, damage |
+| `src/PixelArt.ts` | Pixel glyphs, pulse sprite, pixel snapping |
+| `src/Sound.ts` | Sound effects made with the Web Audio API |
+| `src/Effects.ts` | Particles and floating numbers (pooled) |
+| `src/Shop.ts` | Upgrade logic and scalable pricing |
+| `src/Achievements.ts` | Achievement progress, counters and unlocks (no DOM) |
+| `src/UI.ts` | All HTML updates |
+| `src/Save.ts` | The only file that uses `localStorage` |
+| `src/types.ts` | Types shared by several modules (types used by one module live in that module) |
+| `src/env.d.ts` | Global declarations: `__APP_VERSION__` and `window.game` |
 
 ### Canvas and DOM separation
 
-- Canvas drawing happens only in `Game.js`, `Grid.js`, `BitBlock.js`, `Pulse.js`,
-  `Effects.js`, `PixelArt.js` and `MemoryMap.js`.
-- HTML elements are read and changed only in `UI.js`.
-  Exceptions: `main.js` finds the canvas, `Game.js` listens to canvas events,
-  `Grid.js` creates a hidden canvas as a drawing cache, and `UI.js` creates the
-  map canvases and passes them to `MemoryMap.js`.
-- `Game.js` reports state through a callback. It never imports `UI.js`.
-- `Shop.js` has no DOM or canvas code.
-- `main.js` may listen to page events (`pagehide`, `visibilitychange`) to save.
+- Canvas drawing happens only in `Game.ts`, `Grid.ts`, `BitBlock.ts`, `Pulse.ts`,
+  `Effects.ts`, `PixelArt.ts` and `MemoryMap.ts`.
+- HTML elements are read and changed only in `UI.ts`.
+  Exceptions: `main.ts` finds the canvas, `Game.ts` listens to canvas events,
+  `Grid.ts` creates a hidden canvas as a drawing cache, and `UI.ts` creates the
+  map canvases and passes them to `MemoryMap.ts`.
+- `Game.ts` reports state through a callback. It never imports `UI.ts`.
+- `Shop.ts` has no DOM or canvas code.
+- `main.ts` may listen to page events (`pagehide`, `visibilitychange`) to save.
 - If the saved data shape changes, update `SAVE.format` and handle old saves,
   so players do not lose progress. Format 2 (0.8.0) adds `health` and `maxHealth`
   strings (base 36, one character per bit). Format 3 (0.9.0) adds achievement
@@ -100,20 +103,37 @@ Rules that follow from the pillars:
   They remember the bits they are crossing (`pierced`) and hit each one once per pass.
 - Blast pulses explode only when the first bit breaks.
 - Damage comes from `pulse.damage` (Pulse Damage upgrade). Clicks always use `CLICK_DAMAGE`.
-- A new type needs: a shop entry, a sprite and colors, and its effect in `Pulse.js`.
+- A new type needs: a shop entry, a sprite and colors, and its effect in `Pulse.ts`.
 
 ## Naming conventions
 
-- Files with one class: `PascalCase.js`. Other files: lowercase (`main.js`).
+- Files with one class: `PascalCase.ts`. Other files: lowercase (`main.ts`).
 - Classes: `PascalCase`. Variables and functions: `camelCase`.
 - Exported constants: `UPPER_SNAKE_CASE`.
 - HTML ids and CSS classes: `kebab-case`.
-- ES Modules only, with explicit `.js` extensions in imports.
+- ES Modules only. Imports keep the `.js` extension even though the files are
+  `.ts` (`import { Game } from './Game.js'`); Vite, Vitest and TypeScript
+  resolve it to the `.ts` file.
+
+## TypeScript
+
+- The whole project is TypeScript, with `strict` turned on (see `tsconfig.json`).
+  `pnpm typecheck` must pass before any delivery. `pnpm build` runs it too.
+- Do not use `any`. Data from outside the program (`localStorage`, JSON) is
+  `unknown` until a check proves its shape. Do not silence errors with
+  `@ts-ignore` or `as any`.
+- Use `import type` for imports that are only types.
+- A type used by one module lives in that module. Types shared by several
+  modules go in `src/types.ts`.
+- Domain types come from `config.ts` when they describe its data (`UpgradeId`,
+  `SoundName`, `AchievementDefinition`). Do not repeat their string unions.
+- Tests are TypeScript too. Fakes for browser objects (canvas, `localStorage`)
+  are cast once, in the test, with a short comment on what is faked.
 
 ## Dependencies
 
 - No frameworks, game engines or runtime libraries.
-- Vite is the only development dependency. Ask the owner before adding anything.
+- Vite, Vitest and TypeScript are the only development dependencies. Ask the owner before adding anything.
 
 ## Performance (target: 60 FPS with many pulses)
 
@@ -132,4 +152,4 @@ Rules that follow from the pillars:
 ## Code style
 
 - Short functions with one job. Short comments in simple English that explain why.
-- Put new balance numbers in `config.js`, not inside classes.
+- Put new balance numbers in `config.ts`, not inside classes.

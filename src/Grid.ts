@@ -1,11 +1,27 @@
-﻿import { BitBlock } from './BitBlock.js';
+import { BitBlock } from './BitBlock.js';
 import { Shield, pinCenter } from './Shield.js';
+import type { KnockedPin, PinGeometry, ShieldData } from './Shield.js';
 import patterns from './data/patterns.json';
 import { CANVAS, GRID, COLORS, PIXEL, BLOCK_HEALTH, MAX_BLOCK_HEALTH, PROTECTED, SHIELD } from './config.js';
-import { snap } from './PixelArt.js';
+import type { Offset } from './config.js';
+import { get2d, snap } from './PixelArt.js';
+import type { BitValue, Rect } from './types.js';
+
+// What a hit on a Shield did: knocked a Pin off, or dropped the loose plate.
+export type ShieldHit =
+  | { kind: 'pin'; shield: Shield; pin: KnockedPin }
+  | { kind: 'drop'; shield: Shield };
+
+// The saved form of the current Cell (save format 5).
+export interface GridSave {
+  bits: string;
+  health: string;
+  maxHealth: string;
+  shields: ShieldData[];
+}
 
 // Health of a new bit. Deeper sectors have more and tougher protected bits.
-function rollHealth(sector, random = Math.random) {
+function rollHealth(sector: number, random: () => number = Math.random): number {
   if (sector < PROTECTED.firstSector) return BLOCK_HEALTH;
   const chance = Math.min(PROTECTED.maxChance, PROTECTED.baseChance + (sector - PROTECTED.firstSector) * PROTECTED.chancePerSector);
   if (random() >= chance) return BLOCK_HEALTH;
@@ -18,7 +34,7 @@ function rollHealth(sector, random = Math.random) {
 }
 
 // One base-36 digit per bit, for the save. Dead bits are saved as '0'.
-function readDigit(text, index, fallback) {
+function readDigit(text: string | undefined, index: number, fallback: number): number {
   const digit = text?.[index];
   if (digit === undefined) return fallback; // parseInt would read "undefined" as a number in base 36
   const value = parseInt(digit, 36);
@@ -27,38 +43,41 @@ function readDigit(text, index, fallback) {
 
 // The 512 active blocks of the current sector, placed by a visual pattern.
 export class Grid {
+  cellWidth = GRID.blockWidth + GRID.gap;
+  cellHeight = GRID.blockHeight + GRID.gap;
+  width = GRID.columns * this.cellWidth - GRID.gap;
+  height = GRID.rows * this.cellHeight - GRID.gap;
+  left = snap((CANVAS.width - this.width) / 2);
+  top = GRID.top;
+
+  // Blocks are drawn on a hidden canvas and only redrawn after a change.
+  cache = document.createElement('canvas');
+  cacheScale = 1;
+  dirty = true;
+
+  patternIndex = 0;
+  blocks: BitBlock[] = [];
+  // One entry per pattern position, row by row. null is an empty hole.
+  cells: (BitBlock | null)[] = Array.from({ length: GRID.columns * GRID.rows }, () => null);
+  remaining = 0;
+  shields: Shield[] = [];
+  // Which Shield covers each cell (key: row * columns + column).
+  coverage = new Map<number, Shield>();
+  pinGeometry: PinGeometry = {
+    left: this.left,
+    top: this.top,
+    cellWidth: this.cellWidth,
+    cellHeight: this.cellHeight,
+    blockWidth: GRID.blockWidth,
+    blockHeight: GRID.blockHeight,
+  };
+
   constructor() {
-    this.cellWidth = GRID.blockWidth + GRID.gap;
-    this.cellHeight = GRID.blockHeight + GRID.gap;
-    this.width = GRID.columns * this.cellWidth - GRID.gap;
-    this.height = GRID.rows * this.cellHeight - GRID.gap;
-    this.left = snap((CANVAS.width - this.width) / 2);
-    this.top = GRID.top;
-
-    // Blocks are drawn on a hidden canvas and only redrawn after a change.
-    this.cache = document.createElement('canvas');
-    this.cacheScale = 1;
-    this.dirty = true;
-
-    this.patternIndex = 0;
-    this.blocks = [];
-    this.cells = Array.from({ length: GRID.columns * GRID.rows }, () => null);
-    this.remaining = 0;
-    this.shields = [];
-    this.coverage = new Map();
-    this.pinGeometry = {
-      left: this.left,
-      top: this.top,
-      cellWidth: this.cellWidth,
-      cellHeight: this.cellHeight,
-      blockWidth: GRID.blockWidth,
-      blockHeight: GRID.blockHeight,
-    };
     this.generate(1);
   }
 
   // Fill the sector with new random bits and maybe one Shield.
-  generate(sector, random = Math.random) {
+  generate(sector: number, random: () => number = Math.random): void {
     this.patternIndex = (sector - 1) % patterns.length;
     const pattern = patterns[this.patternIndex];
     const rows = pattern?.rows ?? [];
@@ -71,7 +90,7 @@ export class Grid {
         if (line[column] !== '#') continue;
         const x = this.left + column * this.cellWidth;
         const y = this.top + row * this.cellHeight;
-        const value = random() < 0.5 ? 0 : 1;
+        const value: BitValue = random() < 0.5 ? 0 : 1;
         const block = new BitBlock(x, y, GRID.blockWidth, GRID.blockHeight, value, rollHealth(sector, random));
         this.blocks.push(block);
         this.cells[row * GRID.columns + column] = block;
@@ -82,7 +101,7 @@ export class Grid {
     this.dirty = true;
   }
 
-  generateShields(sector, random) {
+  generateShields(sector: number, random: () => number): void {
     this.shields = [];
     if (sector < SHIELD.firstSector) {
       this.rebuildCoverage();
@@ -98,7 +117,7 @@ export class Grid {
     this.rebuildCoverage();
   }
 
-  placeShield(random) {
+  placeShield(random: () => number): Shield | null {
     for (let attempt = 0; attempt < SHIELD.placementAttempts; attempt += 1) {
       const width = SHIELD.minWidth + Math.floor(random() * (SHIELD.maxWidth - SHIELD.minWidth + 1));
       const height = SHIELD.minHeight + Math.floor(random() * (SHIELD.maxHeight - SHIELD.minHeight + 1));
@@ -116,7 +135,7 @@ export class Grid {
     return null;
   }
 
-  canPlaceShield(column, row, width, height) {
+  canPlaceShield(column: number, row: number, width: number, height: number): boolean {
     if (this.overlapsShield(column, row, width, height)) return false;
     for (let r = row; r < row + height; r += 1) {
       for (let c = column; c < column + width; c += 1) {
@@ -128,7 +147,7 @@ export class Grid {
     return true;
   }
 
-  overlapsShield(column, row, width, height) {
+  overlapsShield(column: number, row: number, width: number, height: number): boolean {
     return this.shields.some((shield) => (
       column < shield.column + shield.width &&
       column + width > shield.column &&
@@ -137,7 +156,7 @@ export class Grid {
     ));
   }
 
-  rebuildCoverage() {
+  rebuildCoverage(): void {
     this.coverage.clear();
     for (const shield of this.shields) {
       if (!shield.covering) continue;
@@ -149,18 +168,18 @@ export class Grid {
     }
   }
 
-  isCovered(column, row) {
+  isCovered(column: number, row: number): boolean {
     return this.coverage.has(row * GRID.columns + column);
   }
 
-  shieldAt(px, py) {
+  shieldAt(px: number, py: number): Shield | null {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows) return null;
     return this.coverage.get(row * GRID.columns + column) ?? null;
   }
 
-  shieldRect(shield) {
+  shieldRect(shield: Shield): Rect {
     return {
       x: this.left + shield.column * this.cellWidth,
       y: this.top + shield.row * this.cellHeight,
@@ -169,7 +188,7 @@ export class Grid {
     };
   }
 
-  findShieldCollision(cx, cy, radius) {
+  findShieldCollision(cx: number, cy: number, radius: number): Shield | null {
     for (const shield of this.shields) {
       if (!shield.covering) continue;
       const rect = this.shieldRect(shield);
@@ -181,7 +200,7 @@ export class Grid {
   }
 
   // A hit on a plate: knock one Pin, or drop the loose plate.
-  hitShield(shield, px, py) {
+  hitShield(shield: Shield, px: number, py: number): ShieldHit | null {
     if (shield.state === 'loose') {
       if (!shield.drop()) return null;
       this.rebuildCoverage();
@@ -196,7 +215,7 @@ export class Grid {
 
   // Three strings with one character per active bit, in pattern scan order:
   // bits ('0', '1' or '.' if destroyed), health and maxHealth (base 36, '0' if destroyed).
-  serialize() {
+  serialize(): GridSave {
     let bits = '';
     let health = '';
     let maxHealth = '';
@@ -214,7 +233,7 @@ export class Grid {
   }
 
   // Restores active bits in pattern scan order (format 5). The pattern comes from the sector.
-  restore(bits, health, maxHealth, shields = null) {
+  restore(bits: string, health: string | undefined, maxHealth: string | undefined, shields: ShieldData[] | null | undefined = null): void {
     this.blocks.forEach((block, index) => {
       const destroyed = bits[index] === '.';
       block.value = bits[index] === '1' ? 1 : 0;
@@ -222,18 +241,18 @@ export class Grid {
       const left = Math.min(block.maxHealth, Math.max(1, readDigit(health, index, block.maxHealth)));
       block.health = destroyed ? 0 : left;
     });
-    this.shields = Array.isArray(shields) ? shields.map((data) => Shield.from(data)).filter(Boolean) : [];
+    this.shields = Array.isArray(shields) ? shields.map((data) => Shield.from(data)).filter((shield): shield is Shield => shield !== null) : [];
     this.rebuildCoverage();
     this.remaining = this.blocks.filter((block) => block.alive).length;
     this.dirty = true;
   }
 
-  get cleared() {
+  get cleared(): boolean {
     return this.remaining === 0;
   }
 
   // The living block under a point, or null.
-  blockAt(px, py) {
+  blockAt(px: number, py: number): BitBlock | null {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows) return null;
@@ -242,12 +261,12 @@ export class Grid {
   }
 
   // Living blocks around the cell under a point, following a click pattern.
-  blocksInArea(px, py, pattern) {
+  blocksInArea(px: number, py: number, pattern: readonly Offset[]): BitBlock[] {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows) return [];
 
-    const found = [];
+    const found: BitBlock[] = [];
     for (const [dx, dy] of pattern) {
       const c = column + dx;
       const r = row + dy;
@@ -260,7 +279,7 @@ export class Grid {
   }
 
   // True if a circle touches a block. Same test as findCollision.
-  touches(block, cx, cy, radius) {
+  touches(block: BitBlock, cx: number, cy: number, radius: number): boolean {
     const dx = cx - Math.max(block.x, Math.min(cx, block.x + block.width));
     const dy = cy - Math.max(block.y, Math.min(cy, block.y + block.height));
     return dx * dx + dy * dy < radius * radius;
@@ -268,13 +287,13 @@ export class Grid {
 
   // The living block that touches a circle, or null. Blocks in `skip` are ignored.
   // Only the nearby cells are checked, so this stays fast with many pulses.
-  findCollision(cx, cy, radius, skip = null) {
+  findCollision(cx: number, cy: number, radius: number, skip: readonly BitBlock[] | null = null): BitBlock | null {
     const firstColumn = Math.max(0, Math.floor((cx - radius - this.left) / this.cellWidth));
     const lastColumn = Math.min(GRID.columns - 1, Math.floor((cx + radius - this.left) / this.cellWidth));
     const firstRow = Math.max(0, Math.floor((cy - radius - this.top) / this.cellHeight));
     const lastRow = Math.min(GRID.rows - 1, Math.floor((cy + radius - this.top) / this.cellHeight));
 
-    let closest = null;
+    let closest: BitBlock | null = null;
     let closestDistance = radius * radius;
 
     for (let row = firstRow; row <= lastRow; row++) {
@@ -296,7 +315,7 @@ export class Grid {
 
   // Damage a block. Returns true if it was destroyed.
   // A damaged block is drawn again too, because its pips change.
-  hit(block, amount) {
+  hit(block: BitBlock, amount: number): boolean {
     const destroyed = block.damage(amount);
     if (destroyed) this.remaining--;
     this.dirty = true;
@@ -304,14 +323,14 @@ export class Grid {
   }
 
   // Match the hidden canvas to the screen resolution, so text stays sharp.
-  setScale(scale) {
+  setScale(scale: number): void {
     this.cacheScale = scale;
     this.cache.width = Math.round(CANVAS.width * scale);
     this.cache.height = Math.round(CANVAS.height * scale);
     this.dirty = true;
   }
 
-  drawShields(ctx) {
+  drawShields(ctx: CanvasRenderingContext2D): void {
     for (const shield of this.shields) {
       if (!shield.covering) continue;
       const rect = this.shieldRect(shield);
@@ -344,8 +363,8 @@ export class Grid {
     ctx.globalAlpha = 1;
   }
 
-  redrawCache() {
-    const ctx = this.cache.getContext('2d');
+  redrawCache(): void {
+    const ctx = get2d(this.cache);
     ctx.setTransform(this.cacheScale, 0, 0, this.cacheScale, 0, 0);
     ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
     for (const block of this.blocks) {
@@ -356,7 +375,7 @@ export class Grid {
   }
 
   // highlighted: the blocks the next click would hit.
-  draw(ctx, highlighted) {
+  draw(ctx: CanvasRenderingContext2D, highlighted: readonly Rect[]): void {
     if (this.dirty) this.redrawCache();
     ctx.drawImage(this.cache, 0, 0, CANVAS.width, CANVAS.height);
 

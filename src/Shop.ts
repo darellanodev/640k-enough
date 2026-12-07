@@ -1,31 +1,55 @@
 import { UPGRADES, PULSE, SPEED_PER_LEVEL, DAMAGE_PER_LEVEL } from './config.js';
+import type { Upgrade, UpgradeId } from './config.js';
+import type { Game } from './Game.js';
+
+// Purchased level of each upgrade. Saves can hold ids this version does not know.
+export type LevelMap = Partial<Record<string, number>>;
+
+// The part of Game that the Shop uses.
+export type ShopGame = Pick<
+  Game,
+  'state' | 'spend' | 'addPulse' | 'setPulseDamage' | 'setPulseSpeed' | 'setUpgradeLevels' | 'clickSize' | 'clickBonus'
+>;
+
+// What the UI needs to show one upgrade.
+export interface ShopItem {
+  id: UpgradeId;
+  name: string;
+  description: string;
+  level: number;
+  maxed: boolean;
+  price: number;
+  affordable: boolean;
+}
 
 // Upgrade logic and pricing. No DOM code here.
 export class Shop {
-  constructor(game) {
+  game: ShopGame;
+  levels = Object.fromEntries(UPGRADES.map((upgrade) => [upgrade.id, 0])) as Record<UpgradeId, number>;
+
+  constructor(game: ShopGame) {
     this.game = game;
-    this.levels = Object.fromEntries(UPGRADES.map((upgrade) => [upgrade.id, 0]));
   }
 
   // Each level costs more than the one before.
-  getPrice(upgrade) {
+  getPrice(upgrade: Upgrade): number {
     return Math.floor(upgrade.basePrice * upgrade.growth ** this.levels[upgrade.id]);
   }
 
   // Returns true if the purchase worked.
-  buy(id) {
+  buy(id: UpgradeId): boolean {
     const upgrade = UPGRADES.find((item) => item.id === id);
     if (!upgrade || this.levels[id] >= upgrade.maxLevel) return false;
     if (!this.game.spend(this.getPrice(upgrade))) return false;
 
     this.levels[id]++;
     this.apply(id);
-    this.game.setUpgradeLevels?.(this.levels);
+    this.game.setUpgradeLevels(this.levels);
     return true;
   }
 
   // Give the game the effect of one level.
-  apply(id) {
+  apply(id: UpgradeId): void {
     if (id === 'extraPulse') this.game.addPulse();
     if (id === 'piercingPulse') this.game.addPulse('piercing');
     if (id === 'explosivePulse') this.game.addPulse('explosive');
@@ -36,7 +60,7 @@ export class Shop {
   }
 
   // Restore saved levels on a new game, without paying again.
-  load(levels) {
+  load(levels: LevelMap): void {
     for (const upgrade of UPGRADES) {
       const target = Math.min(levels[upgrade.id] ?? 0, upgrade.maxLevel);
       while (this.levels[upgrade.id] < target) {
@@ -44,11 +68,11 @@ export class Shop {
         this.apply(upgrade.id);
       }
     }
-    this.game.setUpgradeLevels?.(this.levels);
+    this.game.setUpgradeLevels(this.levels);
   }
 
   // Total cycles spent on upgrades for this save.
-  getTotalSpent() {
+  getTotalSpent(): number {
     let total = 0;
     for (const upgrade of UPGRADES) {
       for (let level = 0; level < this.levels[upgrade.id]; level++) {
@@ -59,7 +83,7 @@ export class Shop {
   }
 
   // What the UI needs to show the list.
-  getItems() {
+  getItems(): ShopItem[] {
     return UPGRADES.map((upgrade) => {
       const level = this.levels[upgrade.id];
       const maxed = level >= upgrade.maxLevel;

@@ -1,26 +1,59 @@
 import { EFFECTS, SHIELD, COLORS, PIXEL } from './config.js';
 import { snap, drawGlyphs } from './PixelArt.js';
+import type { BitBlock } from './BitBlock.js';
+import type { BitValue, Rect } from './types.js';
+
+// Every pool item has a `life` in seconds. At 0 or less it is free to reuse.
+interface Particle {
+  life: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  value: BitValue;
+}
+
+interface FloatingNumber {
+  life: number;
+  x: number;
+  y: number;
+  text: string;
+}
+
+interface FallingPin {
+  life: number;
+  maxLife: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rotation: number;
+  spin: number;
+}
+
+interface FallingPlate extends FallingPin {
+  width: number;
+  height: number;
+}
 
 // Particles, floating numbers and falling Shield pieces. Objects are created
 // once and reused, so nothing new is allocated while the game runs.
 export class Effects {
-  constructor() {
-    this.particles = Array.from({ length: EFFECTS.maxParticles }, () => ({ life: 0, x: 0, y: 0, vx: 0, vy: 0, value: 0 }));
-    this.numbers = Array.from({ length: EFFECTS.maxNumbers }, () => ({ life: 0, x: 0, y: 0, text: '' }));
-    this.pins = Array.from({ length: SHIELD.maxFallingPins }, () => ({
-      life: 0, maxLife: 1, x: 0, y: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
-    }));
-    this.plates = Array.from({ length: SHIELD.maxFallingPlates }, () => ({
-      life: 0, maxLife: 1, x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
-    }));
-    this.nextParticle = 0;
-    this.nextNumber = 0;
-    this.nextPin = 0;
-    this.nextPlate = 0;
-  }
+  particles: Particle[] = Array.from({ length: EFFECTS.maxParticles }, (): Particle => ({ life: 0, x: 0, y: 0, vx: 0, vy: 0, value: 0 }));
+  numbers: FloatingNumber[] = Array.from({ length: EFFECTS.maxNumbers }, (): FloatingNumber => ({ life: 0, x: 0, y: 0, text: '' }));
+  pins: FallingPin[] = Array.from({ length: SHIELD.maxFallingPins }, (): FallingPin => ({
+    life: 0, maxLife: 1, x: 0, y: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
+  }));
+  plates: FallingPlate[] = Array.from({ length: SHIELD.maxFallingPlates }, (): FallingPlate => ({
+    life: 0, maxLife: 1, x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
+  }));
+  nextParticle = 0;
+  nextNumber = 0;
+  nextPin = 0;
+  nextPlate = 0;
 
   // Called when a block is destroyed. When a pool is full, the oldest is reused.
-  burst(block, reward) {
+  burst(block: BitBlock, reward: number): void {
     const x = block.x + block.width / 2;
     const y = block.y + block.height / 2;
 
@@ -45,7 +78,7 @@ export class Effects {
     number.text = `+${reward}`;
   }
 
-  fallPin(x, y) {
+  fallPin(x: number, y: number): void {
     const pin = this.pins[this.nextPin];
     this.nextPin = (this.nextPin + 1) % this.pins.length;
     pin.life = SHIELD.pinFadeSeconds;
@@ -58,7 +91,7 @@ export class Effects {
     pin.spin = (Math.random() - 0.5) * 8;
   }
 
-  fallPlate(rect) {
+  fallPlate(rect: Rect): void {
     const plate = this.plates[this.nextPlate];
     this.nextPlate = (this.nextPlate + 1) % this.plates.length;
     plate.life = SHIELD.plateFadeSeconds;
@@ -73,7 +106,7 @@ export class Effects {
     plate.spin = (Math.random() - 0.5) * 0.7;
   }
 
-  update(deltaTime) {
+  update(deltaTime: number): void {
     for (const particle of this.particles) {
       if (particle.life <= 0) continue;
       particle.life -= deltaTime;
@@ -104,7 +137,7 @@ export class Effects {
     }
   }
 
-  draw(ctx) {
+  draw(ctx: CanvasRenderingContext2D): void {
     this.drawPlates(ctx);
     this.drawPins(ctx);
     this.drawParticles(ctx, 0, COLORS.zeroText);
@@ -119,7 +152,7 @@ export class Effects {
     ctx.globalAlpha = 1;
   }
 
-  drawPlates(ctx) {
+  drawPlates(ctx: CanvasRenderingContext2D): void {
     for (const plate of this.plates) {
       if (plate.life <= 0) continue;
       const alpha = Math.max(0, plate.life / plate.maxLife);
@@ -135,7 +168,7 @@ export class Effects {
     }
   }
 
-  drawPins(ctx) {
+  drawPins(ctx: CanvasRenderingContext2D): void {
     for (const pin of this.pins) {
       if (pin.life <= 0) continue;
       const alpha = Math.max(0, pin.life / pin.maxLife);
@@ -153,7 +186,7 @@ export class Effects {
   }
 
   // One color at a time. Particles shrink as they get old.
-  drawParticles(ctx, value, color) {
+  drawParticles(ctx: CanvasRenderingContext2D, value: BitValue, color: string): void {
     ctx.fillStyle = color;
     for (const particle of this.particles) {
       if (particle.life <= 0 || particle.value !== value) continue;

@@ -1,13 +1,14 @@
 {
   "name": "640k-enough",
   "private": true,
-  "version": "0.12.0",
+  "version": "0.13.0",
   "packageManager": "pnpm@10.12.4",
   "description": "An incremental Breakout-style game about clearing 640 KB of RAM, one bit at a time.",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:run": "vitest run"
   },
@@ -15,6 +16,7 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "devDependencies": {
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }

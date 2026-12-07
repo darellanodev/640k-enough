@@ -7,7 +7,7 @@ Define how the game tracks progression counters, unlocks achievements across fou
 ## Requirements
 
 ### Requirement: Achievement definitions cover four progression categories
-The game SHALL define 19 achievements in `src/config.js`, each with a stable id, category, name, description, condition, and CPU Cycle reward.
+The game SHALL define 19 achievements in `src/config.ts`, each with a stable id, category, name, description, condition, and CPU Cycle reward.
 
 #### Scenario: Memory Milestones definitions
 - **WHEN** achievement definitions are loaded

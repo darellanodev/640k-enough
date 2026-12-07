@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { COLORS, MAP, TOTAL_SECTORS } from '../src/config.js';
 import {
   cellStatus,
@@ -11,16 +11,27 @@ import {
   toGlobalIndex,
 } from '../src/MemoryMap.js';
 
-class FakeContext {
-  constructor() {
-    this.imageSmoothingEnabled = true;
-    this.fillStyle = '';
-    this.calls = [];
-  }
+interface FillCall {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: string;
+}
 
-  fillRect(x, y, width, height) {
+// Records every fillRect call, so the tests can check what was painted.
+class FakeContext {
+  imageSmoothingEnabled = true;
+  fillStyle = '';
+  calls: FillCall[] = [];
+
+  fillRect(x: number, y: number, width: number, height: number): void {
     this.calls.push({ x, y, width, height, color: this.fillStyle });
   }
+}
+
+function asContext(fake: FakeContext): CanvasRenderingContext2D {
+  return fake as unknown as CanvasRenderingContext2D;
 }
 
 describe('Memory map index conversion', () => {
@@ -145,7 +156,7 @@ describe('Memory map drawing', () => {
   it('draws the System with the active Cell highlighted', () => {
     const ctx = new FakeContext();
     const map = new MemoryMap();
-    map.drawSystem(ctx, { currentIndex: 1, finished: false });
+    map.drawSystem(asContext(ctx), { currentIndex: 1, finished: false });
 
     expect(ctx.imageSmoothingEnabled).toBe(false);
     expect(ctx.calls).toHaveLength(1 + TOTAL_SECTORS + 4);
@@ -158,17 +169,17 @@ describe('Memory map drawing', () => {
   it('draws Cells as one pixel each', () => {
     const ctx = new FakeContext();
     const map = new MemoryMap();
-    map.drawCells(ctx, cellsInChip(0, 0), { currentIndex: 1, finished: false }, MAP.chipColumns);
+    map.drawCells(asContext(ctx), cellsInChip(0, 0), { currentIndex: 1, finished: false }, MAP.chipColumns);
 
     expect(ctx.calls).toHaveLength(1 + 16 + 1);
-    expect(ctx.calls.at(-1).color).toBe(COLORS.mapHere);
+    expect(ctx.calls.at(-1)?.color).toBe(COLORS.mapHere);
     expect(ctx.calls.at(-1)).toMatchObject({ x: 1, y: 0, width: 1, height: 1 });
   });
 
   it('draws the active Cell bits and holes', () => {
     const ctx = new FakeContext();
     const map = new MemoryMap();
-    map.drawBits(ctx, [1, 0, -1, -2]);
+    map.drawBits(asContext(ctx), [1, 0, -1, -2]);
 
     expect(ctx.calls.map((call) => call.color)).toEqual([
       COLORS.mapHole,
@@ -181,7 +192,7 @@ describe('Memory map drawing', () => {
   it('fills a card with a status color', () => {
     const ctx = new FakeContext();
     const map = new MemoryMap();
-    map.fill(ctx, MAP.cellColumns, MAP.cellRows, 'done');
+    map.fill(asContext(ctx), MAP.cellColumns, MAP.cellRows, 'done');
 
     expect(ctx.calls).toEqual([
       { x: 0, y: 0, width: MAP.cellColumns, height: MAP.cellRows, color: COLORS.mapDone },

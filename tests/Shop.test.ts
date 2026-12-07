@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { Shop } from '../src/Shop.js';
+import type { ShopGame } from '../src/Shop.js';
 import { UPGRADES } from '../src/config.js';
 
 const extraPulse = UPGRADES.find((upgrade) => upgrade.id === 'extraPulse');
+if (!extraPulse) throw new Error('The extraPulse upgrade is missing from config.ts');
 
-function createShop() {
-  return new Shop({});
+// getPrice() does not use the game, so an empty one is enough here.
+function createShop(): Shop {
+  return new Shop({} as ShopGame);
 }
 
 describe('Shop.getPrice', () => {

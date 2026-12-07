@@ -1,7 +1,16 @@
-﻿import { Grid } from './Grid.js';
+import { Grid } from './Grid.js';
+import type { ShieldHit } from './Grid.js';
 import { Pulse } from './Pulse.js';
+import type { PulseEvents } from './Pulse.js';
 import { Effects } from './Effects.js';
 import { Achievements } from './Achievements.js';
+import type { AchievementItem } from './Achievements.js';
+import type { BitBlock } from './BitBlock.js';
+import type { Shield, KnockedPin } from './Shield.js';
+import type { LevelMap } from './Shop.js';
+import type { GameSave, LoadedSave } from './Save.js';
+import { get2d } from './PixelArt.js';
+import type { GameState, HudState, MapBit, MapData, Point, PulseType } from './types.js';
 import {
   PULSE,
   CANVAS,
@@ -15,73 +24,84 @@ import {
   INITIAL_STATE,
   MAX_DELTA_TIME,
   UPGRADES,
-  GRID as GRID_CONFIG,
 } from './config.js';
+import type { AchievementDefinition, SoundName } from './config.js';
 
 const formatNumber = new Intl.NumberFormat('en-US');
 
-function pad2(value) {
+function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
 // Main loop, game state and sector progression.
 // This class draws on the canvas but never touches the HTML interface.
 export class Game {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  onStateChange: (state: HudState) => void;
+  onSound: (name: SoundName) => void;
+  onAchievement: ((achievement: AchievementDefinition) => void) | null;
+
+  state: GameState = {
+    bitsLeft: TOTAL_BITS,
+    sector: 1,
+    cycles: INITIAL_STATE.cycles,
+    finished: false,
+  };
+  stateChanged = true;
+
+  grid = new Grid();
+  pulseSpeed = PULSE.speed;
+  effects = new Effects();
+  clickSize = 0; // Index in CLICK_PATTERNS
+  clickBonus = 0; // Extra cycles per clicked bit
+  pulseDamage = PULSE.damage;
+  pulses: Pulse[] = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
+  pointer: Point | null = null;
+  lastTime: number | null = null;
+  achievements = new Achievements();
+  upgradeLevels: number[] = UPGRADES.map(() => 0);
+  loading = false;
+  needsLegacyReconcile = false;
+  pendingAdvance = false;
+  paused = false;
+
+  // What the pulses report. Created once, not on every frame.
+  pulseEvents: PulseEvents = {
+    destroyed: (block) => this.collect(block),
+    armor: () => this.armorHit(),
+    wall: () => this.onSound('wall'),
+    blast: () => this.onSound('blast'),
+    shieldPin: (shield, pin) => this.handlePin(shield, pin),
+    shieldDrop: (shield) => this.handleDrop(shield),
+  };
+
   // onStateChange(state) is called when the numbers on the HUD change.
   // onSound(name) is called when something should be heard.
   // onAchievement(achievement) is called once for each new unlock.
-  constructor(canvas, onStateChange, onSound, onAchievement = null) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    onStateChange: (state: HudState) => void,
+    onSound: (name: SoundName) => void,
+    onAchievement: ((achievement: AchievementDefinition) => void) | null = null,
+  ) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = get2d(canvas);
     this.onStateChange = onStateChange;
     this.onSound = onSound;
     this.onAchievement = onAchievement;
-
-    this.state = {
-      bitsLeft: TOTAL_BITS,
-      sector: 1,
-      cycles: INITIAL_STATE.cycles,
-      finished: false,
-    };
-    this.stateChanged = true;
-
-    this.grid = new Grid();
-    this.pulseSpeed = PULSE.speed;
-    this.effects = new Effects();
-    this.clickSize = 0; // Index in CLICK_PATTERNS
-    this.clickBonus = 0; // Extra cycles per clicked bit
-    this.pulseDamage = PULSE.damage;
-    this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
-    this.pointer = null;
-    this.lastTime = null;
-    this.achievements = new Achievements();
-    this.upgradeLevels = UPGRADES.map(() => 0);
-    this.loading = false;
-    this.needsLegacyReconcile = false;
-    this.pendingAdvance = false;
-    this.paused = false;
-
-    // What the pulses report. Created once, not on every frame.
-    this.pulseEvents = {
-      destroyed: (block) => this.collect(block),
-      armor: (block) => this.armorHit(block),
-      wall: () => this.onSound('wall'),
-      blast: () => this.onSound('blast'),
-      shieldPin: (shield, pin) => this.handlePin(shield, pin),
-      shieldDrop: (shield) => this.handleDrop(shield),
-    };
-    this.loop = this.loop.bind(this);
 
     this.bindInput();
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
   }
 
-  start() {
+  start(): void {
     requestAnimationFrame(this.loop);
   }
 
-  loop(time) {
+  // An arrow function, so it keeps `this` when requestAnimationFrame calls it.
+  loop = (time: number): void => {
     // Seconds since the last frame, so speed does not depend on frame rate.
     const elapsed = this.lastTime === null ? 0 : (time - this.lastTime) / 1000;
     this.lastTime = time;
@@ -94,9 +114,9 @@ export class Game {
       this.stateChanged = false;
     }
     requestAnimationFrame(this.loop);
-  }
+  };
 
-  update(deltaTime) {
+  update(deltaTime: number): void {
     this.effects.update(deltaTime);
     if (this.pendingAdvance) {
       this.advanceSector();
@@ -111,7 +131,7 @@ export class Game {
   }
 
   // Count a destroyed block, its counters and its reward.
-  collect(block, bonus = 0) {
+  collect(block: BitBlock, bonus = 0): void {
     const reward = block.reward + bonus;
     this.effects.burst(block, reward);
     this.onSound(block.value === 1 ? 'one' : 'zero');
@@ -124,12 +144,12 @@ export class Game {
   }
 
   // A hit that did not break the bit.
-  armorHit() {
+  armorHit(): void {
     this.onSound('armor');
   }
 
   // A real Shield lost a Pin, or started falling.
-  handlePin(shield, pin) {
+  handlePin(shield: Shield, pin: KnockedPin): void {
     this.achievements.recordPin();
     this.effects.fallPin(pin.x, pin.y);
     this.onSound('pin');
@@ -137,7 +157,7 @@ export class Game {
     this.checkAchievements();
   }
 
-  handleDrop(shield) {
+  handleDrop(shield: Shield): void {
     this.achievements.recordPlate();
     this.effects.fallPlate(this.grid.shieldRect(shield));
     this.onSound('plate');
@@ -145,15 +165,15 @@ export class Game {
     this.checkAchievements();
   }
 
-  hitShield(shield, x, y) {
-    const result = this.grid.hitShield(shield, x, y);
+  hitShield(shield: Shield, x: number, y: number): boolean {
+    const result: ShieldHit | null = this.grid.hitShield(shield, x, y);
     if (!result) return false;
     if (result.kind === 'pin') this.handlePin(result.shield, result.pin);
     else this.handleDrop(result.shield);
     return true;
   }
 
-  checkAchievements({ silent = false } = {}) {
+  checkAchievements({ silent = false } = {}): AchievementDefinition[] {
     if (this.loading) return [];
     const unlocked = this.achievements.check({
       pulses: this.pulses.length,
@@ -171,40 +191,40 @@ export class Game {
     return unlocked;
   }
 
-  setUpgradeLevels(levels) {
+  setUpgradeLevels(levels: LevelMap): void {
     this.upgradeLevels = UPGRADES.map((upgrade) => levels?.[upgrade.id] ?? 0);
     if (!this.loading) this.checkAchievements();
   }
 
-  getAchievementItems() {
+  getAchievementItems(): AchievementItem[] {
     return this.achievements.getItems();
   }
 
   // The map freezes the simulation, but the scene stays visible behind it.
-  pause() {
+  pause(): void {
     this.paused = true;
   }
 
-  resume() {
+  resume(): void {
     this.paused = false;
     this.lastTime = null; // Do not simulate the time spent in the map.
   }
 
   // Plain data for the map. The UI never receives Grid or BitBlock objects.
-  getMemoryMapData() {
+  getMemoryMapData(): MapData {
     return {
       sector: this.state.sector,
       currentIndex: this.state.sector - 1,
       finished: this.state.finished,
       // -2 hole, -1 destroyed active bit, 0/1 live active bit.
-      currentBits: this.grid.cells.map((block) => {
+      currentBits: this.grid.cells.map((block): MapBit => {
         if (!block) return -2;
         return block.alive ? block.value : -1;
       }),
     };
   }
 
-  getState() {
+  getState(): HudState {
     const sectorIndex = this.state.sector - 1;
     const bank = Math.floor(sectorIndex / 1024);
     const chip = Math.floor((sectorIndex % 1024) / 16);
@@ -222,7 +242,7 @@ export class Game {
     };
   }
 
-  getSaveData() {
+  getSaveData(): GameSave {
     return {
       sector: this.state.sector,
       cycles: this.state.cycles,
@@ -231,7 +251,7 @@ export class Game {
     };
   }
 
-  load({ sector, cycles, bits, health, maxHealth, shields, achievements, needsRegeneration }) {
+  load({ sector, cycles, bits, health, maxHealth, shields, achievements, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'needsRegeneration'>): void {
     this.loading = true;
     this.needsLegacyReconcile = !achievements;
     this.grid.generate(sector);
@@ -250,7 +270,7 @@ export class Game {
 
   // Called after the shop restores its levels. Old saves get counters rebuilt
   // here and unlock their achievements without toasts or callbacks.
-  reconcileAchievements(levels, spent = 0) {
+  reconcileAchievements(levels: LevelMap, spent = 0): void {
     this.upgradeLevels = UPGRADES.map((upgrade) => levels?.[upgrade.id] ?? 0);
     if (this.needsLegacyReconcile) {
       const sectorsCleared = this.state.finished ? TOTAL_SECTORS : this.state.sector - 1;
@@ -269,39 +289,39 @@ export class Game {
   }
 
   // Pay for something. Returns false if there are not enough cycles.
-  spend(amount) {
+  spend(amount: number): boolean {
     if (this.state.cycles < amount) return false;
     this.state.cycles -= amount;
     this.stateChanged = true;
     return true;
   }
 
-  addPulse(type) {
+  addPulse(type?: PulseType): void {
     const pulse = new Pulse(type);
     pulse.setSpeed(this.pulseSpeed);
     pulse.damage = this.pulseDamage;
     this.pulses.push(pulse);
   }
 
-  setPulseSpeed(speed) {
+  setPulseSpeed(speed: number): void {
     this.pulseSpeed = speed;
     this.pulses.forEach((pulse) => pulse.setSpeed(speed));
   }
 
-  setPulseDamage(damage) {
+  setPulseDamage(damage: number): void {
     this.pulseDamage = damage;
     this.pulses.forEach((pulse) => {
       pulse.damage = damage;
     });
   }
 
-  completeCell() {
+  completeCell(): void {
     if (this.pendingAdvance || this.state.finished) return;
     this.pendingAdvance = true;
     this.stateChanged = true;
   }
 
-  advanceSector() {
+  advanceSector(): void {
     if (!this.pendingAdvance || this.state.finished) return;
     this.pendingAdvance = false;
     this.onSound('sector');
@@ -318,7 +338,7 @@ export class Game {
   }
 
   // Manual damage from a click or tap.
-  clickAt(x, y) {
+  clickAt(x: number, y: number): void {
     if (this.state.finished || this.pendingAdvance) return;
     const shield = this.grid.shieldAt(x, y);
     if (shield) {
@@ -327,12 +347,12 @@ export class Game {
     }
     for (const block of this.grid.blocksInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
       if (this.grid.hit(block, CLICK_DAMAGE)) this.collect(block, this.clickBonus);
-      else this.armorHit(block);
+      else this.armorHit();
     }
     if (this.grid.cleared) this.completeCell();
   }
 
-  bindInput() {
+  bindInput(): void {
     this.canvas.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       const { x, y } = this.toCanvasPoint(event);
@@ -347,7 +367,7 @@ export class Game {
   }
 
   // Convert a mouse position into logical canvas coordinates.
-  toCanvasPoint(event) {
+  toCanvasPoint(event: PointerEvent): Point {
     const bounds = this.canvas.getBoundingClientRect();
     // clientLeft/clientTop and clientWidth/clientHeight skip the CSS border.
     return {
@@ -358,7 +378,7 @@ export class Game {
 
   // The canvas holds a whole number of screen pixels per art pixel, so every
   // art pixel has the same size. CSS then fits it to the window.
-  resize() {
+  resize(): void {
     const shown = (this.canvas.clientWidth || CANVAS.width) * (window.devicePixelRatio || 1);
     const zoom = Math.max(1, Math.ceil(shown / (CANVAS.width / PIXEL)));
     const scale = zoom / PIXEL;
@@ -369,7 +389,7 @@ export class Game {
     this.grid.setScale(scale);
   }
 
-  draw() {
+  draw(): void {
     this.ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
 
     this.ctx.strokeStyle = COLORS.border;

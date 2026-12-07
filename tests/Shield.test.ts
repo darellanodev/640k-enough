@@ -1,8 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Shield, isValidShieldData, pinCount, pinOffsets } from '../src/Shield.js';
+import type { KnockedPin, ShieldData } from '../src/Shield.js';
 import { Grid } from '../src/Grid.js';
 import { Pulse } from '../src/Pulse.js';
+import type { PulseEvents } from '../src/Pulse.js';
 import { readSave, writeSave } from '../src/Save.js';
+import type { SaveData } from '../src/Save.js';
+import { BitBlock } from '../src/BitBlock.js';
 import { BITS_PER_SECTOR, GRID, SAVE, SHIELD } from '../src/config.js';
 
 const geometry = {
@@ -14,29 +18,55 @@ const geometry = {
   blockHeight: GRID.blockHeight,
 };
 
-function makeGrid() {
+function makeGrid(): Grid {
   const grid = new Grid();
   grid.shields = [];
   grid.rebuildCoverage();
   return grid;
 }
 
-function blockAtCell(grid, column, row) {
+// A grid with a bit in every cell, so these tests do not depend on the shape of
+// the first pattern in patterns.json.
+function makeFullGrid(): Grid {
+  const grid = makeGrid();
+  for (let row = 0; row < GRID.rows; row++) {
+    for (let column = 0; column < GRID.columns; column++) {
+      const index = row * GRID.columns + column;
+      if (grid.cells[index]) continue;
+      const x = grid.left + column * grid.cellWidth;
+      const y = grid.top + row * grid.cellHeight;
+      const block = new BitBlock(x, y, GRID.blockWidth, GRID.blockHeight, 1);
+      grid.cells[index] = block;
+      grid.blocks.push(block);
+    }
+  }
+  grid.remaining = grid.blocks.length;
+  return grid;
+}
+
+function blockAtCell(grid: Grid, column: number, row: number): BitBlock | null {
   return grid.cells[row * GRID.columns + column];
 }
 
-function placeShieldAt(grid, column, row, width, height) {
+// Same as blockAtCell, for cells that must have a bit.
+function mustBlockAtCell(grid: Grid, column: number, row: number): BitBlock {
+  const block = blockAtCell(grid, column, row);
+  if (!block) throw new Error(`No bit at column ${column}, row ${row}`);
+  return block;
+}
+
+function placeShieldAt(grid: Grid, column: number, row: number, width: number, height: number): Shield {
   const shield = new Shield(column, row, width, height);
   grid.shields = [shield];
   grid.rebuildCoverage();
   return shield;
 }
 
-function pinsOn(width, height) {
+function pinsOn(width: number, height: number): string {
   return '1'.repeat(pinCount(width, height));
 }
 
-function shieldData(overrides = {}) {
+function shieldData(overrides: Partial<ShieldData> = {}): ShieldData {
   return {
     c: 1,
     r: 1,
@@ -48,7 +78,8 @@ function shieldData(overrides = {}) {
   };
 }
 
-function saveData(overrides = {}) {
+// Loose on purpose: some tests remove fields to look like an old save.
+function saveData(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     cycles: 0,
     sector: 1,
@@ -63,22 +94,20 @@ function saveData(overrides = {}) {
 beforeAll(() => {
   globalThis.document = {
     createElement: () => ({ width: 0, height: 0, getContext: () => null }),
-  };
+  } as unknown as Document;
+  const values = new Map<string, string>();
   globalThis.localStorage = {
-    values: new Map(),
-    getItem(key) {
-      return this.values.has(key) ? this.values.get(key) : null;
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
     },
-    setItem(key, value) {
-      this.values.set(key, value);
+    removeItem: (key: string) => {
+      values.delete(key);
     },
-    removeItem(key) {
-      this.values.delete(key);
+    clear: () => {
+      values.clear();
     },
-    clear() {
-      this.values.clear();
-    },
-  };
+  } as unknown as Storage;
 });
 
 beforeEach(() => {
@@ -99,18 +128,18 @@ describe('Shield pins', () => {
   it('knocks exactly the nearest remaining Pin on a hit', () => {
     const shield = new Shield(1, 1, 5, 3);
     const first = shield.knockNearestPin(13, 9, geometry);
-    expect(first.index).toBe(0);
+    expect(first?.index).toBe(0);
     expect(shield.pinsLeft).toBe(11);
     expect(shield.pins.filter(Boolean)).toHaveLength(11);
 
     const second = shield.knockNearestPin(13, 9, geometry);
-    expect(second.index).toBe(11);
+    expect(second?.index).toBe(11);
     expect(shield.pinsLeft).toBe(10);
   });
 
   it('turns loose when the last Pin is knocked', () => {
     const shield = new Shield(1, 1, 3, 3);
-    let result = null;
+    let result: KnockedPin | null = null;
     while (shield.pinsLeft > 0) {
       const index = shield.pins.findIndex(Boolean);
       const center = {
@@ -121,7 +150,7 @@ describe('Shield pins', () => {
     }
     expect(shield.pinsLeft).toBe(0);
     expect(shield.state).toBe('loose');
-    expect(result.last).toBe(true);
+    expect(result?.last).toBe(true);
   });
 
   it('bounces a pulse off the last Pin instead of passing through', () => {
@@ -136,19 +165,20 @@ describe('Shield pins', () => {
     }
 
     let pinsKnocked = 0;
+    // A tiny stand-in for Grid with only what the pulse calls in this test.
     const grid = {
       findShieldCollision: () => shield,
-      hitShield: (hitShield, x, y) => ({ kind: 'pin', shield: hitShield, pin: hitShield.knockNearestPin(x, y, geometry) }),
+      hitShield: (hitShield: Shield, x: number, y: number) => ({ kind: 'pin', shield: hitShield, pin: hitShield.knockNearestPin(x, y, geometry) }),
       findCollision: () => null,
       touches: () => false,
-    };
+    } as unknown as Grid;
     const pulse = new Pulse('normal');
     pulse.x = 100;
     pulse.y = 100;
     pulse.vx = 100;
     pulse.vy = 0;
     pulse.speed = 100;
-    pulse.update(1 / 60, grid, { shieldPin: () => { pinsKnocked++; } });
+    pulse.update(1 / 60, grid, { shieldPin: () => { pinsKnocked++; } } as unknown as PulseEvents);
 
     expect(pinsKnocked).toBe(1);
     expect(shield.state).toBe('loose');
@@ -158,10 +188,10 @@ describe('Shield pins', () => {
 
 describe('Shield coverage', () => {
   it('hides covered bits from clicks, blasts and pulse collisions', () => {
-    const grid = makeGrid();
+    const grid = makeFullGrid();
     const shield = placeShieldAt(grid, 1, 4, 5, 3);
 
-    const block = blockAtCell(grid, 1, 4);
+    const block = mustBlockAtCell(grid, 1, 4);
     const pinsBefore = shield.pinsLeft;
     expect(block).not.toBeNull();
     expect(grid.isCovered(1, 4)).toBe(true);
@@ -172,13 +202,13 @@ describe('Shield coverage', () => {
   });
 
   it('removes one Pin on a click and leaves the covered bit untouched', () => {
-    const grid = makeGrid();
+    const grid = makeFullGrid();
     const shield = placeShieldAt(grid, 1, 4, 5, 3);
 
-    const block = blockAtCell(grid, 1, 4);
+    const block = mustBlockAtCell(grid, 1, 4);
     const result = grid.hitShield(shield, block.x + 2, block.y + 2);
 
-    expect(result.kind).toBe('pin');
+    expect(result?.kind).toBe('pin');
     expect(shield.pinsLeft).toBe(11);
     expect(block.alive).toBe(true);
     expect(block.health).toBe(block.maxHealth);
@@ -186,16 +216,16 @@ describe('Shield coverage', () => {
   });
 
   it('starts falling on the next hit and exposes the bits at once', () => {
-    const grid = makeGrid();
+    const grid = makeFullGrid();
     const shield = new Shield(1, 4, 5, 3, '0'.repeat(12), 'loose');
     grid.shields = [shield];
     grid.rebuildCoverage();
 
-    const block = blockAtCell(grid, 1, 4);
+    const block = mustBlockAtCell(grid, 1, 4);
     expect(grid.findShieldCollision(block.x + 2, block.y + 2, 4)).toBe(shield);
     const result = grid.hitShield(shield, block.x + 2, block.y + 2);
 
-    expect(result.kind).toBe('drop');
+    expect(result?.kind).toBe('drop');
     expect(shield.state).toBe('dropping');
     expect(grid.isCovered(1, 4)).toBe(false);
     expect(grid.findShieldCollision(block.x + 2, block.y + 2, 4)).toBe(null);
@@ -255,14 +285,14 @@ describe('Shield save data', () => {
 
   it('round-trips active and loose plates in format 5', () => {
     const loose = shieldData({ state: 'loose', pins: '0'.repeat(12) });
-    writeSave(saveData({ shields: [shieldData(), loose] }));
+    writeSave(saveData({ shields: [shieldData(), loose] }) as unknown as SaveData);
 
     const save = readSave();
-    expect(save.format).toBe(5);
-    expect(save.needsRegeneration).toBe(false);
-    expect(save.shields).toHaveLength(2);
-    expect(save.shields[0]).toMatchObject({ state: 'active', pins: pinsOn(5, 3) });
-    expect(save.shields[1]).toMatchObject({ state: 'loose', pins: '0'.repeat(12) });
+    expect(save?.format).toBe(5);
+    expect(save?.needsRegeneration).toBe(false);
+    expect(save?.shields).toHaveLength(2);
+    expect(save?.shields?.[0]).toMatchObject({ state: 'active', pins: pinsOn(5, 3) });
+    expect(save?.shields?.[1]).toMatchObject({ state: 'loose', pins: '0'.repeat(12) });
   });
 
   it('loads formats 1 to 4 and marks them for regeneration', () => {
@@ -276,8 +306,8 @@ describe('Shield save data', () => {
       localStorage.setItem(SAVE.key, JSON.stringify({ format, ...data }));
       const save = readSave();
       expect(save).not.toBe(null);
-      expect(save.format).toBe(format);
-      expect(save.needsRegeneration).toBe(true);
+      expect(save?.format).toBe(format);
+      expect(save?.needsRegeneration).toBe(true);
     }
   });
 

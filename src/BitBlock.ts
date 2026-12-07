@@ -1,46 +1,55 @@
 import { COLORS, PIXEL, REWARD, BLOCK_HEALTH } from './config.js';
 import { drawGlyphs } from './PixelArt.js';
+import type { BitValue } from './types.js';
 
 // One bit of memory: a rectangle that shows 0 or 1.
 export class BitBlock {
-  constructor(x, y, width, height, value, health = BLOCK_HEALTH) {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  value: BitValue;
+  maxHealth: number;
+  health: number;
+
+  constructor(x: number, y: number, width: number, height: number, value: BitValue, health = BLOCK_HEALTH) {
     this.x = x;
     this.y = y;
     this.width = width;
     this.height = height;
-    this.value = value; // 0 or 1
+    this.value = value;
     this.maxHealth = health;
     this.health = health;
   }
 
-  get alive() {
+  get alive(): boolean {
     return this.health > 0;
   }
 
   // Protected bits take several hits.
-  get armored() {
+  get armored(): boolean {
     return this.maxHealth > 1;
   }
 
   // Tougher bits pay more.
-  get reward() {
+  get reward(): number {
     return (this.value === 1 ? REWARD.one : REWARD.zero) * this.maxHealth;
   }
 
   // Returns true only when this hit destroys the block.
-  damage(amount) {
+  damage(amount: number): boolean {
     if (!this.alive) return false;
     this.health -= amount;
     return !this.alive;
   }
 
-  contains(px, py) {
+  contains(px: number, py: number): boolean {
     return px >= this.x && px < this.x + this.width && py >= this.y && py < this.y + this.height;
   }
 
   // A raised pixel tile: light on top and left, shade on bottom and right.
   // Protected bits get a steel frame and one pip for each hit left.
-  draw(ctx) {
+  draw(ctx: CanvasRenderingContext2D): void {
     const isOne = this.value === 1;
     const steel = this.armored;
     const { x, y, width, height } = this;
@@ -58,7 +67,7 @@ export class BitBlock {
     if (steel) this.drawPips(ctx);
   }
 
-  drawPips(ctx) {
+  drawPips(ctx: CanvasRenderingContext2D): void {
     const step = PIXEL * 2;
     const total = this.health * step - PIXEL;
     const left = this.x + Math.round((this.width - total) / step) * PIXEL;

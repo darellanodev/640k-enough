@@ -5,10 +5,13 @@ import { Sound } from './Sound.js';
 import { readSave, writeSave, deleteSave, readMuted, writeMuted } from './Save.js';
 import { SAVE } from './config.js';
 
+const canvas = document.getElementById('game-canvas');
+if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #game-canvas in index.html');
+
 const ui = new UI();
 const sound = new Sound(readMuted());
 const game = new Game(
-  document.getElementById('game-canvas'),
+  canvas,
   refresh,
   (name) => sound.play(name),
   (achievement) => {

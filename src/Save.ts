@@ -1,0 +1,154 @@
+import { SAVE, SOUND, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+import { isValidShieldData } from './Shield.js';
+import type { ShieldData } from './Shield.js';
+import type { AchievementData, StatKey } from './Achievements.js';
+import type { GridSave } from './Grid.js';
+import type { LevelMap } from './Shop.js';
+
+// Reads and writes the saved game in localStorage.
+// Storage can be blocked or full, so every access is protected.
+
+// What Game gives to be saved (format 5).
+export interface GameSave extends GridSave {
+  sector: number;
+  cycles: number;
+  achievements: AchievementData;
+}
+
+// What is written: the game and the shop levels.
+export type SaveData = GameSave & { levels: LevelMap };
+
+// What localStorage holds after the checks in isValid(). Old formats lack some fields.
+interface StoredSave {
+  format: number;
+  sector: number;
+  cycles: number;
+  bits: string;
+  health?: string;
+  maxHealth?: string;
+  shields?: ShieldData[];
+  achievements?: unknown;
+  levels: Record<string, number>;
+}
+
+// What readSave() returns, ready for Game.load() and Shop.load().
+export interface LoadedSave extends Omit<StoredSave, 'achievements'> {
+  needsRegeneration: boolean;
+  achievements: AchievementData | undefined;
+}
+
+export function writeSave(data: SaveData): void {
+  try {
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, ...data }));
+  } catch {
+    // The game still works without saving.
+  }
+}
+
+// Returns the saved game, or null if there is none or it is damaged.
+export function readSave(): LoadedSave | null {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(SAVE.key) ?? 'null');
+    if (!isValid(data)) return null;
+    const upgraded = upgradeOldNames(data);
+    return {
+      ...upgraded,
+      needsRegeneration: upgraded.format < SAVE.format,
+      achievements: normalizeAchievements(upgraded.achievements),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function deleteSave(): void {
+  try {
+    localStorage.removeItem(SAVE.key);
+  } catch {
+    // Nothing to delete if storage is blocked.
+  }
+}
+
+// Settings are kept apart, so "Reset game" does not change them.
+export function readMuted(): boolean {
+  try {
+    const settings: { muted?: unknown } | null = JSON.parse(localStorage.getItem(SOUND.settingsKey) ?? 'null');
+    return settings?.muted === true;
+  } catch {
+    return false;
+  }
+}
+
+export function writeMuted(muted: boolean): void {
+  try {
+    localStorage.setItem(SOUND.settingsKey, JSON.stringify({ muted }));
+  } catch {
+    // The choice lasts until the page closes.
+  }
+}
+
+// Saves made before 0.4.2 called pulses "balls".
+function upgradeOldNames(data: StoredSave): StoredSave {
+  const { extraBall, ballSpeed, ...levels } = data.levels;
+  if (extraBall !== undefined) levels.extraPulse = extraBall;
+  if (ballSpeed !== undefined) levels.pulseSpeed = ballSpeed;
+  return { ...data, levels };
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isHealthString(text: unknown): text is string {
+  return typeof text === 'string' && text.length === BITS_PER_SECTOR && /^[0-9a-z]+$/.test(text);
+}
+
+function isBitString(text: unknown): text is string {
+  return typeof text === 'string' && text.length === BITS_PER_SECTOR && /^[01.]+$/.test(text);
+}
+
+// Bad achievement data never rejects the save. Unknown ids are removed later.
+function normalizeAchievements(data: unknown): AchievementData | undefined {
+  if (!data || typeof data !== 'object') return undefined;
+  const saved = data as { completed?: unknown; stats?: unknown };
+  const completed = Array.isArray(saved.completed)
+    ? saved.completed.filter((id): id is string => typeof id === 'string')
+    : [];
+  const stats = (saved.stats && typeof saved.stats === 'object' ? saved.stats : {}) as Partial<Record<StatKey, unknown>>;
+  const count = (value: unknown): number => (isCount(value) ? value : 0);
+  return {
+    completed,
+    stats: {
+      bitsCleared: count(stats.bitsCleared),
+      sectorsCleared: count(stats.sectorsCleared),
+      pinsKnocked: count(stats.pinsKnocked),
+      platesBroken: count(stats.platesBroken),
+      cyclesEarned: count(stats.cyclesEarned),
+    },
+  };
+}
+
+function isValid(data: unknown): data is StoredSave {
+  if (!data || typeof data !== 'object') return false;
+  const saved = data as Record<string, unknown>;
+  const format = saved.format;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5].includes(format)) return false;
+
+  const shieldsValid =
+    format < 4 ||
+    (Array.isArray(saved.shields) && saved.shields.every((shield) => isValidShieldData(shield)));
+  const hasHealth = format >= 2 ? (isHealthString(saved.health) && isHealthString(saved.maxHealth)) : true;
+  const levels = saved.levels;
+  return (
+    shieldsValid &&
+    isCount(saved.cycles) &&
+    isCount(saved.sector) &&
+    saved.sector >= 1 &&
+    saved.sector <= TOTAL_SECTORS &&
+    isBitString(saved.bits) &&
+    hasHealth &&
+    typeof levels === 'object' &&
+    levels !== null &&
+    Object.values(levels).every(isCount)
+  );
+}

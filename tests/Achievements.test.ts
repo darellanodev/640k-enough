@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Achievements } from '../src/Achievements.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from '../src/config.js';
 
-const ids = (items) => items.map((item) => item.id);
+const ids = (items: readonly { id: string }[]): string[] => items.map((item) => item.id);
 
 describe('achievement definitions', () => {
   it('has 19 unique achievements in four categories', () => {
@@ -125,7 +125,7 @@ describe('legacy reconciliation', () => {
     achievements.check();
 
     const items = achievements.getItems();
-    expect(items.find((item) => item.id === 'unscrewed').completed).toBe(true);
-    expect(items.find((item) => item.id === 'looseScrew').completed).toBe(false);
+    expect(items.find((item) => item.id === 'unscrewed')?.completed).toBe(true);
+    expect(items.find((item) => item.id === 'looseScrew')?.completed).toBe(false);
   });
 });

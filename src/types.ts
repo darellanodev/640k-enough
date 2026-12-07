@@ -1,0 +1,45 @@
+// Types shared by several modules. Types used by one module live in that module.
+
+// The three kinds of pulse. See "Pulse types" in AGENTS.md.
+export type PulseType = 'normal' | 'explosive' | 'piercing';
+
+export type BitValue = 0 | 1;
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Rect extends Point {
+  width: number;
+  height: number;
+}
+
+// One position of the active Cell in the memory map:
+// -2 empty hole, -1 destroyed active bit, 0 or 1 live active bit.
+export type MapBit = -2 | -1 | 0 | 1;
+
+// Plain data the memory map needs. The UI never receives Grid or BitBlock objects.
+export interface MapData {
+  sector: number;
+  currentIndex: number;
+  finished: boolean;
+  currentBits: MapBit[];
+}
+
+// Core numbers of a game in progress.
+export interface GameState {
+  bitsLeft: number;
+  sector: number;
+  cycles: number;
+  finished: boolean;
+}
+
+// What the HUD shows: the game state plus text ready to display.
+export interface HudState extends GameState {
+  cellProgress: string;
+  cellPercent: number;
+  locationPath: string;
+  locationIndex: string;
+  ramCleared: string;
+}

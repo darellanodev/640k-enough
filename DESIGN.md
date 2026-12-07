@@ -8,8 +8,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Tone:** clean, readable, high contrast, calm. The screen should feel like a memory debugger, not a neon arcade.
 - **Shapes:** hard edges. No large rounded corners. Default radius is none.
 - **Depth:** flat pixel UI. Depth is suggested with 3 px borders and hard offset shadows (`4px 4px 0` / `3px 3px 0` / `6px 6px 0`), never blur shadows.
-- **Pixel art rules:** draw on the logical pixel grid (`PIXEL = 2` canvas units, use `snap()` from `src/PixelArt.js`). Disable image smoothing (`imageSmoothingEnabled = false`; map canvases also use `image-rendering: pixelated`). No blur, no smooth gradients, no soft glow.
-- **Color discipline:** no pure white (`#FFFFFF`) and no pure black (`#000000`). Keep new colors in `src/config.js` (`COLORS`) or as CSS tokens in `:root` in `src/style.css`.
+- **Pixel art rules:** draw on the logical pixel grid (`PIXEL = 2` canvas units, use `snap()` from `src/PixelArt.ts`). Disable image smoothing (`imageSmoothingEnabled = false`; map canvases also use `image-rendering: pixelated`). No blur, no smooth gradients, no soft glow.
+- **Color discipline:** no pure white (`#FFFFFF`) and no pure black (`#000000`). Keep new colors in `src/config.ts` (`COLORS`) or as CSS tokens in `:root` in `src/style.css`.
 - **Motion:** functional and short. Only the `YOU ARE HERE` marker blinks (`map-blink`, 1s, `steps(1)`). It must stop blinking under `prefers-reduced-motion: reduce`. UI transitions are small (progress fill width `80ms linear`; toast opacity/translate `0.25s`).
 - **Naming:** UI/code/docs use "pulse" (never "ball").
 
@@ -38,7 +38,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 | `#7DE6BF` | Hover/focus color for LOCATION path text. |
 | `rgba(7, 10, 14, 0.78)` | Modal backdrop overlay. |
 
-### 2.3 Canvas / Game Tokens (`src/config.js COLORS`)
+### 2.3 Canvas / Game Tokens (`src/config.ts COLORS`)
 
 | Token | Hex | Use |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Yellow (`#F2CC60`) = active/partial or normal pulse energy.
 - Coral/red (`--danger` / explosive tones) = destructive action or blast identity only.
 - Muted (`--muted`) = secondary information; never for primary values.
-- Do not introduce ad-hoc hex values when an existing token fits. Add new tokens to `src/config.js` or `:root`.
+- Do not introduce ad-hoc hex values when an existing token fits. Add new tokens to `src/config.ts` or `:root`.
 
 ## 3. Typography and Hierarchy
 
@@ -208,8 +208,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ## 6. Implementation Checklist
 
-- Put new colors in `src/config.js` (`COLORS`) or `:root` tokens; do not scatter literals.
-- Put new balance/size constants in `src/config.js`.
+- Put new colors in `src/config.ts` (`COLORS`) or `:root` tokens; do not scatter literals.
+- Put new balance/size constants in `src/config.ts`.
 - Keep UI text in simple English and use "pulse" (never "ball").
 - For canvas additions: snap to `PIXEL`, no smoothing, no per-frame allocations.
 - For UI additions: keep hard borders/shadows, VT323, muted labels, accent/cyan semantics.

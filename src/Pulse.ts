@@ -1,25 +1,46 @@
 import { PULSE, CANVAS, SQUARE } from './config.js';
 import { snap, createPulseSprite } from './PixelArt.js';
+import type { BitBlock } from './BitBlock.js';
+import type { Grid } from './Grid.js';
+import type { KnockedPin, Shield } from './Shield.js';
+import type { PulseType } from './types.js';
 
-const sprites = {}; // One per type, shared by all pulses
+// What a pulse reports while it moves. Game gives one set of handlers to all pulses.
+export interface PulseEvents {
+  destroyed(block: BitBlock): void;
+  armor(block: BitBlock): void;
+  wall(): void;
+  blast(): void;
+  shieldPin?(shield: Shield, pin: KnockedPin): void;
+  shieldDrop?(shield: Shield): void;
+}
+
+const sprites: Partial<Record<PulseType, HTMLCanvasElement>> = {}; // One per type, shared by all pulses
 
 // An electric pulse, drawn as a ball. It bounces on walls and blocks by itself.
 export class Pulse {
-  // type: 'normal', 'explosive' or 'piercing'
-  constructor(type = 'normal') {
+  type: PulseType;
+  radius = PULSE.radius;
+  speed = PULSE.speed;
+  damage = PULSE.damage;
+  // Bits a piercing pulse is crossing right now. Each one is hit once per pass.
+  pierced: BitBlock[] = [];
+  // The Shield this pulse just bounced from, so one arrival knocks one Pin.
+  shieldIgnore: Shield | null = null;
+  // Position and velocity are set by reset().
+  x = 0;
+  y = 0;
+  vx = 0;
+  vy = 0;
+  idleTime = 0; // Seconds since the last hit
+
+  constructor(type: PulseType = 'normal') {
     this.type = type;
-    this.radius = PULSE.radius;
-    this.speed = PULSE.speed;
-    this.damage = PULSE.damage;
-    // Bits a piercing pulse is crossing right now. Each one is hit once per pass.
-    this.pierced = [];
-    // The Shield this pulse just bounced from, so one arrival knocks one Pin.
-    this.shieldIgnore = null;
     this.reset();
   }
 
   // Start near the bottom, moving up at a random angle.
-  reset() {
+  reset(): void {
     this.x = CANVAS.width * (0.25 + Math.random() * 0.5);
     this.y = CANVAS.height - 60;
     const spread = PULSE.minStartAngle + Math.random() * (PULSE.maxStartAngle - PULSE.minStartAngle);
@@ -33,7 +54,7 @@ export class Pulse {
   }
 
   // Change speed without changing direction.
-  setSpeed(speed) {
+  setSpeed(speed: number): void {
     const ratio = speed / this.speed;
     this.vx *= ratio;
     this.vy *= ratio;
@@ -41,7 +62,7 @@ export class Pulse {
   }
 
   // Handlers report what happened: destroyed, armor, wall, blast, shieldPin and shieldDrop.
-  update(deltaTime, grid, events) {
+  update(deltaTime: number, grid: Grid, events: PulseEvents): void {
     this.idleTime += deltaTime;
 
     // Move in small steps so a fast pulse cannot jump over a block.
@@ -60,7 +81,7 @@ export class Pulse {
     }
   }
 
-  moveAxis(position, velocity, time, grid, events) {
+  moveAxis(position: 'x' | 'y', velocity: 'vx' | 'vy', time: number, grid: Grid, events: PulseEvents): void {
     const previous = this[position];
     this[position] += this[velocity] * time;
 
@@ -115,7 +136,7 @@ export class Pulse {
   }
 
   // Returns true if the block was destroyed.
-  breakBlock(block, grid, events) {
+  breakBlock(block: BitBlock, grid: Grid, events: PulseEvents): boolean {
     this.idleTime = 0;
     if (!grid.hit(block, this.damage)) {
       events.armor(block);
@@ -126,7 +147,7 @@ export class Pulse {
   }
 
   // Forget the bits this piercing pulse has left, so the next pass hits them again.
-  forgetLeftBlocks(grid) {
+  forgetLeftBlocks(grid: Grid): void {
     for (let i = this.pierced.length - 1; i >= 0; i--) {
       const block = this.pierced[i];
       if (block.alive && grid.touches(block, this.x, this.y, this.radius)) continue;
@@ -136,7 +157,7 @@ export class Pulse {
   }
 
   // Also damage the blocks around the one that was hit.
-  blast(center, grid, events) {
+  blast(center: BitBlock, grid: Grid, events: PulseEvents): void {
     const x = center.x + center.width / 2;
     const y = center.y + center.height / 2;
     for (const block of grid.blocksInArea(x, y, SQUARE)) this.breakBlock(block, grid, events);
@@ -144,7 +165,7 @@ export class Pulse {
   }
 
   // Only acts when the pulse has not broken anything for a long time.
-  unstick() {
+  unstick(): void {
     if (this.idleTime < PULSE.stuckSeconds) return;
     this.idleTime = 0;
 
@@ -155,7 +176,7 @@ export class Pulse {
     this.vy = (Math.sign(this.vy) || 1) * Math.sin(angle) * this.speed;
   }
 
-  draw(ctx) {
+  draw(ctx: CanvasRenderingContext2D): void {
     const sprite = (sprites[this.type] ??= createPulseSprite(this.type));
     const size = this.radius * 2;
     ctx.drawImage(sprite, snap(this.x - this.radius), snap(this.y - this.radius), size, size);

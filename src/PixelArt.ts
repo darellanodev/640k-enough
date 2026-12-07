@@ -1,9 +1,19 @@
 import { PIXEL, COLORS } from './config.js';
+import type { PulseType } from './types.js';
 
 // Small pixel art helpers shared by the canvas classes.
 
+type ColorName = keyof typeof COLORS;
+
+// Canvas 2D is always there in the browsers we support. Fail loudly if not.
+export function get2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D is not available');
+  return ctx;
+}
+
 // Each glyph is 3 x 5 art pixels, written row by row.
-const GLYPHS = {
+const GLYPHS: Record<string, string> = {
   0: '010101101101010',
   1: '010110010010111',
   2: '111001111100111',
@@ -18,12 +28,12 @@ const GLYPHS = {
 };
 
 // Move a position to the nearest art pixel.
-export function snap(value) {
+export function snap(value: number): number {
   return Math.round(value / PIXEL) * PIXEL;
 }
 
 // Draw digits and "+" centered on a point, using the current fill color.
-export function drawGlyphs(ctx, text, centerX, centerY) {
+export function drawGlyphs(ctx: CanvasRenderingContext2D, text: string, centerX: number, centerY: number): void {
   const advance = 4 * PIXEL; // 3 pixels plus 1 of space
   let x = snap(centerX - (text.length * advance - PIXEL) / 2);
   const y = snap(centerY - (5 * PIXEL) / 2);
@@ -38,25 +48,25 @@ export function drawGlyphs(ctx, text, centerX, centerY) {
 }
 
 // Each pulse type is drawn once and then copied. 'h' = light, 's' = shade.
-const PULSE_SHAPES = {
+const PULSE_SHAPES: Record<PulseType, string[]> = {
   normal: ['..xx..', '.hhxx.', 'xhxxxx', 'xxxxxs', '.xxss.', '..ss..'],
   explosive: ['..xx..', '.hxxx.', 'xxsshx', 'xxsshx', '.xxxs.', '..ss..'], // dark core
   piercing: ['..xx..', '.xhhx.', 'xhhhhx', 'xhhhhx', '.shhs.', '..ss..'], // bright core
 };
-const PULSE_COLORS = {
+const PULSE_COLORS: Record<PulseType, [ColorName, ColorName, ColorName]> = {
   normal: ['pulse', 'pulseLight', 'pulseShade'],
   explosive: ['explosive', 'explosiveLight', 'explosiveShade'],
   piercing: ['piercing', 'piercingLight', 'piercingShade'],
 };
 
-export function createPulseSprite(type) {
+export function createPulseSprite(type: PulseType): HTMLCanvasElement {
   const shape = PULSE_SHAPES[type];
   const [base, light, shade] = PULSE_COLORS[type].map((name) => COLORS[name]);
   const sprite = document.createElement('canvas');
   sprite.width = shape[0].length;
   sprite.height = shape.length;
-  const ctx = sprite.getContext('2d');
-  const colors = { x: base, h: light, s: shade };
+  const ctx = get2d(sprite);
+  const colors: Record<string, string> = { x: base, h: light, s: shade };
 
   shape.forEach((row, y) => {
     [...row].forEach((code, x) => {

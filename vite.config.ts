@@ -1,9 +1,5 @@
-import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
-
-const pkg = JSON.parse(
-  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
-);
+import pkg from "./package.json" with { type: "json" };
 
 export default defineConfig({
   base: "./",

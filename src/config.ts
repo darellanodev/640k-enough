@@ -1,4 +1,4 @@
-﻿// All game constants live here. Change balance values in this file only.
+// All game constants live here. Change balance values in this file only.
 
 // Memory: 640 KB of conventional RAM, measured in bits.
 export const TOTAL_BITS = 640 * 1024 * 8; // 5,242,880
@@ -63,6 +63,8 @@ export const COLORS = {
   mapEmpty: '#161B22',
   mapHere: '#5CC8DA',
   mapLine: '#2B3544',
+  mapHole: '#0D1117', // Empty pattern holes: not a bit, not a destroyed bit
+  border: '#2B3544', // Frame drawn inside the game canvas
   hover: '#06B6D4',
   number: '#7DD3E0',
 };
@@ -142,9 +144,27 @@ export const INITIAL_STATE = {
 // Longest frame we simulate, in seconds. Avoids big jumps after a pause.
 export const MAX_DELTA_TIME = 0.05;
 
+export type UpgradeId =
+  | 'extraPulse'
+  | 'pulseSpeed'
+  | 'pulseDamage'
+  | 'piercingPulse'
+  | 'explosivePulse'
+  | 'clickSize'
+  | 'clickBonus';
+
+export interface Upgrade {
+  id: UpgradeId;
+  name: string;
+  description: string;
+  basePrice: number;
+  growth: number;
+  maxLevel: number;
+}
+
 // Items in the shop. Price = basePrice * growth ^ level.
 // Keep descriptions short: they share one line with the level.
-export const UPGRADES = [
+export const UPGRADES: readonly Upgrade[] = [
   { id: 'extraPulse', name: 'Extra Pulse', description: 'One more pulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
   { id: 'pulseSpeed', name: 'Pulse Speed', description: '+10% speed', basePrice: 80, growth: 1.5, maxLevel: 10 },
   { id: 'pulseDamage', name: 'Pulse Damage', description: '+1 damage', basePrice: 120, growth: 2, maxLevel: 9 },
@@ -160,17 +180,44 @@ export const SPEED_PER_LEVEL = 0.1;
 // Damage added to every pulse per Pulse Damage level.
 export const DAMAGE_PER_LEVEL = 1;
 
+export type AchievementCategoryId = 'memory' | 'shields' | 'pulses' | 'cycles';
+
+export interface AchievementCategory {
+  id: AchievementCategoryId;
+  name: string;
+}
+
 // Achievements are grouped in the sidebar in this order.
-export const ACHIEVEMENT_CATEGORIES = [
+export const ACHIEVEMENT_CATEGORIES: readonly AchievementCategory[] = [
   { id: 'memory', name: 'Memory Milestones' },
   { id: 'shields', name: 'Shields & Pins' },
   { id: 'pulses', name: 'Pulses & Upgrades' },
   { id: 'cycles', name: 'CPU Cycles' },
 ];
 
+export type AchievementCondition =
+  | 'bitsCleared'
+  | 'sectorsCleared'
+  | 'pinsKnocked'
+  | 'platesBroken'
+  | 'cyclesEarned'
+  | 'pulses'
+  | 'allUpgrades'
+  | 'finished';
+
+export interface AchievementDefinition {
+  id: string;
+  category: AchievementCategoryId;
+  name: string;
+  description: string;
+  condition: AchievementCondition;
+  threshold: number;
+  reward: number;
+}
+
 // Each achievement unlocks once and pays its reward in CPU Cycles.
 // condition is either a counter name, 'allUpgrades' or 'finished'.
-export const ACHIEVEMENTS = [
+export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { id: 'firstBit', category: 'memory', name: 'First Bit', description: 'Destroy your first bit.', condition: 'bitsCleared', threshold: 1, reward: 25 },
   { id: 'firstByte', category: 'memory', name: 'First Byte', description: 'Destroy 8 bits in total.', condition: 'bitsCleared', threshold: 8, reward: 100 },
   { id: 'cellCleared', category: 'memory', name: 'Cell Cleared', description: 'Clear your first Cell (64 Bytes).', condition: 'sectorsCleared', threshold: 1, reward: 500 },
@@ -224,9 +271,12 @@ export const SAVE = {
 // Time to click "Reset game" a second time.
 export const RESET_CONFIRM_MS = 3000;
 
+// A [column, row] offset from the clicked cell.
+export type Offset = readonly [number, number];
+
 // Cells broken by one click or by a blast, as [column, row] offsets. One entry per Click Size level.
-export const SQUARE = [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column) => [column, row]));
-export const CLICK_PATTERNS = [
+export const SQUARE: readonly Offset[] = [-1, 0, 1].flatMap((row) => [-1, 0, 1].map((column): Offset => [column, row]));
+export const CLICK_PATTERNS: readonly (readonly Offset[])[] = [
   [[0, 0]], // 1 bit
   [[-1, 0], [0, 0], [1, 0]], // 3 bits
   [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]], // 5 bits
@@ -250,6 +300,15 @@ export const EFFECTS = {
 // All sounds are made by code. Each note: frequency (Hz), start and length (seconds).
 // minGap is the shortest time between two plays of the same sound.
 // priority sounds play even when all voices are busy.
+export interface SoundEffect {
+  wave: OscillatorType;
+  gain: number;
+  minGap: number;
+  priority?: boolean;
+  // [frequency (Hz), start (s), length (s)]
+  notes: readonly (readonly [number, number, number])[];
+}
+
 export const SOUND = {
   volume: 0.25, // Overall loudness, from 0 to 1
   maxVoices: 8, // Notes that can play at the same time
@@ -265,6 +324,7 @@ export const SOUND = {
     buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
     achievement: { wave: 'triangle', gain: 0.35, minGap: 0.2, priority: true, notes: [[523, 0, 0.08], [659, 0.08, 0.08], [784, 0.16, 0.08], [1047, 0.24, 0.2]] },
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
-  },
+  } satisfies Record<string, SoundEffect>,
 };
 
+export type SoundName = keyof typeof SOUND.effects;

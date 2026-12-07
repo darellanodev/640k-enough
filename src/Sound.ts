@@ -1,39 +1,52 @@
 import { SOUND } from './config.js';
+import type { SoundEffect, SoundName } from './config.js';
+
+// Safari used a prefixed name for a long time.
+type WindowWithAudio = Window & {
+  AudioContext?: typeof AudioContext;
+  webkitAudioContext?: typeof AudioContext;
+};
 
 // Sound effects generated with the Web Audio API. No audio files.
 export class Sound {
+  muted: boolean;
+  context: AudioContext | null = null;
+  output: GainNode | null = null;
+  voices = 0;
+  lastPlayed: Partial<Record<SoundName, number>> = {};
+
   constructor(muted = false) {
     this.muted = muted;
-    this.context = null;
-    this.output = null;
-    this.voices = 0;
-    this.lastPlayed = {};
   }
 
   // Browsers only allow audio after a player action, so call this from one.
-  unlock() {
-    const AudioContext = window.AudioContext ?? window.webkitAudioContext;
-    if (!AudioContext) return; // The game works without sound.
+  unlock(): void {
+    const audioWindow = window as WindowWithAudio;
+    const AudioContextClass = audioWindow.AudioContext ?? audioWindow.webkitAudioContext;
+    if (!AudioContextClass) return; // The game works without sound.
 
     if (!this.context) {
-      this.context = new AudioContext();
-      this.output = this.context.createGain();
-      this.output.gain.value = SOUND.volume;
+      const context = new AudioContextClass();
+      const output = context.createGain();
+      output.gain.value = SOUND.volume;
 
       // A low-pass filter takes away the harsh part of square waves.
-      const filter = this.context.createBiquadFilter();
+      const filter = context.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 2500;
-      this.output.connect(filter).connect(this.context.destination);
+      output.connect(filter).connect(context.destination);
+      this.context = context;
+      this.output = output;
     }
-    if (this.context.state === 'suspended') this.context.resume();
+    if (this.context.state === 'suspended') void this.context.resume();
   }
 
-  play(name) {
-    if (this.muted || this.context?.state !== 'running') return;
+  play(name: SoundName): void {
+    const context = this.context;
+    if (this.muted || !context || context.state !== 'running') return;
 
-    const effect = SOUND.effects[name];
-    const now = this.context.currentTime;
+    const effect: SoundEffect = SOUND.effects[name];
+    const now = context.currentTime;
     // With many pulses, extra sounds are skipped instead of piling up.
     if (now - (this.lastPlayed[name] ?? -1) < effect.minGap) return;
     if (!effect.priority && this.voices + effect.notes.length > SOUND.maxVoices) return;
@@ -44,7 +57,8 @@ export class Sound {
     }
   }
 
-  playNote(effect, frequency, start, length) {
+  playNote(effect: SoundEffect, frequency: number, start: number, length: number): void {
+    if (!this.context || !this.output) return;
     const oscillator = this.context.createOscillator();
     const envelope = this.context.createGain();
     oscillator.type = effect.wave;

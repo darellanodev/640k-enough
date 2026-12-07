@@ -76,9 +76,11 @@ You need [Node.js](https://nodejs.org/) 20.19 or newer (22.12 or newer on Node 2
 
 ```bash
 npm install
-npm run dev      # development server, open the URL shown in the terminal
-npm run build    # production build in dist/
-npm run preview  # serve the production build
+npm run dev        # development server, open the URL shown in the terminal
+npm run typecheck  # check the types (TypeScript, strict mode)
+npm test           # unit tests
+npm run build      # typecheck, then production build in dist/
+npm run preview    # serve the production build
 ```
 
 ## Folder structure
@@ -87,26 +89,30 @@ npm run preview  # serve the production build
 640k-enough/
 ├── index.html        # Page layout: HUD, canvas and upgrade panel
 ├── package.json
-├── vite.config.js
+├── tsconfig.json     # TypeScript settings (strict)
+├── vite.config.ts
 ├── AGENTS.md         # Rules for AI coding assistants
 ├── README.md
+├── tests/            # Unit tests (Vitest)
 └── src/
-    ├── main.js       # Entry point, connects the parts
-    ├── config.js     # All game constants
-    ├── Game.js       # Main loop, state, sectors, input
-    ├── Grid.js       # The 32x24 pattern grid, 512 active bits and collision search
-    ├── BitBlock.js   # One bit
-    ├── Shield.js     # Shield plate, Pins and their state
-    ├── MemoryMap.js  # 640K RAM map: Cell states and zoom views
-    ├── Pulse.js      # Pulse movement, bounces and damage
-    ├── Effects.js    # Particles and floating numbers
-    ├── PixelArt.js   # Pixel glyphs, pulse sprite, pixel snapping
+    ├── main.ts       # Entry point, connects the parts
+    ├── config.ts     # All game constants
+    ├── types.ts      # Types shared by several modules
+    ├── env.d.ts      # Global declarations (version, dev console)
+    ├── Game.ts       # Main loop, state, sectors, input
+    ├── Grid.ts       # The 32x24 pattern grid, 512 active bits and collision search
+    ├── BitBlock.ts   # One bit
+    ├── Shield.ts     # Shield plate, Pins and their state
+    ├── MemoryMap.ts  # 640K RAM map: Cell states and zoom views
+    ├── Pulse.ts      # Pulse movement, bounces and damage
+    ├── Effects.ts    # Particles and floating numbers
+    ├── PixelArt.ts   # Pixel glyphs, pulse sprite, pixel snapping
     ├── assets/fonts/ # Bundled pixel font
-    ├── Shop.js       # Upgrade data and pricing
-    ├── Achievements.js # Achievement progress, unlocks and stats
-    ├── Save.js       # Save and load with localStorage
-    ├── Sound.js      # Sound effects made with the Web Audio API
-    ├── UI.js         # HTML updates (HUD, tabs, shop and achievements)
+    ├── Shop.ts       # Upgrade data and pricing
+    ├── Achievements.ts # Achievement progress, unlocks and stats
+    ├── Save.ts       # Save and load with localStorage
+    ├── Sound.ts      # Sound effects made with the Web Audio API
+    ├── UI.ts         # HTML updates (HUD, tabs, shop and achievements)
     └── style.css     # Dark mode styles
 ```
 
@@ -126,11 +132,34 @@ npm run preview  # serve the production build
 | **0.10.0** (done) | Shields: steel plates held by Pins |
 | **0.11.0** (done) | 640K RAM Map: System, Banks, Chips and Cells views |
 | **0.12.0** (done) | Bit patterns: 32x24 visual grid with 512 active bits |
-| 0.13.0 | Offline progress |
-| 0.14.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.13.0** (done) | TypeScript migration: strict types for the whole project and tests |
+| 0.14.0 | Offline progress |
+| 0.15.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.13.0
+
+- The whole project is now TypeScript in `strict` mode: `src/` and `tests/` are `.ts`,
+  with a new `tsconfig.json`. Imports still use the `.js` extension (Vite resolves it).
+- New `npm run typecheck`. `npm run build` runs it first, and the GitHub workflow has a
+  new Typecheck step before the tests.
+- New `src/types.ts` (shared types) and `src/env.d.ts` (`__APP_VERSION__`, `window.game`).
+  `vite.config.js` became `vite.config.ts`. TypeScript is the new development dependency.
+- Data from `localStorage` is now `unknown` until `Save.ts` checks it. The checks are the
+  same as before.
+- Fixed, found by the type checker:
+  - The Achievements tab showed every goal as locked and had no group titles. The UI read
+    `unlocked` and `label`, but the data has `completed` and `name`.
+  - `COLORS.border` (canvas frame) and `COLORS.mapHole` (empty holes in the Cell map) did
+    not exist, so both were drawn in the browser's default black. They now use `#2B3544`
+    and `#0D1117`.
+- Removed `src/Ball.js`: it was not used and imported a `BALL` setting that no longer exists.
+- Files now use LF line endings and no BOM.
+- The Shield coverage tests no longer depend on the shape of the first pattern: they build a grid with a bit in every cell.
+- Roadmap: Offline progress moved to 0.14.0, and Prestige to 0.15.0.
+- No save format change (still format 5). Saves from older versions still work.
 
 ### 0.12.0
 

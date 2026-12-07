@@ -1,4 +1,4 @@
-﻿import {
+import {
   RESET_CONFIRM_MS,
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
@@ -12,46 +12,82 @@ import {
   toBankChipCell,
   toGlobalIndex,
 } from './MemoryMap.js';
+import type { AchievementItem } from './Achievements.js';
+import type { AchievementDefinition, UpgradeId } from './config.js';
+import type { ShopItem } from './Shop.js';
+import type { HudState, MapData } from './types.js';
+import { get2d } from './PixelArt.js';
 
 const format = new Intl.NumberFormat('en-US');
-const pad2 = (value) => String(value).padStart(2, '0');
+const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+// Find an element that index.html must have. Fail loudly if it is missing.
+function byId<T extends HTMLElement = HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing #${id} in index.html`);
+  return element as T;
+}
+
+interface ShopRow {
+  button: HTMLButtonElement;
+  level: HTMLElement;
+  price: HTMLElement;
+}
+
+interface AchievementRow {
+  row: HTMLElement;
+  state: HTMLElement;
+  reward: HTMLElement;
+}
+
+interface MapCardOptions {
+  label: string;
+  columns: number;
+  indices: readonly number[];
+  active: boolean;
+  onActivate: () => void;
+}
 
 // Everything that changes the HTML interface. No canvas drawing here.
 export class UI {
+  cellProgress = byId('cell-progress');
+  cellProgressFill = byId('cell-progress-fill');
+  locationPath = byId('location-path');
+  locationIndex = byId('location-index');
+  ramCleared = byId('ram-cleared');
+  cycles = byId('cycles');
+  locationButton = byId<HTMLButtonElement>('location-button');
+  memoryMapDialog = byId<HTMLDialogElement>('memory-map');
+  mapBreadcrumbs = byId('map-breadcrumbs');
+  mapStats = byId('map-stats');
+  mapViewport = byId('map-viewport');
+  mapClose = byId<HTMLButtonElement>('map-close');
+  memoryMap = new MemoryMap();
+  mapData: MapData | null = null;
+  getMapData: (() => MapData) | null = null;
+  onMapOpen: (() => void) | null = null;
+  onMapClose: (() => void) | null = null;
+  shopList = byId('shop-list');
+  shopButtons = new Map<UpgradeId, ShopRow>();
+  version = byId('version');
+  achievementList = byId('achievement-list');
+  toastContainer = byId('toast-container');
+  achievementRows = new Map<string, AchievementRow>();
+  visibleToasts: HTMLElement[] = [];
+  toastQueue: AchievementDefinition[] = [];
+  tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+
   constructor() {
-    this.cellProgress = document.getElementById('cell-progress');
-    this.cellProgressFill = document.getElementById('cell-progress-fill');
-    this.locationPath = document.getElementById('location-path');
-    this.locationIndex = document.getElementById('location-index');
-    this.ramCleared = document.getElementById('ram-cleared');
-    this.cycles = document.getElementById('cycles');
-    this.locationButton = document.getElementById('location-button');
-    this.memoryMapDialog = document.getElementById('memory-map');
-    this.mapBreadcrumbs = document.getElementById('map-breadcrumbs');
-    this.mapStats = document.getElementById('map-stats');
-    this.mapViewport = document.getElementById('map-viewport');
-    this.mapClose = document.getElementById('map-close');
-    this.memoryMap = new MemoryMap();
-    this.mapData = null;
-    this.getMapData = null;
-    this.shopList = document.getElementById('shop-list');
-    this.version = document.getElementById('version');
-    this.achievementList = document.getElementById('achievement-list');
-    this.toastContainer = document.getElementById('toast-container');
-    this.achievementRows = new Map();
-    this.visibleToasts = [];
-    this.toastQueue = [];
-    this.tabs = [...document.querySelectorAll('[role="tab"]')];
     this.bindTabs();
   }
 
-  bindTabs() {
-    const select = (tab, focus = false) => {
+  bindTabs(): void {
+    const select = (tab: HTMLButtonElement, focus = false): void => {
       for (const item of this.tabs) {
         const selected = item === tab;
         item.setAttribute('aria-selected', String(selected));
         item.tabIndex = selected ? 0 : -1;
-        document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+        byId(item.getAttribute('aria-controls') ?? '').hidden = !selected;
       }
       if (focus) tab.focus();
     };
@@ -60,7 +96,7 @@ export class UI {
       tab.addEventListener('click', () => select(tab));
       tab.addEventListener('keydown', (event) => {
         const index = this.tabs.indexOf(tab);
-        let next = null;
+        let next: number | null = null;
         if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
         if (event.key === 'ArrowLeft') next = (index - 1 + this.tabs.length) % this.tabs.length;
         if (event.key === 'Home') next = 0;
@@ -74,9 +110,9 @@ export class UI {
   }
 
   // onToggle() returns the new muted value.
-  bindSound(muted, onToggle) {
-    const button = document.getElementById('sound-button');
-    const show = (isMuted) => {
+  bindSound(muted: boolean, onToggle: () => boolean): void {
+    const button = byId('sound-button');
+    const show = (isMuted: boolean): void => {
       button.textContent = isMuted ? 'Sound: Off' : 'Sound: On';
       button.setAttribute('aria-pressed', String(!isMuted));
     };
@@ -85,10 +121,10 @@ export class UI {
   }
 
   // The first click asks for confirmation, the second one resets.
-  bindReset(onReset) {
-    const button = document.getElementById('reset-button');
+  bindReset(onReset: () => void): void {
+    const button = byId('reset-button');
     const label = button.textContent;
-    let timer = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     button.addEventListener('click', (event) => {
       if (timer === null) {
         button.textContent = 'Click again to erase all';
@@ -107,7 +143,7 @@ export class UI {
   }
 
   // The LOCATION card opens a zoomable map of the whole 640 KB.
-  bindMemoryMap(getData, onOpen, onClose) {
+  bindMemoryMap(getData: () => MapData, onOpen: () => void, onClose: () => void): void {
     this.getMapData = getData;
     this.onMapOpen = onOpen;
     this.onMapClose = onClose;
@@ -124,8 +160,8 @@ export class UI {
     });
   }
 
-  openMemoryMap() {
-    this.mapData = this.getMapData?.();
+  openMemoryMap(): void {
+    this.mapData = this.getMapData?.() ?? null;
     if (!this.mapData) return;
     this.memoryMap.reset(this.mapData.currentIndex);
     this.memoryMapDialog.showModal();
@@ -133,27 +169,28 @@ export class UI {
     this.renderMap();
   }
 
-  renderMap() {
-    if (!this.mapData) return;
-    const destroyed = this.mapData.currentBits.filter((bit) => bit === -1).length;
-    const cellNumber = format.format(this.mapData.currentIndex + 1);
+  renderMap(): void {
+    const data = this.mapData;
+    if (!data) return;
+    const destroyed = data.currentBits.filter((bit) => bit === -1).length;
+    const cellNumber = format.format(data.currentIndex + 1);
     this.mapStats.textContent = `${destroyed} / 512 bits cleared in this Cell · Cell ${cellNumber} of ${format.format(TOTAL_SECTORS)}`;
     this.renderBreadcrumbs();
     this.mapViewport.replaceChildren();
 
-    if (this.memoryMap.level === 'system') this.renderSystem();
-    else if (this.memoryMap.level === 'banks') this.renderBanks();
-    else if (this.memoryMap.level === 'chips') this.renderChips();
-    else this.renderCells();
+    if (this.memoryMap.level === 'system') this.renderSystem(data);
+    else if (this.memoryMap.level === 'banks') this.renderBanks(data);
+    else if (this.memoryMap.level === 'chips') this.renderChips(data);
+    else this.renderCells(data);
   }
 
-  renderSystem() {
+  renderSystem(data: MapData): void {
     const canvas = document.createElement('canvas');
     canvas.width = MAP.systemColumns;
     canvas.height = MAP.systemRows;
     canvas.className = 'map-system';
     canvas.setAttribute('aria-label', 'System view: 10,240 Cells');
-    this.memoryMap.drawSystem(canvas.getContext('2d'), this.mapData);
+    this.memoryMap.drawSystem(get2d(canvas), data);
     canvas.addEventListener('click', () => {
       this.memoryMap.zoomIn();
       this.renderMap();
@@ -161,12 +198,12 @@ export class UI {
     this.mapViewport.append(canvas);
   }
 
-  renderBanks() {
-    const activeBank = toBankChipCell(this.mapData.currentIndex).bank;
+  renderBanks(data: MapData): void {
+    const activeBank = toBankChipCell(data.currentIndex).bank;
     const grid = document.createElement('div');
     grid.className = 'map-grid map-banks';
     for (let bank = 0; bank < MAP.banks; bank += 1) {
-      const card = this.createMapCard({
+      const card = this.createMapCard(data, {
         label: `Bank ${pad2(bank)}`,
         columns: MAP.bankColumns,
         indices: cellsInBank(bank),
@@ -181,12 +218,12 @@ export class UI {
     this.mapViewport.append(grid);
   }
 
-  renderChips() {
-    const active = toBankChipCell(this.mapData.currentIndex);
+  renderChips(data: MapData): void {
+    const active = toBankChipCell(data.currentIndex);
     const grid = document.createElement('div');
     grid.className = 'map-grid map-chips';
     for (let chip = 0; chip < MAP.chipsPerBank; chip += 1) {
-      const card = this.createMapCard({
+      const card = this.createMapCard(data, {
         label: `Chip ${format.format(chip)}`,
         columns: MAP.chipColumns,
         indices: cellsInChip(this.memoryMap.bank, chip),
@@ -201,12 +238,12 @@ export class UI {
     this.mapViewport.append(grid);
   }
 
-  renderCells() {
+  renderCells(data: MapData): void {
     const grid = document.createElement('div');
     grid.className = 'map-grid map-cells';
     for (let cell = 0; cell < MAP.cellsPerChip; cell += 1) {
       const index = toGlobalIndex(this.memoryMap.bank, this.memoryMap.chip, cell);
-      const active = index === this.mapData.currentIndex;
+      const active = index === data.currentIndex;
       const card = document.createElement('div');
       card.className = 'map-card';
       const canvas = document.createElement('canvas');
@@ -214,11 +251,11 @@ export class UI {
       canvas.height = MAP.cellRows;
       canvas.className = 'map-mini';
       canvas.setAttribute('aria-hidden', 'true');
-      const ctx = canvas.getContext('2d');
+      const ctx = get2d(canvas);
       if (active) {
-        this.memoryMap.drawBits(ctx, this.mapData.currentBits);
+        this.memoryMap.drawBits(ctx, data.currentBits);
       } else {
-        const status = this.mapData.finished || index < this.mapData.currentIndex ? 'done' : 'empty';
+        const status = data.finished || index < data.currentIndex ? 'done' : 'empty';
         this.memoryMap.fill(ctx, MAP.cellColumns, MAP.cellRows, status);
       }
       const label = document.createElement('span');
@@ -251,7 +288,7 @@ export class UI {
     this.mapViewport.append(grid);
   }
 
-  createMapCard({ label, columns, indices, active, onActivate }) {
+  createMapCard(data: MapData, { label, columns, indices, active, onActivate }: MapCardOptions): HTMLButtonElement {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'map-card';
@@ -260,7 +297,7 @@ export class UI {
     canvas.height = Math.ceil(indices.length / columns);
     canvas.className = 'map-mini';
     canvas.setAttribute('aria-hidden', 'true');
-    this.memoryMap.drawCells(canvas.getContext('2d'), indices, this.mapData, columns);
+    this.memoryMap.drawCells(get2d(canvas), indices, data, columns);
     const name = document.createElement('span');
     name.className = 'map-card-label';
     name.textContent = label;
@@ -276,7 +313,7 @@ export class UI {
     return card;
   }
 
-  renderBreadcrumbs() {
+  renderBreadcrumbs(): void {
     const map = this.memoryMap;
     const parts = [this.crumb('System', () => {
       map.level = 'system';
@@ -301,7 +338,7 @@ export class UI {
         }
       }
     }
-    const nodes = [];
+    const nodes: HTMLElement[] = [];
     parts.forEach((part, index) => {
       if (index > 0) nodes.push(createText('span', '›', 'map-crumb-sep'));
       nodes.push(part);
@@ -309,20 +346,20 @@ export class UI {
     this.mapBreadcrumbs.replaceChildren(...nodes);
   }
 
-  crumb(label, onClick) {
-    const item = document.createElement(onClick ? 'button' : 'span');
-    if (onClick) item.type = 'button';
+  crumb(label: string, onClick: (() => void) | null): HTMLElement {
+    const item = onClick ? document.createElement('button') : document.createElement('span');
+    if (item instanceof HTMLButtonElement) item.type = 'button';
     item.className = 'map-crumb';
     item.textContent = label;
     if (onClick) item.addEventListener('click', onClick);
     return item;
   }
 
-  setVersion(version) {
+  setVersion(version: string): void {
     this.version.textContent = `v${version}`;
   }
 
-  update(state) {
+  update(state: HudState): void {
     this.cellProgress.textContent = state.cellProgress;
     this.cellProgressFill.style.width = `${state.cellPercent}%`;
     this.locationPath.textContent = state.locationPath;
@@ -332,8 +369,7 @@ export class UI {
   }
 
   // Create the buttons once. onBuy(id) is called on click.
-  createShop(items, onBuy) {
-    this.shopButtons = new Map();
+  createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void): void {
     for (const item of items) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -351,16 +387,18 @@ export class UI {
   }
 
   // Only change text, so buttons are never replaced while the player clicks.
-  updateShop(items) {
+  updateShop(items: ShopItem[]): void {
     for (const item of items) {
-      const { button, level, price } = this.shopButtons.get(item.id);
+      const row = this.shopButtons.get(item.id);
+      if (!row) continue;
+      const { button, level, price } = row;
       button.disabled = !item.affordable;
       level.textContent = `Lv ${item.level}`;
       price.textContent = item.maxed ? 'MAX' : format.format(item.price);
     }
   }
 
-  createAchievements(items) {
+  createAchievements(items: AchievementItem[]): void {
     this.achievementList.replaceChildren();
     this.achievementRows.clear();
     for (const category of ACHIEVEMENT_CATEGORIES) {
@@ -368,7 +406,7 @@ export class UI {
       if (group.length === 0) continue;
       const heading = document.createElement('li');
       heading.className = 'achievement-group';
-      heading.textContent = category.label;
+      heading.textContent = category.name;
       this.achievementList.append(heading);
       for (const item of group) {
         const row = document.createElement('li');
@@ -386,24 +424,25 @@ export class UI {
     this.updateAchievements(items);
   }
 
-  updateAchievements(items) {
+  updateAchievements(items: AchievementItem[]): void {
     for (const item of items) {
       const view = this.achievementRows.get(item.id);
       if (!view) continue;
-      view.row.classList.toggle('unlocked', item.unlocked);
-      view.state.textContent = item.unlocked ? 'Unlocked' : 'Locked';
-      view.reward.textContent = item.unlocked ? `+${format.format(item.reward)}` : format.format(item.reward);
+      view.row.classList.toggle('completed', item.completed);
+      view.state.textContent = item.completed ? 'Unlocked' : 'Locked';
+      view.reward.textContent = item.completed ? `+${format.format(item.reward)}` : format.format(item.reward);
     }
   }
 
-  showAchievement(achievement) {
+  showAchievement(achievement: AchievementDefinition): void {
     this.toastQueue.push(achievement);
     this.drainToasts();
   }
 
-  drainToasts() {
+  drainToasts(): void {
     while (this.visibleToasts.length < ACHIEVEMENT_SETTINGS.maxToasts && this.toastQueue.length > 0) {
       const achievement = this.toastQueue.shift();
+      if (!achievement) break;
       const toast = document.createElement('div');
       toast.className = 'toast';
       toast.setAttribute('role', 'status');
@@ -418,7 +457,7 @@ export class UI {
     }
   }
 
-  dismissToast(toast) {
+  dismissToast(toast: HTMLElement): void {
     if (toast.dataset.closing) return;
     toast.dataset.closing = 'true';
     toast.classList.add('toast-leaving');
@@ -434,7 +473,7 @@ export class UI {
   }
 }
 
-function createText(tag, text, className) {
+function createText(tag: keyof HTMLElementTagNameMap, text: string, className?: string): HTMLElement {
   const element = document.createElement(tag);
   element.textContent = text;
   if (className) element.className = className;
