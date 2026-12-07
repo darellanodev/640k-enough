@@ -236,13 +236,12 @@ export class Game {
     const bitsInBank = (sectorIndex % cellsPerBank) * BITS_PER_SECTOR + destroyedInCell;
     const chipPercent = (bitsInChip / (BITS_PER_SECTOR * MAP.cellsPerChip)) * 100;
     const bankPercent = (bitsInBank / (BITS_PER_SECTOR * cellsPerBank)) * 100;
-    const bankKb = bitsInBank / 8192;
     const ramKb = (TOTAL_BITS - this.state.bitsLeft) / 8192;
     return {
       ...this.state,
       chipPercentText: `${chipPercent.toFixed(1)}%`,
       chipPercent,
-      bankProgressText: `${bankKb.toFixed(1)} / 64 KB`,
+      bankPercentText: `${bankPercent.toFixed(1)}%`,
       bankPercent,
       locationPath: `B${pad2(bank)} › C${pad2(chip)} › CELL ${pad2(cell)}`,
       locationIndex: `Cell ${formatNumber.format(sectorIndex + 1)} / ${formatNumber.format(TOTAL_SECTORS)}`,

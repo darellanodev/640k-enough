@@ -39,7 +39,7 @@ export interface GameState {
 export interface HudState extends GameState {
   chipPercentText: string;
   chipPercent: number;
-  bankProgressText: string;
+  bankPercentText: string;
   bankPercent: number;
   locationPath: string;
   locationIndex: string;

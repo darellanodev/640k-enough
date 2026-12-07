@@ -364,7 +364,7 @@ export class UI {
   update(state: HudState): void {
     this.chipProgress.textContent = state.chipPercentText;
     this.chipProgressFill.style.width = `${state.chipPercent}%`;
-    this.bankProgress.textContent = state.bankProgressText;
+    this.bankProgress.textContent = state.bankPercentText;
     this.bankProgressFill.style.width = `${state.bankPercent}%`;
     this.locationPath.textContent = state.locationPath;
     this.locationIndex.textContent = state.locationIndex;

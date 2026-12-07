@@ -134,8 +134,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Track: `width: 100%`, `height: 10px`, `margin-top: 6px`, `border: 1px solid var(--border)`, background `--bg`.
 - Fill: green `#10B981`, width by percent, `transition: width 80ms linear`, inset line `box-shadow: inset 0 0 0 1px rgba(16,185,129,0.35)`.
 - `CURRENT CHIP`: label + percent with one decimal (example `56.2%`) + bar. Progress is continuous by destroyed bits in the active Chip (`bitsInCurrentChip / 8192`) and resets at Chip boundary.
-- `CURRENT BANK`: label + `X.X / 64 KB` (example `2.6 / 64 KB`) + bar. Progress is continuous by destroyed bits in the active Bank (`bitsInCurrentBank / 524288`) and resets at Bank boundary.
-- Finished game state: `CURRENT CHIP` shows `100.0%`, `CURRENT BANK` shows `64.0 / 64 KB`, and both bars are full.
+- `CURRENT BANK`: label + percent with one decimal (example `0.6%`) + bar. Progress is continuous by destroyed bits in the active Bank (`bitsInCurrentBank / 524288`) and resets at Bank boundary. RAM CLEARED is the only HUD card that shows kilobytes.
+- Finished game state: `CURRENT CHIP` shows `100.0%`, `CURRENT BANK` shows `100.0%`, and both bars are full.
 
 ### 4.4 Tabs
 
