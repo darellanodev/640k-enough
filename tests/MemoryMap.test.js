@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { COLORS, MAP, TOTAL_SECTORS } from '../src/config.js';
 import {
   cellStatus,
@@ -165,13 +165,13 @@ describe('Memory map drawing', () => {
     expect(ctx.calls.at(-1)).toMatchObject({ x: 1, y: 0, width: 1, height: 1 });
   });
 
-  it('draws the active Cell bits', () => {
+  it('draws the active Cell bits and holes', () => {
     const ctx = new FakeContext();
     const map = new MemoryMap();
-    map.drawBits(ctx, [1, 0, -1]);
+    map.drawBits(ctx, [1, 0, -1, -2]);
 
     expect(ctx.calls.map((call) => call.color)).toEqual([
-      COLORS.mapEmpty,
+      COLORS.mapHole,
       COLORS.oneBlock,
       COLORS.zeroBlock,
       COLORS.mapEmpty,

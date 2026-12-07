@@ -1,4 +1,4 @@
-import { COLORS, MAP, TOTAL_SECTORS } from './config.js';
+﻿import { COLORS, MAP, TOTAL_SECTORS } from './config.js';
 
 const CELLS_PER_CHIP = MAP.cellsPerChip;
 const CHIPS_PER_BANK = MAP.chipsPerBank;
@@ -141,14 +141,15 @@ export class MemoryMap {
     ctx.fillRect(0, 0, columns, rows);
   }
 
-  // bits: 1 for a living one, 0 for a living zero, -1 for a destroyed bit.
+  // bits: 1/0 live active bit, -1 destroyed active bit, -2 empty hole.
   drawBits(ctx, bits, columns = MAP.cellColumns) {
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = COLORS.mapEmpty;
+    ctx.fillStyle = COLORS.mapHole;
     ctx.fillRect(0, 0, columns, Math.ceil(bits.length / columns));
 
     for (let index = 0; index < bits.length; index += 1) {
       const bit = bits[index];
+      if (bit === -2) continue;
       const column = index % columns;
       const row = Math.floor(index / columns);
       ctx.fillStyle = bit === -1 ? COLORS.mapEmpty : bit === 1 ? COLORS.oneBlock : COLORS.zeroBlock;

@@ -33,7 +33,7 @@ starting point of this game.
 | Item | Value |
 | --- | --- |
 | Total bits | 640 x 1024 x 8 = 5,242,880 |
-| Bits per sector | 512 (64 bytes), 32 columns x 16 rows |
+| Bits per sector | 512 active bits, placed on a 32 x 24 pattern (64 bytes) |
 | Sectors | 10,240 |
 
 ## How to play
@@ -41,6 +41,8 @@ starting point of this game.
 - One pulse (an electric ball) bounces on its own and breaks bits.
 - Click (or tap) a bit to break it yourself.
 - A `1` gives 3 CPU Cycles. A `0` gives 1 CPU Cycle.
+- Each Cell uses one of 10 cyclic visual bit patterns on a 32 x 24 grid.
+  Only the 512 active bits count; empty pattern holes have no bit and let pulses pass.
 - From sector 3, some bits are **protected**. They have a steel frame and one pip
   for each hit they can still take. They pay more: reward x their health.
   Deeper sectors have more of them, and tougher ones (up to 6 hits).
@@ -60,7 +62,7 @@ starting point of this game.
 - Protected bits slow down special pulses: a Blast Pulse only explodes when
   the first bit breaks, and a Piercing Pulse hits each bit once per pass.
   Clicks always do 1 damage.
-- Clear all 512 bits to move to the next sector.
+- Clear all 512 active bits to move to the next sector.
 - The game is saved in your browser (`localStorage`) every 5 seconds, after each
   purchase and when you leave the page. Pulses restart from the bottom.
 - Sounds start after your first click or key press (a browser rule). Use the
@@ -92,7 +94,7 @@ npm run preview  # serve the production build
     ├── main.js       # Entry point, connects the parts
     ├── config.js     # All game constants
     ├── Game.js       # Main loop, state, sectors, input
-    ├── Grid.js       # The 512 bits of a sector, collision search
+    ├── Grid.js       # The 32x24 pattern grid, 512 active bits and collision search
     ├── BitBlock.js   # One bit
     ├── Shield.js     # Shield plate, Pins and their state
     ├── MemoryMap.js  # 640K RAM map: Cell states and zoom views
@@ -123,11 +125,20 @@ npm run preview  # serve the production build
 | **0.9.0** (done) | Achievements and sidebar tabs (Shop / Achievements) |
 | **0.10.0** (done) | Shields: steel plates held by Pins |
 | **0.11.0** (done) | 640K RAM Map: System, Banks, Chips and Cells views |
-| 0.12.0 | Offline progress |
-| 0.13.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.12.0** (done) | Bit patterns: 32x24 visual grid with 512 active bits |
+| 0.13.0 | Offline progress |
+| 0.14.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.12.0
+
+- Bit patterns: each Cell now uses one of 10 cyclic visual patterns on a 32 x 24 grid.
+- Only the 512 active bits (`#`) are playable and counted. Empty pattern holes (`.`) are not bits and let pulses pass.
+- Shields are placed only on valid active-bit rectangles; a sector can have no shield when no valid area exists.
+- The 640K RAM Map renders the 32 x 24 Cell view and distinguishes holes from destroyed active bits.
+- Save format 5 stores active-bit order for patterned Cells. Formats 1-4 load and migrate safely by keeping sector/cycles/levels/achievements and regenerating the current Cell.
 
 ### 0.11.0
 

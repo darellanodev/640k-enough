@@ -7,11 +7,11 @@ Define how the HUD presents the player's position in the memory hierarchy (Bank,
 ## Requirements
 
 ### Requirement: Current cell progress display
-The HUD SHALL show the active Cell's destroyed-bit progress as `X / 512`, where `X` is the number of bits destroyed in the current Cell and increases as bits are destroyed.
+The HUD SHALL show the active Cell's destroyed-bit progress as `X / 512`, where `X` is the number of destroyed active bits in the current patterned Cell and increases as active bits are destroyed.
 
 #### Scenario: Bit destroyed in active cell
-- **WHEN** a player destroys one or more bits in the active Cell
-- **THEN** the CURRENT CELL counter increases to reflect destroyed bits and displays the value as `X / 512`
+- **WHEN** a player destroys one or more active bits in the active Cell
+- **THEN** the CURRENT CELL counter increases to reflect destroyed active bits and displays the value as `X / 512`
 
 #### Scenario: New cell starts
 - **WHEN** the game advances to the next Cell
@@ -29,7 +29,7 @@ The HUD SHALL display a visible horizontal progress bar for the active Cell that
 - **THEN** the progress bar is shown at 100%
 
 ### Requirement: Memory hierarchy location display
-The HUD SHALL replace the old Sector label with a LOCATION card showing the current memory hierarchy path in `B00 > C00 > CELL 00` format and a secondary global index line showing `Cell X / 10,240`.
+The HUD SHALL keep the LOCATION card showing the current memory hierarchy path in `B00 > C00 > CELL 00` format and a secondary global index line showing `Cell X / 10,240` for the active patterned Cell.
 
 #### Scenario: First cell location
 - **WHEN** the player is on the first Cell

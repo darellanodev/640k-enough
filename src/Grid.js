@@ -1,5 +1,6 @@
-import { BitBlock } from './BitBlock.js';
+﻿import { BitBlock } from './BitBlock.js';
 import { Shield, pinCenter } from './Shield.js';
+import patterns from './data/patterns.json';
 import { CANVAS, GRID, COLORS, PIXEL, BLOCK_HEALTH, MAX_BLOCK_HEALTH, PROTECTED, SHIELD } from './config.js';
 import { snap } from './PixelArt.js';
 
@@ -24,7 +25,7 @@ function readDigit(text, index, fallback) {
   return Number.isNaN(value) ? fallback : value;
 }
 
-// The 512 blocks of the current sector.
+// The 512 active blocks of the current sector, placed by a visual pattern.
 export class Grid {
   constructor() {
     this.cellWidth = GRID.blockWidth + GRID.gap;
@@ -39,7 +40,9 @@ export class Grid {
     this.cacheScale = 1;
     this.dirty = true;
 
+    this.patternIndex = 0;
     this.blocks = [];
+    this.cells = Array.from({ length: GRID.columns * GRID.rows }, () => null);
     this.remaining = 0;
     this.shields = [];
     this.coverage = new Map();
@@ -56,13 +59,22 @@ export class Grid {
 
   // Fill the sector with new random bits and maybe one Shield.
   generate(sector, random = Math.random) {
+    this.patternIndex = (sector - 1) % patterns.length;
+    const pattern = patterns[this.patternIndex];
+    const rows = pattern?.rows ?? [];
     this.blocks = [];
+    this.cells = Array.from({ length: GRID.columns * GRID.rows }, () => null);
+
     for (let row = 0; row < GRID.rows; row++) {
+      const line = rows[row] ?? '';
       for (let column = 0; column < GRID.columns; column++) {
+        if (line[column] !== '#') continue;
         const x = this.left + column * this.cellWidth;
         const y = this.top + row * this.cellHeight;
         const value = random() < 0.5 ? 0 : 1;
-        this.blocks.push(new BitBlock(x, y, GRID.blockWidth, GRID.blockHeight, value, rollHealth(sector, random)));
+        const block = new BitBlock(x, y, GRID.blockWidth, GRID.blockHeight, value, rollHealth(sector, random));
+        this.blocks.push(block);
+        this.cells[row * GRID.columns + column] = block;
       }
     }
     this.remaining = this.blocks.length;
@@ -92,13 +104,28 @@ export class Grid {
       const height = SHIELD.minHeight + Math.floor(random() * (SHIELD.maxHeight - SHIELD.minHeight + 1));
       const maxColumn = GRID.columns - SHIELD.margin - width;
       const maxRow = GRID.rows - SHIELD.margin - height;
-      const column = SHIELD.margin + Math.floor(random() * (maxColumn - SHIELD.margin + 1));
-      const row = SHIELD.margin + Math.floor(random() * (maxRow - SHIELD.margin + 1));
-      if (!this.overlapsShield(column, row, width, height)) {
+      const minColumn = SHIELD.margin;
+      const minRow = SHIELD.margin;
+      if (maxColumn < minColumn || maxRow < minRow) continue;
+      const column = minColumn + Math.floor(random() * (maxColumn - minColumn + 1));
+      const row = minRow + Math.floor(random() * (maxRow - minRow + 1));
+      if (this.canPlaceShield(column, row, width, height)) {
         return new Shield(column, row, width, height);
       }
     }
     return null;
+  }
+
+  canPlaceShield(column, row, width, height) {
+    if (this.overlapsShield(column, row, width, height)) return false;
+    for (let r = row; r < row + height; r += 1) {
+      for (let c = column; c < column + width; c += 1) {
+        const block = this.cells[r * GRID.columns + c];
+        if (!block || !block.alive) return false;
+        if (this.isCovered(c, r)) return false;
+      }
+    }
+    return true;
   }
 
   overlapsShield(column, row, width, height) {
@@ -167,7 +194,7 @@ export class Grid {
     return { kind: 'pin', shield, pin };
   }
 
-  // Three strings with one character per bit:
+  // Three strings with one character per active bit, in pattern scan order:
   // bits ('0', '1' or '.' if destroyed), health and maxHealth (base 36, '0' if destroyed).
   serialize() {
     let bits = '';
@@ -186,8 +213,7 @@ export class Grid {
     };
   }
 
-  // health and maxHealth are missing in saves from before 0.8.0: every bit then has 1 health.
-  // shields are missing in saves from before 0.10.0: they appear in the next sector.
+  // Restores active bits in pattern scan order (format 5). The pattern comes from the sector.
   restore(bits, health, maxHealth, shields = null) {
     this.blocks.forEach((block, index) => {
       const destroyed = bits[index] === '.';
@@ -211,8 +237,8 @@ export class Grid {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= GRID.columns || row < 0 || row >= GRID.rows) return null;
-    const block = this.blocks[row * GRID.columns + column];
-    return block.alive && block.contains(px, py) ? block : null;
+    const block = this.cells[row * GRID.columns + column];
+    return block && block.alive && block.contains(px, py) ? block : null;
   }
 
   // Living blocks around the cell under a point, following a click pattern.
@@ -227,8 +253,8 @@ export class Grid {
       const r = row + dy;
       if (c < 0 || c >= GRID.columns || r < 0 || r >= GRID.rows) continue;
       if (this.isCovered(c, r)) continue;
-      const block = this.blocks[r * GRID.columns + c];
-      if (block.alive) found.push(block);
+      const block = this.cells[r * GRID.columns + c];
+      if (block && block.alive) found.push(block);
     }
     return found;
   }
@@ -254,8 +280,8 @@ export class Grid {
     for (let row = firstRow; row <= lastRow; row++) {
       for (let column = firstColumn; column <= lastColumn; column++) {
         if (this.isCovered(column, row)) continue;
-        const block = this.blocks[row * GRID.columns + column];
-        if (!block.alive || (skip !== null && skip.includes(block))) continue;
+        const block = this.cells[row * GRID.columns + column];
+        if (!block || !block.alive || (skip !== null && skip.includes(block))) continue;
         const dx = cx - Math.max(block.x, Math.min(cx, block.x + block.width));
         const dy = cy - Math.max(block.y, Math.min(cy, block.y + block.height));
         const distance = dx * dx + dy * dy;

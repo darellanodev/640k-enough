@@ -1,4 +1,4 @@
-// All game constants live here. Change balance values in this file only.
+﻿// All game constants live here. Change balance values in this file only.
 
 // Memory: 640 KB of conventional RAM, measured in bits.
 export const TOTAL_BITS = 640 * 1024 * 8; // 5,242,880
@@ -15,10 +15,10 @@ export const CANVAS = {
   height: 600,
 };
 
-// 32 columns x 16 rows = 512 bits. Blocks are wider than tall.
+// 32 columns x 24 rows = 768 visual cells. Each pattern activates 512 of them.
 export const GRID = {
   columns: 32,
-  rows: 16,
+  rows: 24,
   blockWidth: 26,
   blockHeight: 18,
   gap: 2,
@@ -212,12 +212,12 @@ export const MAP = {
   chipColumns: 4,
   chipRows: 4,
   cellColumns: 32,
-  cellRows: 16,
+  cellRows: 24,
 };
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 4, // Increase if the shape of the saved data changes.
+  format: 5, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 
@@ -267,3 +267,4 @@ export const SOUND = {
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
   },
 };
+

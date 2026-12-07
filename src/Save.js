@@ -1,4 +1,4 @@
-import { SAVE, SOUND, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+﻿import { SAVE, SOUND, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
 import { isValidShieldData } from './Shield.js';
 
 // Reads and writes the saved game in localStorage.
@@ -18,7 +18,11 @@ export function readSave() {
     const data = JSON.parse(localStorage.getItem(SAVE.key));
     if (!isValid(data)) return null;
     const upgraded = upgradeOldNames(data);
-    return { ...upgraded, achievements: normalizeAchievements(upgraded.achievements) };
+    return {
+      ...upgraded,
+      needsRegeneration: upgraded.format < SAVE.format,
+      achievements: normalizeAchievements(upgraded.achievements),
+    };
   } catch {
     return null;
   }
@@ -61,6 +65,10 @@ function isHealthString(text) {
   return typeof text === 'string' && text.length === BITS_PER_SECTOR && /^[0-9a-z]+$/.test(text);
 }
 
+function isBitString(text) {
+  return typeof text === 'string' && text.length === BITS_PER_SECTOR && /^[01.]+$/.test(text);
+}
+
 // Bad achievement data never rejects the save. Unknown ids are removed later.
 function normalizeAchievements(data) {
   if (!data || typeof data !== 'object') return undefined;
@@ -86,18 +94,16 @@ function isValid(data) {
   const shieldsValid =
     data?.format < 4 ||
     (Array.isArray(data.shields) && data.shields.every((shield) => isValidShieldData(shield)));
+  const hasHealth = data?.format >= 2 ? (isHealthString(data.health) && isHealthString(data.maxHealth)) : true;
   return (
-    [1, 2, 3, 4].includes(data?.format) &&
+    [1, 2, 3, 4, 5].includes(data?.format) &&
     shieldsValid &&
     isCount(data.cycles) &&
     isCount(data.sector) &&
     data.sector >= 1 &&
     data.sector <= TOTAL_SECTORS &&
-    typeof data.bits === 'string' &&
-    data.bits.length === BITS_PER_SECTOR &&
-    /^[01.]+$/.test(data.bits) &&
-    // Saves from before 0.8.0 (format 1) have no health strings.
-    (data.format === 1 || (isHealthString(data.health) && isHealthString(data.maxHealth))) &&
+    isBitString(data.bits) &&
+    hasHealth &&
     typeof data.levels === 'object' &&
     data.levels !== null &&
     Object.values(data.levels).every(isCount)

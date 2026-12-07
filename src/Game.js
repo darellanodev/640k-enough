@@ -1,4 +1,4 @@
-import { Grid } from './Grid.js';
+﻿import { Grid } from './Grid.js';
 import { Pulse } from './Pulse.js';
 import { Effects } from './Effects.js';
 import { Achievements } from './Achievements.js';
@@ -15,6 +15,7 @@ import {
   INITIAL_STATE,
   MAX_DELTA_TIME,
   UPGRADES,
+  GRID as GRID_CONFIG,
 } from './config.js';
 
 const formatNumber = new Intl.NumberFormat('en-US');
@@ -195,7 +196,11 @@ export class Game {
       sector: this.state.sector,
       currentIndex: this.state.sector - 1,
       finished: this.state.finished,
-      currentBits: this.grid.blocks.map((block) => (block.alive ? block.value : -1)),
+      // -2 hole, -1 destroyed active bit, 0/1 live active bit.
+      currentBits: this.grid.cells.map((block) => {
+        if (!block) return -2;
+        return block.alive ? block.value : -1;
+      }),
     };
   }
 
@@ -226,10 +231,13 @@ export class Game {
     };
   }
 
-  load({ sector, cycles, bits, health, maxHealth, shields, achievements }) {
+  load({ sector, cycles, bits, health, maxHealth, shields, achievements, needsRegeneration }) {
     this.loading = true;
     this.needsLegacyReconcile = !achievements;
-    this.grid.restore(bits, health, maxHealth, shields);
+    this.grid.generate(sector);
+    if (!needsRegeneration && typeof bits === 'string') {
+      this.grid.restore(bits, health, maxHealth, shields);
+    }
     this.state.sector = sector;
     this.state.cycles = cycles;
     // Bits left comes from the sector and the grid, so they always agree.
@@ -362,30 +370,21 @@ export class Game {
   }
 
   draw() {
-    const { ctx } = this;
-    ctx.fillStyle = COLORS.background;
-    ctx.fillRect(0, 0, CANVAS.width, CANVAS.height);
-    ctx.fillStyle = COLORS.backgroundDot;
-    for (let y = 400; y < CANVAS.height; y += 40) {
-      for (let x = 20; x < CANVAS.width; x += 40) ctx.fillRect(x, y, PIXEL, PIXEL);
+    this.ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
+
+    this.ctx.strokeStyle = COLORS.border;
+    this.ctx.lineWidth = PIXEL;
+    this.ctx.strokeRect(1, 1, CANVAS.width - 2, CANVAS.height - 2);
+
+    const highlighted = this.pointer === null
+      ? []
+      : this.grid.blocksInArea(this.pointer.x, this.pointer.y, CLICK_PATTERNS[this.clickSize]);
+    this.grid.draw(this.ctx, highlighted);
+    this.effects.draw(this.ctx);
+
+    if (this.state.finished) return;
+    for (const pulse of this.pulses) {
+      pulse.draw(this.ctx);
     }
-
-    const highlighted =
-      this.pointer && !this.state.finished
-        ? this.grid.blocksInArea(this.pointer.x, this.pointer.y, CLICK_PATTERNS[this.clickSize])
-        : [];
-    this.grid.draw(ctx, highlighted);
-
-    if (this.state.finished) {
-      ctx.fillStyle = COLORS.oneBlock;
-      ctx.font = '64px VT323, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('ALL 640K CLEARED', CANVAS.width / 2, CANVAS.height / 2);
-      return;
-    }
-
-    this.effects.draw(ctx);
-    for (const pulse of this.pulses) pulse.draw(ctx);
   }
 }

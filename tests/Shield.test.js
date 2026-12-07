@@ -21,6 +21,17 @@ function makeGrid() {
   return grid;
 }
 
+function blockAtCell(grid, column, row) {
+  return grid.cells[row * GRID.columns + column];
+}
+
+function placeShieldAt(grid, column, row, width, height) {
+  const shield = new Shield(column, row, width, height);
+  grid.shields = [shield];
+  grid.rebuildCoverage();
+  return shield;
+}
+
 function pinsOn(width, height) {
   return '1'.repeat(pinCount(width, height));
 }
@@ -148,13 +159,12 @@ describe('Shield pins', () => {
 describe('Shield coverage', () => {
   it('hides covered bits from clicks, blasts and pulse collisions', () => {
     const grid = makeGrid();
-    const shield = new Shield(1, 1, 5, 3);
-    grid.shields = [shield];
-    grid.rebuildCoverage();
+    const shield = placeShieldAt(grid, 1, 4, 5, 3);
 
-    const block = grid.blocks[1 * GRID.columns + 1];
+    const block = blockAtCell(grid, 1, 4);
     const pinsBefore = shield.pinsLeft;
-    expect(grid.isCovered(1, 1)).toBe(true);
+    expect(block).not.toBeNull();
+    expect(grid.isCovered(1, 4)).toBe(true);
     expect(grid.blocksInArea(block.x + 2, block.y + 2, [[0, 0]])).toEqual([]);
     expect(shield.pinsLeft).toBe(pinsBefore);
     expect(grid.findCollision(block.x + 2, block.y + 2, 4)).toBe(null);
@@ -163,33 +173,31 @@ describe('Shield coverage', () => {
 
   it('removes one Pin on a click and leaves the covered bit untouched', () => {
     const grid = makeGrid();
-    const shield = new Shield(1, 1, 5, 3);
-    grid.shields = [shield];
-    grid.rebuildCoverage();
+    const shield = placeShieldAt(grid, 1, 4, 5, 3);
 
-    const block = grid.blocks[1 * GRID.columns + 1];
+    const block = blockAtCell(grid, 1, 4);
     const result = grid.hitShield(shield, block.x + 2, block.y + 2);
 
     expect(result.kind).toBe('pin');
     expect(shield.pinsLeft).toBe(11);
     expect(block.alive).toBe(true);
     expect(block.health).toBe(block.maxHealth);
-    expect(grid.isCovered(1, 1)).toBe(true);
+    expect(grid.isCovered(1, 4)).toBe(true);
   });
 
   it('starts falling on the next hit and exposes the bits at once', () => {
     const grid = makeGrid();
-    const shield = new Shield(1, 1, 5, 3, '0'.repeat(12), 'loose');
+    const shield = new Shield(1, 4, 5, 3, '0'.repeat(12), 'loose');
     grid.shields = [shield];
     grid.rebuildCoverage();
 
-    const block = grid.blocks[1 * GRID.columns + 1];
+    const block = blockAtCell(grid, 1, 4);
     expect(grid.findShieldCollision(block.x + 2, block.y + 2, 4)).toBe(shield);
     const result = grid.hitShield(shield, block.x + 2, block.y + 2);
 
     expect(result.kind).toBe('drop');
     expect(shield.state).toBe('dropping');
-    expect(grid.isCovered(1, 1)).toBe(false);
+    expect(grid.isCovered(1, 4)).toBe(false);
     expect(grid.findShieldCollision(block.x + 2, block.y + 2, 4)).toBe(null);
     expect(grid.blocksInArea(block.x + 2, block.y + 2, [[0, 0]])).toEqual([block]);
     expect(grid.findCollision(block.x + 2, block.y + 2, 4)).toBe(block);
@@ -197,7 +205,7 @@ describe('Shield coverage', () => {
 
   it('does not knock Pins when the plate is already loose', () => {
     const grid = makeGrid();
-    const shield = new Shield(1, 1, 5, 3, '0'.repeat(12), 'loose');
+    const shield = new Shield(1, 4, 5, 3, '0'.repeat(12), 'loose');
     grid.shields = [shield];
     grid.rebuildCoverage();
 
@@ -206,22 +214,33 @@ describe('Shield coverage', () => {
     expect(shield.state).toBe('dropping');
   });
 });
-
 describe('Shield generation', () => {
-  it('always places one plate in the first sector', () => {
+  it('always places one plate in the first sector when a valid area exists', () => {
     const grid = makeGrid();
-    grid.generate(SHIELD.firstSector, () => 0.99);
+    grid.generate(SHIELD.firstSector, () => 0.2);
     expect(grid.shields).toHaveLength(1);
     expect(grid.shields[0].state).toBe('active');
   });
 
   it('places a plate later only on the chance roll', () => {
     const grid = makeGrid();
-    grid.generate(SHIELD.firstSector + 1, () => 0);
+    grid.generate(SHIELD.firstSector + 1, () => 0.2);
     expect(grid.shields).toHaveLength(1);
 
     grid.generate(SHIELD.firstSector + 1, () => 0.99);
     expect(grid.shields).toHaveLength(0);
+  });
+
+  it('never places a shield over a hole', () => {
+    const grid = makeGrid();
+    grid.generate(SHIELD.firstSector, () => 0.2);
+    const shield = grid.shields[0];
+    expect(shield).toBeTruthy();
+    for (let row = shield.row; row < shield.row + shield.height; row += 1) {
+      for (let column = shield.column; column < shield.column + shield.width; column += 1) {
+        expect(blockAtCell(grid, column, row)).not.toBeNull();
+      }
+    }
   });
 });
 
@@ -234,31 +253,37 @@ describe('Shield save data', () => {
     expect(isValidShieldData(shieldData({ state: 'loose', pins: '0'.repeat(12) }))).toBe(true);
   });
 
-  it('round-trips active and loose plates in format 4', () => {
+  it('round-trips active and loose plates in format 5', () => {
     const loose = shieldData({ state: 'loose', pins: '0'.repeat(12) });
     writeSave(saveData({ shields: [shieldData(), loose] }));
 
     const save = readSave();
+    expect(save.format).toBe(5);
+    expect(save.needsRegeneration).toBe(false);
     expect(save.shields).toHaveLength(2);
     expect(save.shields[0]).toMatchObject({ state: 'active', pins: pinsOn(5, 3) });
     expect(save.shields[1]).toMatchObject({ state: 'loose', pins: '0'.repeat(12) });
   });
 
-  it('loads formats 1 to 3 without shields', () => {
-    for (const format of [1, 2, 3]) {
+  it('loads formats 1 to 4 and marks them for regeneration', () => {
+    for (const format of [1, 2, 3, 4]) {
       const data = saveData();
       if (format === 1) {
         delete data.health;
         delete data.maxHealth;
       }
+      if (format === 4) data.shields = [shieldData()];
       localStorage.setItem(SAVE.key, JSON.stringify({ format, ...data }));
-      expect(readSave()).not.toBe(null);
+      const save = readSave();
+      expect(save).not.toBe(null);
+      expect(save.format).toBe(format);
+      expect(save.needsRegeneration).toBe(true);
     }
   });
 
-  it('rejects format 4 saves with a bad shield', () => {
+  it('rejects saves with a bad shield', () => {
     localStorage.setItem(SAVE.key, JSON.stringify({
-      format: 4,
+      format: 5,
       ...saveData({ shields: [shieldData({ pins: 'bad' })] }),
     }));
     expect(readSave()).toBe(null);

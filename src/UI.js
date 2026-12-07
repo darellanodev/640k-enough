@@ -1,4 +1,4 @@
-import {
+﻿import {
   RESET_CONFIRM_MS,
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
@@ -14,6 +14,7 @@ import {
 } from './MemoryMap.js';
 
 const format = new Intl.NumberFormat('en-US');
+const pad2 = (value) => String(value).padStart(2, '0');
 
 // Everything that changes the HTML interface. No canvas drawing here.
 export class UI {
@@ -359,87 +360,83 @@ export class UI {
     }
   }
 
-  // Build the grouped achievement list once.
   createAchievements(items) {
     this.achievementList.replaceChildren();
     this.achievementRows.clear();
-
     for (const category of ACHIEVEMENT_CATEGORIES) {
-      const entries = items.filter((item) => item.category === category.id);
-      if (entries.length === 0) continue;
-
-      const group = document.createElement('section');
-      const list = document.createElement('ul');
-      list.className = 'achievement-list';
-      group.append(createText('h3', category.name, 'achievement-category'), list);
-
-      for (const item of entries) {
+      const group = items.filter((item) => item.category === category.id);
+      if (group.length === 0) continue;
+      const heading = document.createElement('li');
+      heading.className = 'achievement-group';
+      heading.textContent = category.label;
+      this.achievementList.append(heading);
+      for (const item of group) {
         const row = document.createElement('li');
         row.className = 'achievement';
-        const head = document.createElement('div');
-        head.className = 'achievement-head';
-        head.append(
-          createText('strong', item.name),
-          createText('span', `+${format.format(item.reward)}`, 'achievement-reward'),
-        );
-        const status = createText('span', '', 'achievement-status');
-        row.append(head, createText('p', item.description, 'achievement-description'), status);
-        list.append(row);
-        this.achievementRows.set(item.id, { row, status });
+        row.dataset.id = item.id;
+        const name = createText('strong', item.name);
+        const state = createText('span', '', 'achievement-state');
+        const description = createText('span', item.description);
+        const reward = createText('span', '', 'achievement-reward');
+        row.append(name, state, description, reward);
+        this.achievementList.append(row);
+        this.achievementRows.set(item.id, { row, state, reward });
       }
-      this.achievementList.append(group);
     }
-
     this.updateAchievements(items);
   }
 
   updateAchievements(items) {
     for (const item of items) {
-      const entry = this.achievementRows.get(item.id);
-      if (!entry) continue;
-      entry.row.classList.toggle('completed', item.completed);
-      entry.status.textContent = item.completed ? 'Completed' : 'Locked';
+      const view = this.achievementRows.get(item.id);
+      if (!view) continue;
+      view.row.classList.toggle('unlocked', item.unlocked);
+      view.state.textContent = item.unlocked ? 'Unlocked' : 'Locked';
+      view.reward.textContent = item.unlocked ? `+${format.format(item.reward)}` : format.format(item.reward);
     }
   }
 
-  showAchievementToast(achievement) {
-    const message = `Achievement Unlocked: ${achievement.name} (+${format.format(achievement.reward)} CPU Cycles)`;
-    if (this.visibleToasts.length >= ACHIEVEMENT_SETTINGS.maxToasts) {
-      this.toastQueue.push(message);
-      return;
-    }
-    this.createToast(message);
+  showAchievement(achievement) {
+    this.toastQueue.push(achievement);
+    this.drainToasts();
   }
 
-  createToast(message) {
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.textContent = message;
-    this.toastContainer.append(toast);
-    this.visibleToasts.push(toast);
-
-    toast.toastTimer = setTimeout(() => {
-      toast.classList.add('toast-leaving');
-      toast.removeTimer = setTimeout(() => this.dismissToast(toast), 250);
-    }, Math.max(0, ACHIEVEMENT_SETTINGS.toastMs - 250));
+  drainToasts() {
+    while (this.visibleToasts.length < ACHIEVEMENT_SETTINGS.maxToasts && this.toastQueue.length > 0) {
+      const achievement = this.toastQueue.shift();
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.setAttribute('role', 'status');
+      toast.append(
+        createText('p', 'Achievement unlocked', 'toast-kicker'),
+        createText('p', achievement.name, 'toast-name'),
+        createText('p', `+${format.format(achievement.reward)} cycles`, 'toast-reward'),
+      );
+      this.toastContainer.append(toast);
+      this.visibleToasts.push(toast);
+      window.setTimeout(() => this.dismissToast(toast), ACHIEVEMENT_SETTINGS.toastMs);
+    }
   }
 
   dismissToast(toast) {
-    clearTimeout(toast.toastTimer);
-    clearTimeout(toast.removeTimer);
-    toast.remove();
-    this.visibleToasts = this.visibleToasts.filter((item) => item !== toast);
-    if (this.toastQueue.length > 0) this.createToast(this.toastQueue.shift());
+    if (toast.dataset.closing) return;
+    toast.dataset.closing = 'true';
+    toast.classList.add('toast-leaving');
+    toast.addEventListener(
+      'transitionend',
+      () => {
+        toast.remove();
+        this.visibleToasts = this.visibleToasts.filter((item) => item !== toast);
+        this.drainToasts();
+      },
+      { once: true },
+    );
   }
 }
 
-function createText(tag, text, className = '') {
+function createText(tag, text, className) {
   const element = document.createElement(tag);
   element.textContent = text;
-  element.className = className;
+  if (className) element.className = className;
   return element;
-}
-
-function pad2(value) {
-  return String(value).padStart(2, '0');
 }

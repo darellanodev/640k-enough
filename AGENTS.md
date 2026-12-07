@@ -11,7 +11,7 @@ Context and rules for AI coding assistants working on **640K Enough** (`640k-eno
 ## Project summary
 
 Incremental / idle Breakout-style game. The player clears 5,242,880 bits (640 KB),
-in 10,240 sectors of 512 bits each (32 columns x 16 rows).
+in 10,240 sectors. Each sector is a 32 x 24 visual pattern with 512 active bits.
 
 ## Design pillars
 
@@ -90,7 +90,8 @@ Rules that follow from the pillars:
   so players do not lose progress. Format 2 (0.8.0) adds `health` and `maxHealth`
   strings (base 36, one character per bit). Format 3 (0.9.0) adds achievement
   progress and counters. Format 4 (0.10.0) adds shield plates and Pins.
-  Formats 1, 2 and 3 are still accepted.
+  Format 5 (0.12.0) stores active-bit state for 32x24 patterned Cells.
+  Formats 1-4 are still accepted and migrate by regenerating the current Cell.
 
 ### Pulse types
 

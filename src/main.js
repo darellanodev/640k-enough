@@ -13,7 +13,7 @@ const game = new Game(
   (name) => sound.play(name),
   (achievement) => {
     sound.play('achievement');
-    ui.showAchievementToast(achievement);
+    ui.showAchievement(achievement);
     ui.updateAchievements(game.getAchievementItems());
     refresh();
     save();
