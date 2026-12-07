@@ -446,24 +446,31 @@ export class UI {
   drainToasts(): void {
     while (this.visibleToasts.length < ACHIEVEMENT_SETTINGS.maxToasts && this.toastQueue.length > 0) {
       const achievement = this.toastQueue.shift();
-      if (!achievement) break;
+      if (!achievement) return;
       const toast = document.createElement('div');
       toast.className = 'toast';
       toast.setAttribute('role', 'status');
-      toast.append(
-        createText('p', 'Achievement unlocked', 'toast-kicker'),
-        createText('p', achievement.name, 'toast-name'),
-        createText('p', `+${format.format(achievement.reward)} cycles`, 'toast-reward'),
-      );
+
+      const kicker = createText('p', 'Achievement unlocked', 'toast-kicker');
+      const name = createText('p', achievement.name, 'toast-name');
+      const reward = createText('p', `+${achievement.reward} CPU Cycles`, 'toast-reward');
+      toast.append(kicker, name, reward);
       this.toastContainer.append(toast);
       this.visibleToasts.push(toast);
-      window.setTimeout(() => this.dismissToast(toast), ACHIEVEMENT_SETTINGS.toastMs);
+      globalThis.requestAnimationFrame(() => {
+        toast.classList.add('toast-visible');
+      });
+
+      globalThis.setTimeout(() => {
+        this.dismissToast(toast);
+      }, ACHIEVEMENT_SETTINGS.toastMs);
     }
   }
 
   dismissToast(toast: HTMLElement): void {
     if (toast.dataset.closing) return;
     toast.dataset.closing = 'true';
+    toast.classList.remove('toast-visible');
     toast.classList.add('toast-leaving');
     toast.addEventListener(
       'transitionend',

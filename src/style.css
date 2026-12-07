@@ -190,6 +190,7 @@ strong {
 
 .screen {
   grid-area: screen;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -380,32 +381,38 @@ strong {
 }
 
 .toast-container {
-  position: fixed;
-  left: 50%;
-  bottom: 20px;
+  position: absolute;
+  top: 12px;
+  right: 12px;
   z-index: 10;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: 6px;
-  width: min(92vw, 520px);
-  transform: translateX(-50%);
+  width: min(320px, calc(100% - 24px));
   pointer-events: none;
 }
 
 .toast {
   padding: 6px 10px;
-  text-align: center;
+  text-align: left;
   color: var(--text);
   background: var(--panel);
   border: 2px solid var(--accent);
   box-shadow: 3px 3px 0 var(--shadow);
-  opacity: 1;
+  opacity: 0;
+  transform: translateX(12px);
   transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast.toast-visible {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 .toast.toast-leaving {
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateX(12px);
 }
 
 .memory-map {

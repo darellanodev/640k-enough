@@ -49,6 +49,7 @@
       </section>
 
       <section class="screen">
+        <div id="toast-container" class="toast-container" aria-live="polite"></div>
         <canvas id="game-canvas" aria-label="Memory sector. Click a bit to break it."></canvas>
         <p class="hint">Click a bit to break it. A "1" is worth more than a "0". Bits with a steel frame are protected: one pip per hit left, bigger reward. A steel plate blocks hits until its Pins are gone.</p>
       </section>
@@ -87,8 +88,6 @@
       <div id="map-viewport" class="map-viewport"></div>
       <p class="map-hint" id="map-hint">Left-click to zoom in. Right-click to zoom out. Click the active Cell to return to play.</p>
     </dialog>
-
-    <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

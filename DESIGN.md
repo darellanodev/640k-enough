@@ -145,9 +145,9 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 4.5 Toasts
 
-- Container: fixed bottom center (`left: 50%`, `bottom: 20px`, `z-index: 10`), width `min(92vw, 520px)`, stacked column, `pointer-events: none`.
-- Toast: panel bg, `2px solid var(--accent)`, hard shadow `3px 3px 0`, centered text.
-- Behavior: max 3 visible (`ACHIEVEMENT_SETTINGS.maxToasts`), queue extras, show ~4200 ms, leave by fading/sliding down (`.toast-leaving`).
+- Container: anchored inside `.screen` (game area), top-right (`top: 12px`, `right: 12px`, `z-index: 10`), width `min(320px, calc(100% - 24px))`, stacked column, `pointer-events: none`.
+- Toast: panel bg, `2px solid var(--accent)`, hard shadow `3px 3px 0`, compact left-aligned text, VT323 styling preserved.
+- Behavior: max 3 visible (`ACHIEVEMENT_SETTINGS.maxToasts`), queue extras, show ~4200 ms, stack vertically without overlap, enter by fading/sliding in from the right and leave by fading/sliding out to the right (`.toast-visible` / `.toast-leaving`). Placement keeps the canvas frame and bottom hint unobstructed.
 
 ### 4.6 Modal (Memory Map)
 
