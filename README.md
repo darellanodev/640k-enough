@@ -136,11 +136,18 @@ npm run preview    # serve the production build
 | **0.12.0** (done) | Bit patterns: 32x24 visual grid with 512 active bits |
 | **0.13.0** (done) | TypeScript migration: strict types for the whole project and tests |
 | **0.14.0** (done) | Intro screen with animated pixel portrait, typewriter dialogue and voice blips |
+| **0.14.1** (done) | Center the intro modal on screen |
 | 0.15.0 | Offline progress |
 | 0.16.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.14.1
+
+- The intro dialog now fills the viewport as a transparent grid and centers the
+  panel on screen. The panel size, portrait, `START SYSTEM` button and DESIGN
+  styles stay unchanged.
 
 ### 0.14.0
 

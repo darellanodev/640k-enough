@@ -162,6 +162,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 4.7 Intro Modal
 
 - Native `<dialog class="intro">`, opened before the first game and from the `INTRO` button.
+- Centering: the dialog fills the viewport as a transparent grid and centers `.intro-panel` both ways.
 - Panel: `width: min(92vw, 560px)`, panel bg, 3 px border, `6px 6px 0` shadow; backdrop `rgba(7, 10, 14, 0.78)`.
 - Body: 16x16 portrait canvas shown at 128x128 CSS pixels (`image-rendering: pixelated`, smoothing off) beside the dialogue text. On narrow screens the text goes below the portrait.
 - Dialogue: VT323, readable size, fixed minimum height, typed letter by letter. Clicking the panel completes the text. `START SYSTEM` is a full-width accent button with the standard hard shadow.

@@ -78,12 +78,14 @@
     </main>
 
     <dialog id="intro" class="intro" aria-labelledby="intro-title">
-      <p id="intro-title" class="intro-title">System Intro</p>
-      <div class="intro-body">
-        <canvas id="intro-avatar" class="intro-avatar" width="16" height="16" role="img" aria-label="Pixel portrait of an 80s engineer"></canvas>
-        <p id="intro-text" class="intro-text" aria-live="polite"></p>
+      <div class="intro-panel">
+        <p id="intro-title" class="intro-title">System Intro</p>
+        <div class="intro-body">
+          <canvas id="intro-avatar" class="intro-avatar" width="16" height="16" role="img" aria-label="Pixel portrait of an 80s engineer"></canvas>
+          <p id="intro-text" class="intro-text" aria-live="polite"></p>
+        </div>
+        <button type="button" id="intro-start" class="intro-start">START SYSTEM</button>
       </div>
-      <button type="button" id="intro-start" class="intro-start">START SYSTEM</button>
     </dialog>
 
     <dialog id="memory-map" class="memory-map">
