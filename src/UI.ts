@@ -3,7 +3,9 @@ import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
   MAP,
+  TOTAL_BITS,
   TOTAL_SECTORS,
+  TITLE,
 } from './config.js';
 import {
   MemoryMap,
@@ -15,6 +17,7 @@ import {
 import type { AchievementItem } from './Achievements.js';
 import type { AchievementDefinition, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
+import type { BestRecord } from './Save.js';
 import type { HudState, MapData } from './types.js';
 import { get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
@@ -81,6 +84,17 @@ export class UI {
   onIntroOpen: (() => void) | null = null;
   onIntroStart: (() => void) | null = null;
   onIntroClose: (() => void) | null = null;
+  titleScreenDialog = byId<HTMLDialogElement>('title-screen');
+  titleContinue = byId<HTMLButtonElement>('title-continue');
+  titleNew = byId<HTMLButtonElement>('title-new');
+  titleRecordRam = byId('title-record-ram');
+  titleRecordLocation = byId('title-record-location');
+  titleLogo = byId<HTMLImageElement>('title-logo');
+  titleGithub = byId<HTMLAnchorElement>('title-github');
+  titleCreator = byId('title-creator');
+  titleHasSave = false;
+  onTitleContinue: (() => void) | null = null;
+  onTitleNew: (() => void) | null = null;
   shopList = byId('shop-list');
   shopButtons = new Map<UpgradeId, ShopRow>();
   version = byId('version');
@@ -232,6 +246,75 @@ export class UI {
     this.introDialog.showModal();
     this.introStart.focus();
     this.onIntroOpen?.();
+  }
+
+  // The title screen is the front door: resume a run or start a new one.
+  bindTitleScreen(onContinue: () => void, onNewGame: () => void): void {
+    this.onTitleContinue = onContinue;
+    this.onTitleNew = onNewGame;
+
+    this.titleLogo.src = TITLE.logo;
+    this.titleLogo.addEventListener('error', () => {
+      this.titleLogo.hidden = true;
+    });
+    this.titleGithub.href = TITLE.github;
+    this.titleCreator.textContent = TITLE.creator;
+
+    this.titleContinue.addEventListener('click', () => this.onTitleContinue?.());
+
+    // With a save in place, NEW GAME asks a second time before erasing it.
+    const label = this.titleNew.textContent;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const reset = (): void => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      delete this.titleNew.dataset.confirm;
+      this.titleNew.textContent = label;
+      this.titleNew.classList.remove('confirm');
+    };
+    this.titleNew.addEventListener('click', (event) => {
+      if (this.titleNew.dataset.confirm !== 'true') {
+        if (!this.titleHasSave) {
+          reset();
+          this.onTitleNew?.();
+          return;
+        }
+        this.titleNew.dataset.confirm = 'true';
+        this.titleNew.textContent = 'Click again to erase all';
+        this.titleNew.classList.add('confirm');
+        timer = setTimeout(reset, RESET_CONFIRM_MS);
+      } else if (event.detail < 2) {
+        // A fast double click does not count as a confirmation.
+        reset();
+        this.onTitleNew?.();
+      }
+    });
+
+    this.titleScreenDialog.addEventListener('cancel', (event) => event.preventDefault());
+  }
+
+  openTitleScreen(hasSave: boolean, record: BestRecord | null): void {
+    this.titleHasSave = hasSave;
+    this.titleContinue.hidden = !hasSave;
+    this.titleNew.textContent = 'NEW GAME';
+    this.titleNew.classList.remove('confirm');
+    delete this.titleNew.dataset.confirm;
+    this.setTitleRecord(record);
+    if (this.titleScreenDialog.open) return;
+    this.titleScreenDialog.showModal();
+    (hasSave ? this.titleContinue : this.titleNew).focus();
+  }
+
+  closeTitleScreen(): void {
+    if (this.titleScreenDialog.open) this.titleScreenDialog.close();
+  }
+
+  setTitleRecord(record: BestRecord | null): void {
+    const totalKb = TOTAL_BITS / 8192;
+    const ramKb = record?.bestRamKb ?? 0;
+    const percent = totalKb > 0 ? (ramKb / totalKb) * 100 : 0;
+    this.titleRecordRam.textContent = `${ramKb.toFixed(1)} / ${totalKb.toFixed(1)} KB (${percent.toFixed(1)}%)`;
+    this.titleRecordLocation.textContent = record?.bestLocation ?? 'B00 › C00 › CELL 00';
   }
 
   renderMap(): void {

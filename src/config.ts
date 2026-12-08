@@ -268,6 +268,18 @@ export const SAVE = {
   intervalMs: 5000,
 };
 
+// Historical best progress. Kept apart from SAVE, so a new game keeps it.
+export const RECORD = {
+  key: '640k-enough-record',
+};
+
+// Title screen credits and links.
+export const TITLE = {
+  logo: '/logo_da_rounded_mini_64.png',
+  github: 'https://github.com/darellanodev/640k-enough',
+  creator: 'Darellanodev',
+};
+
 // First-run story. The portrait timings live in src/data/intro_avatar.json.
 export const INTRO = {
   text: "In 1981, 64 KB was standard, and 640 KB felt like magic. The rumor says: '640K ought to be enough for anybody.' Well, it wasn't. Prove them wrong and wipe every last bit of this 640 KB memory!",

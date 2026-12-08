@@ -1,4 +1,4 @@
-import { SAVE, SOUND, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+import { SAVE, SOUND, RECORD, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
 import { isValidShieldData } from './Shield.js';
 import type { ShieldData } from './Shield.js';
 import type { AchievementData, StatKey } from './Achievements.js';
@@ -88,6 +88,50 @@ export function writeMuted(muted: boolean): void {
   } catch {
     // The choice lasts until the page closes.
   }
+}
+
+// The best progress ever reached. It lives in its own key, so it survives
+// "New game" and "Reset game".
+export interface BestRecord {
+  bestRamKb: number;
+  bestSector: number;
+  bestLocation: string;
+}
+
+export function readRecord(): BestRecord | null {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(RECORD.key) ?? 'null');
+    return isValidRecord(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeRecord(record: BestRecord): void {
+  try {
+    localStorage.setItem(RECORD.key, JSON.stringify(record));
+  } catch {
+    // The record lasts until the page closes.
+  }
+}
+
+// Returns the improved record to store, or null when nothing got better.
+export function updateBestRecord(current: BestRecord | null, next: BestRecord): BestRecord | null {
+  if (current && next.bestRamKb <= current.bestRamKb) return null;
+  return next;
+}
+
+function isValidRecord(data: unknown): data is BestRecord {
+  if (!data || typeof data !== 'object') return false;
+  const saved = data as Record<string, unknown>;
+  return (
+    typeof saved.bestRamKb === 'number' &&
+    Number.isFinite(saved.bestRamKb) &&
+    saved.bestRamKb >= 0 &&
+    isCount(saved.bestSector) &&
+    saved.bestSector >= 1 &&
+    typeof saved.bestLocation === 'string'
+  );
 }
 
 // Saves made before 0.4.2 called pulses "balls".

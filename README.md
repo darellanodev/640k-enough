@@ -38,6 +38,9 @@ starting point of this game.
 
 ## How to play
 
+- On launch, the title screen offers **CONTINUE GAME** (only when a save exists)
+  or **NEW GAME**. It also shows your best record, which is kept even after a
+  new game. Gameplay stays paused until you choose.
 - One pulse (an electric ball) bounces on its own and breaks bits.
 - Click (or tap) a bit to break it yourself.
 - A `1` gives 3 CPU Cycles. A `0` gives 1 CPU Cycle.
@@ -137,11 +140,27 @@ npm run preview    # serve the production build
 | **0.13.0** (done) | TypeScript migration: strict types for the whole project and tests |
 | **0.14.0** (done) | Intro screen with animated pixel portrait, typewriter dialogue and voice blips |
 | **0.14.1** (done) | Center the intro modal on screen |
-| 0.15.0 | Offline progress |
-| 0.16.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.15.0** (done) | Title screen: CONTINUE / NEW GAME, best record and credits |
+| 0.16.0 | Offline progress |
+| 0.17.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.15.0
+
+- New title screen on every launch, with the game paused behind it.
+- **CONTINUE GAME** appears (and is highlighted) only when a valid save exists and
+  resumes that run directly, without the System Intro. **NEW GAME** always starts a
+  fresh run through the System Intro; when a save exists it asks for a second click
+  before erasing it.
+- New persistent **BEST RECORD**: the best RAM cleared and the furthest location are
+  stored under their own `localStorage` key, so they survive New game and Reset. The
+  record updates automatically whenever you beat it.
+- Footer credits: a 64x64 creator logo (shown with a clean fallback if the file is
+  missing), "Created by Darellanodev" and a "★ Star on GitHub" link that opens in a
+  new tab.
+- No save format change: the run save is still format 6, and the record is separate.
 
 ### 0.14.1
 

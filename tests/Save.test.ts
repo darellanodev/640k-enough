@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BITS_PER_SECTOR, SAVE } from '../src/config.js';
-import { readSave } from '../src/Save.js';
+import { BITS_PER_SECTOR, RECORD, SAVE } from '../src/config.js';
+import { readSave, readRecord, writeRecord, updateBestRecord, deleteSave } from '../src/Save.js';
 
 // Loose on purpose: some tests remove fields to look like an old save.
 function storedSave(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -53,5 +53,36 @@ describe('save migration', () => {
     expect(save?.format).toBe(6);
     expect(save?.introSeen).toBe(true);
     expect(save?.needsRegeneration).toBe(false);
+  });
+});
+
+describe('best record', () => {
+  const record = { bestRamKb: 14.8, bestSector: 237, bestLocation: 'B00 › C14 › CELL 03' };
+
+  it('returns null when nothing is stored', () => {
+    expect(readRecord()).toBeNull();
+  });
+
+  it('returns null for damaged data', () => {
+    localStorage.setItem(RECORD.key, JSON.stringify({ bestRamKb: 'high', bestSector: 1, bestLocation: 'x' }));
+    expect(readRecord()).toBeNull();
+  });
+
+  it('round-trips a written record', () => {
+    writeRecord(record);
+    expect(readRecord()).toEqual(record);
+  });
+
+  it('survives deleteSave', () => {
+    writeRecord(record);
+    deleteSave();
+    expect(readRecord()).toEqual(record);
+  });
+
+  it('only improves when the new progress is greater', () => {
+    expect(updateBestRecord(null, record)).toEqual(record);
+    expect(updateBestRecord(record, { ...record, bestRamKb: 20 })).toEqual({ ...record, bestRamKb: 20 });
+    expect(updateBestRecord(record, { ...record, bestRamKb: 14.8 })).toBeNull();
+    expect(updateBestRecord(record, { ...record, bestRamKb: 3 })).toBeNull();
   });
 });

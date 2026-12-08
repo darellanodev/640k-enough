@@ -246,6 +246,7 @@ export class Game {
       locationPath: `B${pad2(bank)} › C${pad2(chip)} › CELL ${pad2(cell)}`,
       locationIndex: `Cell ${formatNumber.format(sectorIndex + 1)} / ${formatNumber.format(TOTAL_SECTORS)}`,
       ramCleared: `${ramKb.toFixed(1)} / 640 KB`,
+      ramKb,
     };
   }
 

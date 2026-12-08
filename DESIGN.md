@@ -28,6 +28,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 | `--accent` | `#34C796` | Brand green: title, headings, selected tab, hover/focus border, primary accents. |
 | `--cyan` | `#5CC8DA` | Data accent: CPU Cycles value, prices, category names, breadcrumbs, current marker. |
 | `--danger` | `#E8837C` | Destructive confirm state (Reset game second click). |
+| `--star` | `#F2CC60` | Star icon and GitHub hover accent in the title screen footer. |
 
 ### 2.2 UI Fixed Colors (CSS literals)
 
@@ -178,6 +179,16 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Particles: square pixels, colored by bit value, shrink over life.
 - Shield: semi-transparent plate (`alpha 0.55`) + perimeter pins; falling pins/plate fade out.
 - Memory map drawing: crisp 1-pixel cells/colors by status; active cell marked with `mapHere`.
+
+### 4.9 Title Screen
+
+- Native `<dialog class="title-screen">`, opened on every launch with the game paused behind it.
+- Centering: the dialog fills the viewport as a transparent grid and centers `.title-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented so the choice is explicit.
+- Panel: `width: min(92vw, 540px)`, panel bg, 3 px border, `6px 6px 0` shadow, centered column.
+- Header: small accent badge (`EST. 1981 // 640 KB` with a 1 px accent border), `36px` accent heading with `3px 3px 0` text shadow, muted subtitle.
+- Record box: bg `--bg`, `2px` border; two rows using the primary value pattern (muted uppercase label + accent value). Shows best RAM as `X / 640.0 KB (Y%)` and the furthest location as `B00 › C14 › CELL 03`.
+- Actions: full-width buttons using the base button style (aria: CONTINUE GAME hidden when no save). CONTINUE GAME is the primary action (accent text, border and `rgba(16, 185, 129, 0.12)` tint). NEW GAME asks for a second click (`.confirm`, `--danger`) only when a save would be erased.
+- Footer: top `2px` border; 64x64 logo frame (`image-rendering: pixelated`) with a monogram `DA` fallback shown when the image fails; `Created by <strong>Darellanodev</strong>`; and a `★ Star on GitHub` link (`--star` hover) with `target="_blank"` and `rel="noopener noreferrer"`.
 
 ## 5. Layout and Spacing Rules
 

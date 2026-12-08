@@ -2,7 +2,8 @@ import { Game } from './Game.js';
 import { Shop } from './Shop.js';
 import { UI } from './UI.js';
 import { Sound } from './Sound.js';
-import { readSave, writeSave, deleteSave, readMuted, writeMuted } from './Save.js';
+import { readSave, writeSave, deleteSave, readMuted, writeMuted, readRecord, writeRecord, updateBestRecord } from './Save.js';
+import type { BestRecord } from './Save.js';
 import { SAVE } from './config.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -25,13 +26,30 @@ const game = new Game(
 const shop = new Shop(game);
 let savingEnabled = true;
 let introSeen = false;
-let introOpen = false;
 let gameStarted = false;
+let record: BestRecord | null = null;
+const saved = readSave();
+record = readRecord();
 
 function save() {
-  // Do not store first-run progress before the intro is finished.
-  if (!savingEnabled || (introOpen && !introSeen)) return;
+  // Never store a run before the player has chosen to start or resume one.
+  if (!savingEnabled || !gameStarted) return;
   writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen });
+  saveRecord();
+}
+
+// Keep the historical best in its own key, untouched by a reset.
+function saveRecord(): void {
+  const state = game.getState();
+  const improved = updateBestRecord(record, {
+    bestRamKb: state.ramKb,
+    bestSector: state.sector,
+    bestLocation: state.locationPath,
+  });
+  if (!improved) return;
+  record = improved;
+  writeRecord(record);
+  ui.setTitleRecord(record);
 }
 
 function startGame(): void {
@@ -40,6 +58,28 @@ function startGame(): void {
     gameStarted = true;
     game.start();
   }
+}
+
+// CONTINUE GAME: load the saved run and play it directly, with no intro.
+function continueGame(): void {
+  if (!saved) return;
+  game.load(saved);
+  shop.load(saved.levels);
+  game.reconcileAchievements(shop.levels, shop.getTotalSpent());
+  introSeen = saved.introSeen === true;
+  ui.createAchievements(game.getAchievementItems());
+  refresh();
+  ui.closeTitleScreen();
+  startGame();
+  save();
+}
+
+// NEW GAME: erase the saved run and open the System Intro first.
+function newGame(): void {
+  deleteSave();
+  introSeen = false;
+  ui.closeTitleScreen();
+  ui.openIntro(true);
 }
 
 function refresh(state = game.getState()) {
@@ -76,35 +116,26 @@ ui.bindMemoryMap(
 );
 ui.bindIntro(
   () => {
-    introOpen = true;
     if (gameStarted) game.pause();
   },
   () => {
     introSeen = true;
-    introOpen = false;
-    save();
     startGame();
+    save();
   },
   () => {
-    introOpen = false;
     if (gameStarted) game.resume();
   },
   () => sound.playVoice(),
 );
+ui.bindTitleScreen(continueGame, newGame);
 
-const saved = readSave();
-introSeen = saved?.introSeen === true;
-if (saved) {
-  game.load(saved);
-  shop.load(saved.levels);
-  game.reconcileAchievements(shop.levels, shop.getTotalSpent());
-}
+// Start from a fresh run. The saved run is only loaded if the player continues.
 ui.createAchievements(game.getAchievementItems());
 refresh();
 
-// The first visit starts with the intro. Returning players start at once.
-if (introSeen) startGame();
-else ui.openIntro(true);
+// The title screen is the front door for every launch.
+ui.openTitleScreen(saved !== null, record);
 
 // Save often, and also when the player leaves or hides the page.
 setInterval(save, SAVE.intervalMs);
