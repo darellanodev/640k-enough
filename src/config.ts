@@ -264,8 +264,15 @@ export const MAP = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 5, // Increase if the shape of the saved data changes.
+  format: 6, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
+};
+
+// First-run story. The portrait timings live in src/data/intro_avatar.json.
+export const INTRO = {
+  text: "In 1981, 64 KB was standard, and 640 KB felt like magic. The rumor says: '640K ought to be enough for anybody.' Well, it wasn't. Prove them wrong and wipe every last bit of this 640 KB memory!",
+  typeMs: 35, // Time between typed characters
+  avatarSize: 128, // CSS pixels; the canvas stays 16 x 16
 };
 
 // Time to click "Reset game" a second time.
@@ -313,6 +320,16 @@ export const SOUND = {
   volume: 0.25, // Overall loudness, from 0 to 1
   maxVoices: 8, // Notes that can play at the same time
   settingsKey: '640k-enough-settings',
+  // Short, low blips for the intro voice. Frequency and length vary per character.
+  voice: {
+    wave: 'square' as const,
+    gain: 0.08,
+    minGap: 0.02,
+    minFrequency: 140,
+    maxFrequency: 170,
+    minDuration: 0.03,
+    maxDuration: 0.04,
+  },
   effects: {
     wall: { wave: 'triangle', gain: 0.15, minGap: 0.09, notes: [[196, 0, 0.04]] },
     zero: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[330, 0, 0.06]] },

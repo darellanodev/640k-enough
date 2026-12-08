@@ -283,12 +283,12 @@ describe('Shield save data', () => {
     expect(isValidShieldData(shieldData({ state: 'loose', pins: '0'.repeat(12) }))).toBe(true);
   });
 
-  it('round-trips active and loose plates in format 5', () => {
+  it('round-trips active and loose plates in the current format', () => {
     const loose = shieldData({ state: 'loose', pins: '0'.repeat(12) });
     writeSave(saveData({ shields: [shieldData(), loose] }) as unknown as SaveData);
 
     const save = readSave();
-    expect(save?.format).toBe(5);
+    expect(save?.format).toBe(SAVE.format);
     expect(save?.needsRegeneration).toBe(false);
     expect(save?.shields).toHaveLength(2);
     expect(save?.shields?.[0]).toMatchObject({ state: 'active', pins: pinsOn(5, 3) });

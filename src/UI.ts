@@ -17,6 +17,7 @@ import type { AchievementDefinition, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { HudState, MapData } from './types.js';
 import { get2d } from './PixelArt.js';
+import { Intro } from './Intro.js';
 
 const format = new Intl.NumberFormat('en-US');
 const pad2 = (value: number): string => String(value).padStart(2, '0');
@@ -69,6 +70,17 @@ export class UI {
   getMapData: (() => MapData) | null = null;
   onMapOpen: (() => void) | null = null;
   onMapClose: (() => void) | null = null;
+  introDialog = byId<HTMLDialogElement>('intro');
+  introButton = byId<HTMLButtonElement>('intro-button');
+  introStart = byId<HTMLButtonElement>('intro-start');
+  introAvatar = byId<HTMLCanvasElement>('intro-avatar');
+  introText = byId('intro-text');
+  intro: Intro | null = null;
+  introFirstRun = true;
+  introAccepted = false;
+  onIntroOpen: (() => void) | null = null;
+  onIntroStart: (() => void) | null = null;
+  onIntroClose: (() => void) | null = null;
   shopList = byId('shop-list');
   shopButtons = new Map<UpgradeId, ShopRow>();
   version = byId('version');
@@ -169,6 +181,57 @@ export class UI {
     this.memoryMapDialog.showModal();
     this.onMapOpen?.();
     this.renderMap();
+  }
+
+  // The intro uses its own canvas and animation frame. UI only owns the dialog.
+  bindIntro(
+    onOpen: () => void,
+    onStart: () => void,
+    onClose: () => void,
+    onVoice: () => void,
+  ): void {
+    this.onIntroOpen = onOpen;
+    this.onIntroStart = onStart;
+    this.onIntroClose = onClose;
+    this.intro = new Intro(this.introAvatar, {
+      onText: (text) => {
+        this.introText.textContent = text;
+      },
+      onVoice,
+      reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+
+    this.introButton.addEventListener('click', () => this.openIntro(false));
+    this.introStart.addEventListener('click', () => {
+      this.introAccepted = true;
+      this.introDialog.close();
+    });
+    this.introDialog.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('#intro-start')) return;
+      this.intro?.complete();
+    });
+    this.introDialog.addEventListener('cancel', (event) => {
+      // On the first run the intro must end through START SYSTEM.
+      if (this.introFirstRun) event.preventDefault();
+    });
+    this.introDialog.addEventListener('close', () => {
+      this.intro?.stop();
+      const accepted = this.introAccepted;
+      this.introAccepted = false;
+      if (accepted) this.onIntroStart?.();
+      else this.onIntroClose?.();
+    });
+  }
+
+  openIntro(firstRun: boolean): void {
+    if (this.introDialog.open) return;
+    this.introFirstRun = firstRun;
+    this.introAccepted = false;
+    this.introText.textContent = '';
+    this.intro?.start();
+    this.introDialog.showModal();
+    this.introStart.focus();
+    this.onIntroOpen?.();
   }
 
   renderMap(): void {

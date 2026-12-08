@@ -67,6 +67,7 @@ Rules that follow from the pillars:
 | `src/BitBlock.ts` | A single bit: value, health, protected look, reward, drawing |
 | `src/Shield.ts` | Shield plate, its Pins and their state (no DOM) |
 | `src/MemoryMap.ts` | 640K RAM map: Cell states, zoom views and pixel drawing (no DOM) |
+| `src/Intro.ts` | Intro portrait, dialogue typing and animation (no DOM) |
 | `src/Pulse.ts` | Movement, bouncing, damage |
 | `src/PixelArt.ts` | Pixel glyphs, pulse sprite, pixel snapping |
 | `src/Sound.ts` | Sound effects made with the Web Audio API |
@@ -81,7 +82,7 @@ Rules that follow from the pillars:
 ### Canvas and DOM separation
 
 - Canvas drawing happens only in `Game.ts`, `Grid.ts`, `BitBlock.ts`, `Pulse.ts`,
-  `Effects.ts`, `PixelArt.ts` and `MemoryMap.ts`.
+  `Effects.ts`, `PixelArt.ts`, `MemoryMap.ts` and `Intro.ts`.
 - HTML elements are read and changed only in `UI.ts`.
   Exceptions: `main.ts` finds the canvas, `Game.ts` listens to canvas events,
   `Grid.ts` creates a hidden canvas as a drawing cache, and `UI.ts` creates the
@@ -94,7 +95,8 @@ Rules that follow from the pillars:
   strings (base 36, one character per bit). Format 3 (0.9.0) adds achievement
   progress and counters. Format 4 (0.10.0) adds shield plates and Pins.
   Format 5 (0.12.0) stores active-bit state for 32x24 patterned Cells.
-  Formats 1-4 are still accepted and migrate by regenerating the current Cell.
+  Format 6 (0.14.0) adds `introSeen`. Formats 1-5 are still accepted.
+  Formats 1-4 migrate by regenerating the current Cell; format 5 keeps its grid.
 
 ### Pulse types
 

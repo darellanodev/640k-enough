@@ -8,15 +8,15 @@ import type { LevelMap } from './Shop.js';
 // Reads and writes the saved game in localStorage.
 // Storage can be blocked or full, so every access is protected.
 
-// What Game gives to be saved (format 5).
+// What Game gives to be saved.
 export interface GameSave extends GridSave {
   sector: number;
   cycles: number;
   achievements: AchievementData;
 }
 
-// What is written: the game and the shop levels.
-export type SaveData = GameSave & { levels: LevelMap };
+// What is written: the game, the shop levels and the intro flag.
+export type SaveData = GameSave & { levels: LevelMap; introSeen: boolean };
 
 // What localStorage holds after the checks in isValid(). Old formats lack some fields.
 interface StoredSave {
@@ -28,6 +28,7 @@ interface StoredSave {
   maxHealth?: string;
   shields?: ShieldData[];
   achievements?: unknown;
+  introSeen?: boolean;
   levels: Record<string, number>;
 }
 
@@ -53,8 +54,10 @@ export function readSave(): LoadedSave | null {
     const upgraded = upgradeOldNames(data);
     return {
       ...upgraded,
-      needsRegeneration: upgraded.format < SAVE.format,
+      // Format 5 is the last change to the Cell grid. Format 6 only adds introSeen.
+      needsRegeneration: upgraded.format < 5,
       achievements: normalizeAchievements(upgraded.achievements),
+      introSeen: upgraded.introSeen === true,
     };
   } catch {
     return null;
@@ -132,7 +135,7 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||

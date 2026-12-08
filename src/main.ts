@@ -24,9 +24,22 @@ const game = new Game(
 );
 const shop = new Shop(game);
 let savingEnabled = true;
+let introSeen = false;
+let introOpen = false;
+let gameStarted = false;
 
 function save() {
-  if (savingEnabled) writeSave({ ...game.getSaveData(), levels: shop.levels });
+  // Do not store first-run progress before the intro is finished.
+  if (!savingEnabled || (introOpen && !introSeen)) return;
+  writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen });
+}
+
+function startGame(): void {
+  if (gameStarted) game.resume();
+  else {
+    gameStarted = true;
+    game.start();
+  }
 }
 
 function refresh(state = game.getState()) {
@@ -61,8 +74,26 @@ ui.bindMemoryMap(
   () => game.pause(),
   () => game.resume(),
 );
+ui.bindIntro(
+  () => {
+    introOpen = true;
+    if (gameStarted) game.pause();
+  },
+  () => {
+    introSeen = true;
+    introOpen = false;
+    save();
+    startGame();
+  },
+  () => {
+    introOpen = false;
+    if (gameStarted) game.resume();
+  },
+  () => sound.playVoice(),
+);
 
 const saved = readSave();
+introSeen = saved?.introSeen === true;
 if (saved) {
   game.load(saved);
   shop.load(saved.levels);
@@ -70,7 +101,10 @@ if (saved) {
 }
 ui.createAchievements(game.getAchievementItems());
 refresh();
-game.start();
+
+// The first visit starts with the intro. Returning players start at once.
+if (introSeen) startGame();
+else ui.openIntro(true);
 
 // Save often, and also when the player leaves or hides the page.
 setInterval(save, SAVE.intervalMs);

@@ -104,9 +104,11 @@ npm run preview    # serve the production build
     ├── BitBlock.ts   # One bit
     ├── Shield.ts     # Shield plate, Pins and their state
     ├── MemoryMap.ts  # 640K RAM map: Cell states and zoom views
+    ├── Intro.ts      # Intro portrait, dialogue typing and animation
     ├── Pulse.ts      # Pulse movement, bounces and damage
     ├── Effects.ts    # Particles and floating numbers
     ├── PixelArt.ts   # Pixel glyphs, pulse sprite, pixel snapping
+    ├── data/         # Intro portrait JSON and bit patterns
     ├── assets/fonts/ # Bundled pixel font
     ├── Shop.ts       # Upgrade data and pricing
     ├── Achievements.ts # Achievement progress, unlocks and stats
@@ -133,11 +135,25 @@ npm run preview    # serve the production build
 | **0.11.0** (done) | 640K RAM Map: System, Banks, Chips and Cells views |
 | **0.12.0** (done) | Bit patterns: 32x24 visual grid with 512 active bits |
 | **0.13.0** (done) | TypeScript migration: strict types for the whole project and tests |
-| 0.14.0 | Offline progress |
-| 0.15.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.14.0** (done) | Intro screen with animated pixel portrait, typewriter dialogue and voice blips |
+| 0.15.0 | Offline progress |
+| 0.16.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.14.0
+
+- New intro screen before the first game, with an animated 16x16 pixel portrait
+  from `src/data/intro_avatar.json`, a typewriter dialogue and a `START SYSTEM` button.
+- Eyes and mouth animate independently: the mouth moves while the text is typing,
+  and the eyes blink at random. Reduced motion disables blinking.
+- Clicking the intro completes the text at once. A compact `INTRO` button in the
+  title bar opens it again and pauses the game until it closes.
+- Retro voice blips play for visible non-space characters. They respect mute and
+  stay silent while the browser has not allowed audio yet.
+- Save format 6 adds `introSeen`, so the intro opens only once. Saves from formats
+  1-5 still work; older saves show the intro once.
 
 ### 0.13.0
 

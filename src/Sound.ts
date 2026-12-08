@@ -14,6 +14,7 @@ export class Sound {
   output: GainNode | null = null;
   voices = 0;
   lastPlayed: Partial<Record<SoundName, number>> = {};
+  lastVoice = -1;
 
   constructor(muted = false) {
     this.muted = muted;
@@ -57,7 +58,23 @@ export class Sound {
     }
   }
 
-  playNote(effect: SoundEffect, frequency: number, start: number, length: number): void {
+  // Short low blip for each typed intro character.
+  playVoice(): void {
+    const context = this.context;
+    if (this.muted || !context || context.state !== 'running') return;
+
+    const voice = SOUND.voice;
+    const now = context.currentTime;
+    if (now - this.lastVoice < voice.minGap) return;
+    if (this.voices >= SOUND.maxVoices) return;
+    this.lastVoice = now;
+
+    const frequency = voice.minFrequency + Math.random() * (voice.maxFrequency - voice.minFrequency);
+    const duration = voice.minDuration + Math.random() * (voice.maxDuration - voice.minDuration);
+    this.playNote(voice, frequency, now, duration);
+  }
+
+  playNote(effect: Pick<SoundEffect, 'wave' | 'gain'>, frequency: number, start: number, length: number): void {
     if (!this.context || !this.output) return;
     const oscillator = this.context.createOscillator();
     const envelope = this.context.createGain();

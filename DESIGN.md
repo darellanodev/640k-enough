@@ -159,7 +159,15 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Viewport: System canvas (`image-rendering: pixelated`, max-width 640px, cursor zoom-in) or card grids (Banks 5 cols, Chips 8 cols, Cells 4 cols).
 - Close affordances: Close button and Escape (native dialog). Clicking the active Cell closes and returns to play.
 
-### 4.7 Canvas / In-Game Visuals
+### 4.7 Intro Modal
+
+- Native `<dialog class="intro">`, opened before the first game and from the `INTRO` button.
+- Panel: `width: min(92vw, 560px)`, panel bg, 3 px border, `6px 6px 0` shadow; backdrop `rgba(7, 10, 14, 0.78)`.
+- Body: 16x16 portrait canvas shown at 128x128 CSS pixels (`image-rendering: pixelated`, smoothing off) beside the dialogue text. On narrow screens the text goes below the portrait.
+- Dialogue: VT323, readable size, fixed minimum height, typed letter by letter. Clicking the panel completes the text. `START SYSTEM` is a full-width accent button with the standard hard shadow.
+- Portrait: `80s_engineer` palette and four 16x16 frames from `src/data/intro_avatar.json`; eyes and mouth animate independently. Reduced motion disables blinking.
+
+### 4.8 Canvas / In-Game Visuals
 
 - Canvas: logical `960x600` (`8/5`), CSS scaled; `cursor: crosshair`; touch-action `manipulation`.
 - Bit blocks: raised pixel tile (light top/left, shade bottom/right). `0` is dark slate, `1` is green. Protected bits add steel frame + pips (one pip per health left).
@@ -183,7 +191,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 5.2 Top Area (Title + HUD)
 
-- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`).
+- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`). A compact `INTRO` button sits next to the Sound button.
 - HUD: full-width panel, 5 equal columns (`repeat(5, minmax(0, 1fr))`), gap `6px 10px`, padding `8px 10px 10px`.
 - HUD order (left to right, ascending scale): `CURRENT CHIP`, `CURRENT BANK`, `LOCATION`, `RAM CLEARED`, `CPU CYCLES`.
 - HUD stat: vertical stack (`label` over `value`); currency value uses cyan.
