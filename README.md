@@ -148,11 +148,22 @@ npm run preview    # serve the production build
 | **0.15.1** (done) | Center the RAM Map modal on screen |
 | **0.16.0** (done) | Contextual TIP cards replace the static hint: four progressive tips with a queue |
 | **0.17.0** (done) | Bilingual UI (English/Spanish): typed translations, language selector and instant switching |
+| **0.17.1** (done) | Pulse Damage keeps piercing while power remains; the reserve refills on every bounce |
 | 0.18.0 | Offline progress |
 | 0.19.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.17.1
+
+- Pulses carry their full damage as a power reserve and keep piercing bits while
+  power remains. After every bounce the reserve is restored, so extra damage is
+  always useful.
+- Pulse Damage has no level cap now, and protected bits take partial damage when
+  the pulse is not strong enough to break them.
+- Piercing keeps its full pass-through, and Blast still detonates when it breaks
+  a bit.
 
 ### 0.17.0
 

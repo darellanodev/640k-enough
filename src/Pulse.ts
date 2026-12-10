@@ -23,6 +23,9 @@ export class Pulse {
   radius = PULSE.radius;
   speed = PULSE.speed;
   damage = PULSE.damage;
+  // Strength left in the current leg. Extra power lets the pulse pierce bits
+  // until it runs out; then it bounces and refills.
+  remainingPower = PULSE.damage;
   // Bits a piercing pulse is crossing right now. Each one is hit once per pass.
   pierced: BitBlock[] = [];
   // The Shield this pulse just bounced from, so one arrival knocks one Pin.
@@ -33,6 +36,7 @@ export class Pulse {
   vx = 0;
   vy = 0;
   idleTime = 0; // Seconds since the last hit
+  private bouncedThisStep = false; // A bit bounce already happened in this sub-step
 
   constructor(type: PulseType = 'normal') {
     this.type = type;
@@ -49,6 +53,7 @@ export class Pulse {
     this.idleTime = 0; // Seconds since the last hit
     this.pierced.length = 0;
     this.shieldIgnore = null;
+    this.remainingPower = this.damage;
     this.vx = Math.cos(angle) * this.speed;
     this.vy = Math.sin(angle) * this.speed;
   }
@@ -59,6 +64,17 @@ export class Pulse {
     this.vx *= ratio;
     this.vy *= ratio;
     this.speed = speed;
+  }
+
+  // Update damage and refill the reserve. Used when the player buys damage.
+  setDamage(damage: number): void {
+    this.damage = damage;
+    this.remainingPower = damage;
+  }
+
+  // Refill the reserve to the full damage value.
+  private replenish(): void {
+    this.remainingPower = this.damage;
   }
 
   // Handlers report what happened: destroyed, armor, wall, blast, shieldPin and shieldDrop.
@@ -72,6 +88,7 @@ export class Pulse {
 
     for (let i = 0; i < steps; i++) {
       // One axis at a time tells us which side was hit.
+      this.bouncedThisStep = false;
       this.moveAxis('x', 'vx', stepTime, grid, events);
       this.moveAxis('y', 'vy', stepTime, grid, events);
       if (this.pierced.length > 0) this.forgetLeftBlocks(grid);
@@ -95,6 +112,7 @@ export class Pulse {
         this[position] = previous;
         this[velocity] = -this[velocity];
         this.shieldIgnore = shield;
+        this.replenish();
         events.shieldPin?.(result.shield, result.pin);
         return;
       }
@@ -109,13 +127,25 @@ export class Pulse {
         if (!this.breakBlock(block, grid, events)) this.pierced.push(block);
         block = grid.findCollision(this.x, this.y, this.radius, this.pierced);
       }
-    } else {
-      const block = grid.findCollision(this.x, this.y, this.radius);
-      if (block) {
+    } else if (!this.bouncedThisStep) {
+      // Spend the reserve on bits in the way. Extra power keeps the pulse
+      // moving; when the reserve runs out it bounces and refills.
+      let bounced = false;
+      for (let guard = 0; guard < 128; guard++) {
+        const block = grid.findCollision(this.x, this.y, this.radius);
+        if (!block) break;
+        const keepsGoing = this.resolveBlockHit(block, grid, events);
+        // A blast only goes off when a bit breaks, so protected bits slow it down.
+        if (this.type === 'explosive' && !block.alive) this.blast(block, grid, events);
+        if (!keepsGoing) {
+          bounced = true;
+          break;
+        }
+      }
+      if (bounced) {
         this[position] = previous;
         this[velocity] = -this[velocity];
-        // A blast only goes off when the first bit breaks, so protected bits slow it down.
-        if (this.breakBlock(block, grid, events) && this.type === 'explosive') this.blast(block, grid, events);
+        this.bouncedThisStep = true;
         return;
       }
     }
@@ -125,14 +155,30 @@ export class Pulse {
     if (this[position] < this.radius) {
       this[position] = 2 * this.radius - this[position];
       this[velocity] = Math.abs(this[velocity]);
+      this.replenish();
       this.unstick();
       events.wall();
     } else if (this[position] > limit - this.radius) {
       this[position] = 2 * (limit - this.radius) - this[position];
       this[velocity] = -Math.abs(this[velocity]);
+      this.replenish();
       this.unstick();
       events.wall();
     }
+  }
+
+  // Spend reserve on one bit. Returns true while the pulse keeps moving,
+  // false when it should bounce (reserve ran out).
+  resolveBlockHit(block: BitBlock, grid: Grid, events: PulseEvents): boolean {
+    this.idleTime = 0;
+    const amount = Math.min(this.remainingPower, block.health);
+    const destroyed = grid.hit(block, amount);
+    this.remainingPower -= amount;
+    if (destroyed) events.destroyed(block);
+    else events.armor(block);
+    if (destroyed && this.remainingPower > 0) return true;
+    this.replenish();
+    return false;
   }
 
   // Returns true if the block was destroyed.

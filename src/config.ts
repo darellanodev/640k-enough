@@ -169,7 +169,7 @@ export interface Upgrade {
 export const UPGRADES: readonly Upgrade[] = [
   { id: 'extraPulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
   { id: 'pulseSpeed', basePrice: 80, growth: 1.5, maxLevel: 10 },
-  { id: 'pulseDamage', basePrice: 120, growth: 2, maxLevel: 9 },
+  { id: 'pulseDamage', basePrice: 120, growth: 2, maxLevel: Number.POSITIVE_INFINITY },
   { id: 'piercingPulse', basePrice: 800, growth: 2.4, maxLevel: 5 },
   { id: 'explosivePulse', basePrice: 600, growth: 2.2, maxLevel: 5 },
   { id: 'clickSize', basePrice: 100, growth: 3, maxLevel: 4 },

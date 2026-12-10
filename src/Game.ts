@@ -334,7 +334,7 @@ export class Game {
   addPulse(type?: PulseType): void {
     const pulse = new Pulse(type);
     pulse.setSpeed(this.pulseSpeed);
-    pulse.damage = this.pulseDamage;
+    pulse.setDamage(this.pulseDamage);
     this.pulses.push(pulse);
   }
 
@@ -345,9 +345,7 @@ export class Game {
 
   setPulseDamage(damage: number): void {
     this.pulseDamage = damage;
-    this.pulses.forEach((pulse) => {
-      pulse.damage = damage;
-    });
+    this.pulses.forEach((pulse) => pulse.setDamage(damage));
   }
 
   completeCell(): void {
