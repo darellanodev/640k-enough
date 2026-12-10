@@ -53,9 +53,11 @@ starting point of this game.
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
 - Use the two tabs on the right (below the game on small screens). **Shop** sells
-  upgrades: Extra Pulse, Pulse Speed, Pulse Damage (+1 damage for every pulse),
-  Piercing Pulse (goes through bits and only bounces on walls), Blast Pulse
-  (breaks a 3 x 3 area), Click Size (up to 15 bits per click) and Click Bonus.
+  upgrades in groups: **General** (Extra Pulse, Blast Pulse, Piercing Pulse,
+  Click Size and Click Bonus) and per pulse type (**Normal**, **Blast**,
+  **Piercing**) with independent **Damage**, **Speed** and **Size** upgrades.
+  Blast/Piercing unlocks add one pulse of that type, and Blast still breaks a
+  3 x 3 area.
 - **Achievements** shows 19 goals in four groups. Each one pays CPU Cycles once
   when completed and shows a short notice on screen.
 - Click the **Location** card in the HUD to open the **640K RAM Map**. It starts
@@ -149,11 +151,26 @@ npm run preview    # serve the production build
 | **0.16.0** (done) | Contextual TIP cards replace the static hint: four progressive tips with a queue |
 | **0.17.0** (done) | Bilingual UI (English/Spanish): typed translations, language selector and instant switching |
 | **0.17.1** (done) | Pulse Damage keeps piercing while power remains; the reserve refills on every bounce |
-| 0.18.0 | Offline progress |
-| 0.19.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.18.0** (done) | Per-pulse-type upgrades: independent Damage, Speed and Size for Normal, Blast and Piercing pulses |
+| 0.19.0 | Offline progress |
+| 0.20.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.18.0
+
+- Replaced global Pulse Speed and Pulse Damage with independent per-pulse-type
+  upgrades for **Normal**, **Blast** and **Piercing** pulses: Damage, Speed and
+  Size (9 upgrades total), each with its own level and price.
+- Added Pulse Size as a new physical upgrade (larger radius and hit area) with a
+  conservative max radius. Blast Size only changes the pulse body; the blast area
+  stays 3 x 3.
+- The Shop groups upgrades by General / Normal / Blast / Piercing using the
+  existing UI style, with full English and Spanish text.
+- Save format 8 migrates old global Speed/Damage levels to all three pulse types
+  (clamped to each max level) and sets new Size upgrades to 0. Older saves (1-7)
+  still load.
 
 ### 0.17.1
 

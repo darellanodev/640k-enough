@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Achievements } from '../src/Achievements.js';
-import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from '../src/config.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, UPGRADES } from '../src/config.js';
 
 const ids = (items: readonly { id: string }[]): string[] => items.map((item) => item.id);
 
@@ -43,7 +43,7 @@ describe('achievement checks', () => {
   it('checks upgrade levels and the finished state', () => {
     const achievements = new Achievements();
     const unlocked = achievements.check({
-      upgradeLevels: [1, 1, 1, 1, 1, 1, 1],
+      upgradeLevels: UPGRADES.map(() => 1),
       finished: true,
     });
 

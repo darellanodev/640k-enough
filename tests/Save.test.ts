@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BITS_PER_SECTOR, RECORD, SAVE } from '../src/config.js';
+import { BITS_PER_SECTOR, RECORD, SAVE, UPGRADES } from '../src/config.js';
 import {
   readSave,
   readRecord,
@@ -64,11 +64,52 @@ describe('save migration', () => {
   });
 
   it('loads a format 7 save and keeps closed tips', () => {
-    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, tips: ['bits', 'shield'], ...storedSave() }));
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: 7, tips: ['bits', 'shield'], ...storedSave() }));
 
     const save = readSave();
-    expect(save?.format).toBe(SAVE.format);
+    expect(save?.format).toBe(7);
     expect(save?.tips).toEqual(['bits', 'shield']);
+  });
+
+  it('migrates format 7 global speed and damage to all pulse types and sets sizes to 0', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 7,
+        ...storedSave({
+          sector: 9,
+          cycles: 1234,
+          levels: {
+            extraPulse: 2,
+            pulseSpeed: 99,
+            pulseDamage: 3,
+            piercingPulse: 1,
+            clickBonus: 4,
+          },
+        }),
+      }),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(7);
+    expect(save?.needsRegeneration).toBe(false);
+    expect(save?.sector).toBe(9);
+    expect(save?.cycles).toBe(1234);
+    expect(save?.levels.extraPulse).toBe(2);
+    expect(save?.levels.piercingPulse).toBe(1);
+    expect(save?.levels.clickBonus).toBe(4);
+    const speedMax = UPGRADES.find((upgrade) => upgrade.id === 'normalPulseSpeed')?.maxLevel ?? 0;
+    expect(save?.levels.normalPulseSpeed).toBe(speedMax);
+    expect(save?.levels.explosivePulseSpeed).toBe(speedMax);
+    expect(save?.levels.piercingPulseSpeed).toBe(speedMax);
+    expect(save?.levels.normalPulseDamage).toBe(3);
+    expect(save?.levels.explosivePulseDamage).toBe(3);
+    expect(save?.levels.piercingPulseDamage).toBe(3);
+    expect(save?.levels.normalPulseSize).toBe(0);
+    expect(save?.levels.explosivePulseSize).toBe(0);
+    expect(save?.levels.piercingPulseSize).toBe(0);
+    expect(save?.levels.pulseSpeed).toBeUndefined();
+    expect(save?.levels.pulseDamage).toBeUndefined();
   });
 
   it('drops junk entries from stored tips', () => {

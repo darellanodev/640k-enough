@@ -1,4 +1,4 @@
-import { SAVE, SOUND, RECORD, LOCALE, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+import { BITS_PER_SECTOR, LOCALE, RECORD, SAVE, SOUND, TOTAL_SECTORS, UPGRADES } from './config.js';
 import { isValidShieldData } from './Shield.js';
 import type { ShieldData } from './Shield.js';
 import type { AchievementData, StatKey } from './Achievements.js';
@@ -162,12 +162,41 @@ function isValidRecord(data: unknown): data is BestRecord {
   );
 }
 
-// Saves made before 0.4.2 called pulses "balls".
+function clampLevel(id: string, value: number): number {
+  const upgrade = UPGRADES.find((item) => item.id === id);
+  if (!upgrade) return value;
+  return Math.min(value, upgrade.maxLevel);
+}
+
+function migratePulseUpgrades(levels: Record<string, number>): Record<string, number> {
+  const next = { ...levels };
+  const oldSpeed = next.pulseSpeed;
+  const oldDamage = next.pulseDamage;
+  delete next.pulseSpeed;
+  delete next.pulseDamage;
+
+  if (oldSpeed !== undefined) {
+    for (const id of ['normalPulseSpeed', 'explosivePulseSpeed', 'piercingPulseSpeed']) {
+      if (next[id] === undefined) next[id] = clampLevel(id, oldSpeed);
+    }
+  }
+  if (oldDamage !== undefined) {
+    for (const id of ['normalPulseDamage', 'explosivePulseDamage', 'piercingPulseDamage']) {
+      if (next[id] === undefined) next[id] = clampLevel(id, oldDamage);
+    }
+  }
+  for (const id of ['normalPulseSize', 'explosivePulseSize', 'piercingPulseSize']) {
+    if (next[id] === undefined) next[id] = 0;
+  }
+  return next;
+}
+
+// Saves made before 0.4.2 called pulses "balls". Older saves also stored global pulse upgrades.
 function upgradeOldNames(data: StoredSave): StoredSave {
   const { extraBall, ballSpeed, ...levels } = data.levels;
   if (extraBall !== undefined) levels.extraPulse = extraBall;
   if (ballSpeed !== undefined) levels.pulseSpeed = ballSpeed;
-  return { ...data, levels };
+  return { ...data, levels: migratePulseUpgrades(levels) };
 }
 
 function isCount(value: unknown): value is number {
@@ -207,7 +236,7 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||

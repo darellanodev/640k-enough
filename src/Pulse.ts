@@ -1,4 +1,4 @@
-import { PULSE, CANVAS, SQUARE } from './config.js';
+import { CANVAS, PULSE, SQUARE } from './config.js';
 import { snap, createPulseSprite } from './PixelArt.js';
 import type { BitBlock } from './BitBlock.js';
 import type { Grid } from './Grid.js';
@@ -72,6 +72,11 @@ export class Pulse {
     this.remainingPower = damage;
   }
 
+  setRadius(radius: number): void {
+    this.radius = Math.min(PULSE.maxRadius, Math.max(1, radius));
+    this.keepInside();
+  }
+
   // Refill the reserve to the full damage value.
   private replenish(): void {
     this.remainingPower = this.damage;
@@ -82,8 +87,11 @@ export class Pulse {
     this.idleTime += deltaTime;
 
     // Move in small steps so a fast pulse cannot jump over a block.
+    // Never use fewer steps than the base radius would produce.
     const distance = this.speed * deltaTime;
-    const steps = Math.max(1, Math.ceil(distance / (this.radius / 2)));
+    const baseStep = Math.max(1, PULSE.radius / 2);
+    const stepSize = Math.max(1, Math.min(this.radius / 2, baseStep));
+    const steps = Math.max(1, Math.ceil(distance / stepSize));
     const stepTime = deltaTime / steps;
 
     for (let i = 0; i < steps; i++) {
@@ -96,6 +104,13 @@ export class Pulse {
         this.shieldIgnore = null;
       }
     }
+
+    this.keepInside();
+  }
+
+  keepInside(): void {
+    this.x = Math.min(CANVAS.width - this.radius, Math.max(this.radius, this.x));
+    this.y = Math.min(CANVAS.height - this.radius, Math.max(this.radius, this.y));
   }
 
   moveAxis(position: 'x' | 'y', velocity: 'vx' | 'vy', time: number, grid: Grid, events: PulseEvents): void {

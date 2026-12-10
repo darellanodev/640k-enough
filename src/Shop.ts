@@ -1,7 +1,8 @@
-import { UPGRADES, PULSE, SPEED_PER_LEVEL, DAMAGE_PER_LEVEL } from './config.js';
-import type { Upgrade, UpgradeId } from './config.js';
+import { DAMAGE_PER_LEVEL, PULSE, RADIUS_PER_LEVEL, SPEED_PER_LEVEL, UPGRADES } from './config.js';
+import type { Upgrade, UpgradeGroup, UpgradeId } from './config.js';
 import type { Game } from './Game.js';
 import { messages } from './i18n.js';
+import type { PulseType } from './types.js';
 
 // Purchased level of each upgrade. Saves can hold ids this version does not know.
 export type LevelMap = Partial<Record<string, number>>;
@@ -9,12 +10,21 @@ export type LevelMap = Partial<Record<string, number>>;
 // The part of Game that the Shop uses.
 export type ShopGame = Pick<
   Game,
-  'state' | 'spend' | 'addPulse' | 'setPulseDamage' | 'setPulseSpeed' | 'setUpgradeLevels' | 'clickSize' | 'clickBonus'
+  | 'state'
+  | 'spend'
+  | 'addPulse'
+  | 'setPulseDamage'
+  | 'setPulseSpeed'
+  | 'setPulseRadius'
+  | 'setUpgradeLevels'
+  | 'clickSize'
+  | 'clickBonus'
 >;
 
 // What the UI needs to show one upgrade.
 export interface ShopItem {
   id: UpgradeId;
+  group: UpgradeGroup;
   name: string;
   description: string;
   level: number;
@@ -22,6 +32,12 @@ export interface ShopItem {
   price: number;
   affordable: boolean;
 }
+
+const TYPE_BY_GROUP: Partial<Record<UpgradeGroup, PulseType>> = {
+  normal: 'normal',
+  blast: 'explosive',
+  piercing: 'piercing',
+};
 
 // Upgrade logic and pricing. No DOM code here.
 export class Shop {
@@ -56,8 +72,27 @@ export class Shop {
     if (id === 'explosivePulse') this.game.addPulse('explosive');
     if (id === 'clickSize') this.game.clickSize = this.levels[id];
     if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
-    if (id === 'pulseDamage') this.game.setPulseDamage(PULSE.damage + this.levels[id] * DAMAGE_PER_LEVEL);
-    if (id === 'pulseSpeed') this.game.setPulseSpeed(PULSE.speed * (1 + this.levels[id] * SPEED_PER_LEVEL));
+    this.applyTypedUpgrade(id);
+  }
+
+  private applyTypedUpgrade(id: UpgradeId): void {
+    const upgrade = UPGRADES.find((item) => item.id === id);
+    if (!upgrade) return;
+    const type = TYPE_BY_GROUP[upgrade.group];
+    if (!type) return;
+    const level = this.levels[id];
+    if (id.endsWith('Damage')) {
+      this.game.setPulseDamage(type, PULSE.damage + level * DAMAGE_PER_LEVEL);
+      return;
+    }
+    if (id.endsWith('Speed')) {
+      this.game.setPulseSpeed(type, PULSE.speed * (1 + level * SPEED_PER_LEVEL));
+      return;
+    }
+    if (id.endsWith('Size')) {
+      const radius = Math.min(PULSE.maxRadius, PULSE.radius + level * RADIUS_PER_LEVEL);
+      this.game.setPulseRadius(type, radius);
+    }
   }
 
   // Restore saved levels on a new game, without paying again.
@@ -92,6 +127,7 @@ export class Shop {
       const price = this.getPrice(upgrade);
       return {
         id: upgrade.id,
+        group: upgrade.group,
         name: text[upgrade.id].name,
         description: text[upgrade.id].description,
         level,

@@ -1,11 +1,11 @@
 import {
-  RESET_CONFIRM_MS,
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
   MAP,
+  RESET_CONFIRM_MS,
+  TITLE,
   TOTAL_BITS,
   TOTAL_SECTORS,
-  TITLE,
 } from './config.js';
 import {
   MemoryMap,
@@ -15,7 +15,7 @@ import {
   toGlobalIndex,
 } from './MemoryMap.js';
 import type { AchievementItem } from './Achievements.js';
-import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
+import type { AchievementDefinition, TipId, UpgradeGroup, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
 import type { HudState, MapData } from './types.js';
@@ -50,6 +50,8 @@ interface ShopRow {
   level: HTMLElement;
   price: HTMLElement;
 }
+
+const SHOP_GROUPS: UpgradeGroup[] = ['general', 'normal', 'blast', 'piercing'];
 
 interface AchievementRow {
   row: HTMLElement;
@@ -637,21 +639,32 @@ export class UI {
 
   // Create the buttons once. onBuy(id) is called on click.
   createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void): void {
-    for (const item of items) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      const name = createText('strong', messages().upgrades[item.id].name);
-      const description = createText('span', messages().upgrades[item.id].description);
-      const level = createText('span', '', 'level');
-      const price = createText('span', '', 'price');
-      // Two lines: name and price, then description and level.
-      button.append(name, price, description, level);
-      button.addEventListener('click', () => onBuy(item.id));
+    this.shopList.replaceChildren();
+    this.shopButtons.clear();
+    for (const group of SHOP_GROUPS) {
+      const groupItems = items.filter((item) => item.group === group);
+      if (groupItems.length === 0) continue;
+      const heading = document.createElement('li');
+      heading.className = 'shop-group';
+      heading.dataset.group = group;
+      heading.textContent = messages().shop.groups[group];
+      this.shopList.append(heading);
+      for (const item of groupItems) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const name = createText('strong', messages().upgrades[item.id].name);
+        const description = createText('span', messages().upgrades[item.id].description);
+        const level = createText('span', '', 'level');
+        const price = createText('span', '', 'price');
+        // Two lines: name and price, then description and level.
+        button.append(name, price, description, level);
+        button.addEventListener('click', () => onBuy(item.id));
 
-      const row = document.createElement('li');
-      row.append(button);
-      this.shopList.append(row);
-      this.shopButtons.set(item.id, { button, name, description, level, price });
+        const row = document.createElement('li');
+        row.append(button);
+        this.shopList.append(row);
+        this.shopButtons.set(item.id, { button, name, description, level, price });
+      }
     }
     this.lastShopItems = items;
     this.updateShop(items);
@@ -673,6 +686,10 @@ export class UI {
 
   // Refresh the localized shop name and description without recreating buttons.
   updateShopText(items: ShopItem[]): void {
+    for (const heading of this.shopList.querySelectorAll<HTMLElement>('.shop-group')) {
+      const group = heading.dataset.group as UpgradeGroup | undefined;
+      if (group) heading.textContent = messages().shop.groups[group];
+    }
     for (const item of items) {
       const row = this.shopButtons.get(item.id);
       if (!row) continue;

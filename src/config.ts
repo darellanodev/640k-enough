@@ -71,6 +71,7 @@ export const COLORS = {
 
 export const PULSE = {
   radius: 6,
+  maxRadius: 12,
   speed: 420, // pixels per second
   damage: 1,
   // Start angle, measured from straight up (degrees). Never close to 0,
@@ -150,37 +151,51 @@ export const MAX_DELTA_TIME = 0.05;
 
 export type UpgradeId =
   | 'extraPulse'
-  | 'pulseSpeed'
-  | 'pulseDamage'
-  | 'piercingPulse'
+  | 'normalPulseDamage'
+  | 'normalPulseSpeed'
+  | 'normalPulseSize'
   | 'explosivePulse'
+  | 'explosivePulseDamage'
+  | 'explosivePulseSpeed'
+  | 'explosivePulseSize'
+  | 'piercingPulse'
+  | 'piercingPulseDamage'
+  | 'piercingPulseSpeed'
+  | 'piercingPulseSize'
   | 'clickSize'
   | 'clickBonus';
 
+export type UpgradeGroup = 'general' | 'normal' | 'blast' | 'piercing';
+
 export interface Upgrade {
   id: UpgradeId;
+  group: UpgradeGroup;
   basePrice: number;
   growth: number;
   maxLevel: number;
 }
 
-// Items in the shop. Price = basePrice * growth ^ level.
-// Their display names and descriptions live in src/i18n.ts.
+// The order here is the order shown in the Shop. Reorder with care.
 export const UPGRADES: readonly Upgrade[] = [
-  { id: 'extraPulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
-  { id: 'pulseSpeed', basePrice: 80, growth: 1.5, maxLevel: 10 },
-  { id: 'pulseDamage', basePrice: 120, growth: 2, maxLevel: Number.POSITIVE_INFINITY },
-  { id: 'piercingPulse', basePrice: 800, growth: 2.4, maxLevel: 5 },
-  { id: 'explosivePulse', basePrice: 600, growth: 2.2, maxLevel: 5 },
-  { id: 'clickSize', basePrice: 100, growth: 3, maxLevel: 4 },
-  { id: 'clickBonus', basePrice: 60, growth: 1.7, maxLevel: 10 },
+  { id: 'extraPulse', group: 'general', basePrice: 50, growth: 1.6, maxLevel: 49 },
+  { id: 'explosivePulse', group: 'general', basePrice: 600, growth: 2.2, maxLevel: 5 },
+  { id: 'piercingPulse', group: 'general', basePrice: 800, growth: 2.4, maxLevel: 5 },
+  { id: 'clickSize', group: 'general', basePrice: 100, growth: 3, maxLevel: 4 },
+  { id: 'clickBonus', group: 'general', basePrice: 60, growth: 1.7, maxLevel: 10 },
+  { id: 'normalPulseDamage', group: 'normal', basePrice: 120, growth: 2, maxLevel: Infinity },
+  { id: 'normalPulseSpeed', group: 'normal', basePrice: 80, growth: 1.5, maxLevel: 10 },
+  { id: 'normalPulseSize', group: 'normal', basePrice: 150, growth: 1.8, maxLevel: 6 },
+  { id: 'explosivePulseDamage', group: 'blast', basePrice: 180, growth: 2.1, maxLevel: Infinity },
+  { id: 'explosivePulseSpeed', group: 'blast', basePrice: 120, growth: 1.6, maxLevel: 10 },
+  { id: 'explosivePulseSize', group: 'blast', basePrice: 200, growth: 1.9, maxLevel: 6 },
+  { id: 'piercingPulseDamage', group: 'piercing', basePrice: 220, growth: 2.2, maxLevel: Infinity },
+  { id: 'piercingPulseSpeed', group: 'piercing', basePrice: 140, growth: 1.6, maxLevel: 10 },
+  { id: 'piercingPulseSize', group: 'piercing', basePrice: 220, growth: 1.9, maxLevel: 6 },
 ];
 
-// Speed added per Pulse Speed level (0.1 = 10% of the starting speed).
 export const SPEED_PER_LEVEL = 0.1;
-
-// Damage added to every pulse per Pulse Damage level.
 export const DAMAGE_PER_LEVEL = 1;
+export const RADIUS_PER_LEVEL = 1;
 
 export type AchievementCategoryId = 'memory' | 'shields' | 'pulses' | 'cycles';
 
@@ -286,7 +301,7 @@ export const MAP = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 7, // Increase if the shape of the saved data changes.
+  format: 8, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

@@ -343,8 +343,15 @@ strong {
   margin-top: 6px;
 }
 
-.achievement-group {
+.achievement-group,
+.shop-group {
   margin-top: 10px;
+}
+
+.shop-group-title {
+  margin-top: 4px;
+  font-size: 20px;
+  color: var(--cyan);
 }
 
 .achievement-category {

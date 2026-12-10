@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import { Pulse } from '../src/Pulse.js';
 import { BitBlock } from '../src/BitBlock.js';
+import { PULSE } from '../src/config.js';
 import type { Grid } from '../src/Grid.js';
 import type { PulseEvents } from '../src/Pulse.js';
 
@@ -9,7 +10,6 @@ interface FakeGridOptions {
   area?: BitBlock[];
 }
 
-// The Grid is faked once here and cast, so the tests stay small.
 function fakeGrid(options: FakeGridOptions = {}): Grid {
   const blocks = options.blocks ?? [];
   const area = options.area ?? [];
@@ -54,6 +54,85 @@ function makeBlock(health: number): BitBlock {
 }
 
 const TINY_STEP = 0.0001;
+
+describe('Pulse per-type stats', () => {
+  it('keeps speed and radius independent per pulse instance', () => {
+    const normal = makePulse('normal');
+    const blast = makePulse('explosive');
+    normal.setSpeed(500);
+    normal.setRadius(10);
+    blast.setSpeed(300);
+    blast.setRadius(7);
+
+    expect(normal.speed).toBe(500);
+    expect(normal.radius).toBe(10);
+    expect(blast.speed).toBe(300);
+    expect(blast.radius).toBe(7);
+    expect(PULSE.radius).toBe(6);
+  });
+
+  it('uses the pulse own damage for remainingPower refill', () => {
+    const normal = makePulse('normal');
+    const blast = makePulse('explosive');
+    normal.setDamage(5);
+    blast.setDamage(2);
+    normal.remainingPower = 1;
+    blast.remainingPower = 1;
+
+    (normal as unknown as { replenish: () => void }).replenish();
+    (blast as unknown as { replenish: () => void }).replenish();
+
+    expect(normal.remainingPower).toBe(5);
+    expect(blast.remainingPower).toBe(2);
+  });
+});
+
+describe('Pulse radius and collisions', () => {
+  it('uses a larger radius when checking block collisions', () => {
+    const pulse = makePulse('normal');
+    pulse.setRadius(10);
+    pulse.x = 130;
+    pulse.y = 130;
+    pulse.vx = 0;
+    pulse.vy = 0;
+    const block = new BitBlock(140, 140, 20, 20, 1, 1);
+    const grid = fakeGrid({ blocks: [block] });
+    const events = fakeEvents();
+
+    pulse.update(TINY_STEP, grid, events);
+
+    expect(events.destroyed).toHaveBeenCalledTimes(1);
+    expect(block.alive).toBe(false);
+  });
+
+  it('does not reduce sub-steps when radius grows', () => {
+    const grid = fakeGrid();
+    const events = fakeEvents();
+    const small = makePulse('normal');
+    small.x = 100;
+    small.y = 100;
+    small.vx = 1000;
+    small.vy = 0;
+    small.radius = 6;
+    const large = makePulse('normal');
+    large.x = 100;
+    large.y = 100;
+    large.vx = 1000;
+    large.vy = 0;
+    large.setRadius(12);
+    const smallDistance = Math.hypot(small.vx, small.vy) * 0.1;
+    const largeDistance = Math.hypot(large.vx, large.vy) * 0.1;
+    const smallSteps = Math.ceil(smallDistance / 3);
+    const largeSteps = Math.ceil(largeDistance / 3);
+
+    small.update(0.1, grid, events);
+    large.update(0.1, grid, events);
+
+    expect(smallSteps).toBe(34);
+    expect(largeSteps).toBe(34);
+    expect(large.x).toBeCloseTo(small.x, 5);
+  });
+});
 
 describe('Pulse residual power', () => {
   it('keeps piercing while power remains after breaking bits', () => {

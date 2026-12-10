@@ -52,11 +52,14 @@ export class Game {
   stateChanged = true;
 
   grid = new Grid();
-  pulseSpeed = PULSE.speed;
+  pulseStats: Record<PulseType, { speed: number; damage: number; radius: number }> = {
+    normal: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
+    explosive: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
+    piercing: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
+  };
   effects = new Effects();
   clickSize = 0; // Index in CLICK_PATTERNS
   clickBonus = 0; // Extra cycles per clicked bit
-  pulseDamage = PULSE.damage;
   pulses: Pulse[] = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
   pointer: Point | null = null;
   lastTime: number | null = null;
@@ -333,19 +336,36 @@ export class Game {
 
   addPulse(type?: PulseType): void {
     const pulse = new Pulse(type);
-    pulse.setSpeed(this.pulseSpeed);
-    pulse.setDamage(this.pulseDamage);
+    this.applyPulseStats(pulse);
     this.pulses.push(pulse);
   }
 
-  setPulseSpeed(speed: number): void {
-    this.pulseSpeed = speed;
-    this.pulses.forEach((pulse) => pulse.setSpeed(speed));
+  private applyPulseStats(pulse: Pulse): void {
+    const stats = this.pulseStats[pulse.type];
+    pulse.setSpeed(stats.speed);
+    pulse.setDamage(stats.damage);
+    pulse.setRadius(stats.radius);
   }
 
-  setPulseDamage(damage: number): void {
-    this.pulseDamage = damage;
-    this.pulses.forEach((pulse) => pulse.setDamage(damage));
+  setPulseSpeed(type: PulseType, speed: number): void {
+    this.pulseStats[type].speed = speed;
+    for (const pulse of this.pulses) {
+      if (pulse.type === type) pulse.setSpeed(speed);
+    }
+  }
+
+  setPulseDamage(type: PulseType, damage: number): void {
+    this.pulseStats[type].damage = damage;
+    for (const pulse of this.pulses) {
+      if (pulse.type === type) pulse.setDamage(damage);
+    }
+  }
+
+  setPulseRadius(type: PulseType, radius: number): void {
+    this.pulseStats[type].radius = radius;
+    for (const pulse of this.pulses) {
+      if (pulse.type === type) pulse.setRadius(radius);
+    }
   }
 
   completeCell(): void {

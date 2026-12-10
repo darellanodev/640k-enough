@@ -1,14 +1,13 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect, vi } from 'vitest';
 import { Shop } from '../src/Shop.js';
 import type { ShopGame } from '../src/Shop.js';
-import { UPGRADES } from '../src/config.js';
+import { PULSE, UPGRADES } from '../src/config.js';
 
 const extraPulse = UPGRADES.find((upgrade) => upgrade.id === 'extraPulse');
 if (!extraPulse) throw new Error('The extraPulse upgrade is missing from config.ts');
 
-// getPrice() does not use the game, so an empty one is enough here.
-function createShop(): Shop {
-  return new Shop({} as ShopGame);
+function createShop(game: ShopGame = {} as ShopGame): Shop {
+  return new Shop(game);
 }
 
 describe('Shop.getPrice', () => {
@@ -27,5 +26,60 @@ describe('Shop.getPrice', () => {
     const shop = createShop();
     shop.levels.extraPulse = 3;
     expect(Number.isInteger(shop.getPrice(extraPulse))).toBe(true);
+  });
+});
+
+describe('Shop per-type upgrades', () => {
+  it('applies damage, speed and size only to the matching pulse type', () => {
+    const game = {
+      state: { cycles: 0, pulses: 1 },
+      spend: vi.fn(() => true),
+      addPulse: vi.fn(),
+      setPulseSpeed: vi.fn(),
+      setPulseDamage: vi.fn(),
+      setPulseRadius: vi.fn(),
+      setUpgradeLevels: vi.fn(),
+      clickSize: 0,
+      clickBonus: 0,
+    } as unknown as ShopGame;
+    const shop = new Shop(game);
+
+    shop.load({
+      normalPulseDamage: 2,
+      explosivePulseSpeed: 3,
+      piercingPulseSize: 4,
+      explosivePulseSize: 1,
+    });
+
+    expect(game.setPulseDamage).toHaveBeenCalledWith('normal', PULSE.damage + 2);
+    expect(game.setPulseSpeed).toHaveBeenCalledWith('explosive', PULSE.speed * 1.3);
+    expect(game.setPulseRadius).toHaveBeenCalledWith('piercing', PULSE.radius + 4);
+    expect(game.setPulseRadius).toHaveBeenCalledWith('explosive', PULSE.radius + 1);
+    expect(game.setPulseDamage).not.toHaveBeenCalledWith('explosive', expect.anything());
+    expect(game.setPulseSpeed).not.toHaveBeenCalledWith('normal', expect.anything());
+  });
+
+  it('applies unlock upgrades by adding a pulse of that type', () => {
+    const game = {
+      state: { cycles: 0, pulses: 1 },
+      spend: vi.fn(() => true),
+      addPulse: vi.fn(),
+      setPulseSpeed: vi.fn(),
+      setPulseDamage: vi.fn(),
+      setPulseRadius: vi.fn(),
+      setUpgradeLevels: vi.fn(),
+      clickSize: 0,
+      clickBonus: 0,
+    } as unknown as ShopGame;
+    const shop = new Shop(game);
+
+    shop.load({
+      explosivePulse: 1,
+      piercingPulse: 2,
+    });
+
+    expect(game.addPulse).toHaveBeenCalledWith('explosive');
+    expect(game.addPulse).toHaveBeenCalledWith('piercing');
+    expect(game.addPulse).toHaveBeenCalledTimes(3);
   });
 });
