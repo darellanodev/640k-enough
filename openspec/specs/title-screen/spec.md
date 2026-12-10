@@ -1,0 +1,66 @@
+# title-screen
+
+## Purpose
+
+Provide a launch title screen that lets the player continue a saved run or start a new one, shows the persistent best record, and credits the author.
+
+## Requirements
+
+### Requirement: Launch title screen
+The app SHALL present a centered title screen overlay on launch before gameplay begins, and gameplay SHALL remain stopped while it is shown.
+
+#### Scenario: Launch without a save
+- **WHEN** the app loads and no valid save exists
+- **THEN** the title screen is shown and only NEW GAME is offered
+
+#### Scenario: Launch with a save
+- **WHEN** the app loads and a valid save exists
+- **THEN** the title screen is shown with CONTINUE GAME (highlighted) and NEW GAME
+
+### Requirement: Continue game
+CONTINUE GAME SHALL resume the saved run directly without showing the System Intro.
+
+#### Scenario: Resume a saved run
+- **WHEN** the player activates CONTINUE GAME
+- **THEN** the title screen closes and play resumes from saved progress without opening the System Intro
+
+### Requirement: New game
+NEW GAME SHALL always be available; when a save exists it SHALL require an in-button confirmation before discarding, and SHALL open the System Intro before play starts.
+
+#### Scenario: New game without a save
+- **WHEN** the player activates NEW GAME with no save
+- **THEN** the System Intro opens and, after START SYSTEM, a fresh run begins
+
+#### Scenario: New game with a save
+- **WHEN** the player activates NEW GAME while a save exists
+- **THEN** the button asks for a second confirmation and, once confirmed, the save is erased, the System Intro opens, and a fresh run begins after START SYSTEM
+
+### Requirement: Persistent best record
+The game SHALL store best historical progress (best RAM KB + furthest location) in `localStorage` under a key separate from the run save, keep it across run deletion, and update it when current progress exceeds it.
+
+#### Scenario: Improve the record
+- **WHEN** current progress exceeds the stored best record
+- **THEN** the record is updated and persisted
+
+#### Scenario: Reset independence
+- **WHEN** the run is erased via NEW GAME or Reset
+- **THEN** the best record remains stored
+
+#### Scenario: Show the record
+- **WHEN** the title screen is shown
+- **THEN** it displays the best record as "X / 640.0 KB (Y%)" and the furthest location as "B.. › C.. › CELL .."
+
+### Requirement: Footer credits
+The title footer SHALL show a 64x64 logo from `/logo_da_rounded_mini_64.png` with a clean fallback when missing, "Created by Darellanodev", and a "★ Star on GitHub" link opening `https://github.com` in a new tab.
+
+#### Scenario: Logo present
+- **WHEN** the logo file exists
+- **THEN** it renders at 64x64 with pixelated scaling
+
+#### Scenario: Logo missing
+- **WHEN** the logo fails to load
+- **THEN** a monogram fallback is shown and the layout stays intact
+
+#### Scenario: GitHub link
+- **WHEN** the player activates the GitHub link
+- **THEN** `https://github.com` opens in a new tab

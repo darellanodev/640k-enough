@@ -62,3 +62,17 @@ The design guide SHALL document that all UI labels are localized and that Spanis
 - **WHEN** a contributor adds a localized label
 - **THEN** `DESIGN.md` states that the label must fit its container at every supported viewport width, including the 5-column HUD, the 2-column HUD below 700px, and the 260px sidebar
 - **AND** it states that the HUD location path stays on one line using the short localized form
+
+### Requirement: Guide documents intro modal and portrait
+
+The design guide SHALL document the intro modal, its pixelated portrait canvas, and the title-bar `INTRO` control using the existing dark retro terminal rules.
+
+#### Scenario: Intro visuals are documented
+
+- **WHEN** a contributor looks for intro styling guidance
+- **THEN** `DESIGN.md` describes the native dialog, panel border and hard shadow, backdrop color, typography, pixelated 128x128 portrait, and START SYSTEM button
+
+#### Scenario: Replay control is documented
+
+- **WHEN** a contributor adds or changes title-bar controls
+- **THEN** `DESIGN.md` states that the compact `INTRO` button sits next to the Sound button and follows the standard button border and shadow rules
