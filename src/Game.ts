@@ -27,8 +27,7 @@ import {
   MAP,
 } from './config.js';
 import type { AchievementDefinition, SoundName, TipId } from './config.js';
-
-const formatNumber = new Intl.NumberFormat('en-US');
+import { messages, interpolate, formatNumber } from './i18n.js';
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
@@ -258,16 +257,23 @@ export class Game {
     const chipPercent = (bitsInChip / (BITS_PER_SECTOR * MAP.cellsPerChip)) * 100;
     const bankPercent = (bitsInBank / (BITS_PER_SECTOR * cellsPerBank)) * 100;
     const ramKb = (TOTAL_BITS - this.state.bitsLeft) / 8192;
+    const text = messages().hud;
     return {
       ...this.state,
-      chipPercentText: `${chipPercent.toFixed(1)}%`,
+      chipPercentText: `${formatNumber(chipPercent, 1)}%`,
       chipPercent,
-      bankPercentText: `${bankPercent.toFixed(1)}%`,
+      bankPercentText: `${formatNumber(bankPercent, 1)}%`,
       bankPercent,
-      locationPath: `B${pad2(bank)} › C${pad2(chip)} › CELL ${pad2(cell)}`,
-      locationIndex: `Cell ${formatNumber.format(sectorIndex + 1)} / ${formatNumber.format(TOTAL_SECTORS)}`,
-      ramCleared: `${ramKb.toFixed(1)} / 640 KB`,
+      locationPath: interpolate(text.shortPath, { bank: pad2(bank), chip: pad2(chip), cell: pad2(cell) }),
+      locationIndex: interpolate(text.locationIndex, {
+        cell: formatNumber(sectorIndex + 1),
+        total: formatNumber(TOTAL_SECTORS),
+      }),
+      ramCleared: interpolate(text.ramValue, { used: formatNumber(ramKb, 1) }),
       ramKb,
+      bank,
+      chip,
+      cell,
     };
   }
 

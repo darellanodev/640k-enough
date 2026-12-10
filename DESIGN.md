@@ -105,7 +105,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Numbers:** format with `Intl.NumberFormat('en-US')` (thousands separators). CPU Cycles are the main currency.
 - **Primary value pattern:** muted uppercase label + large value.
 - **Text weight:** keep `h1, h2, strong { font-weight: 400; }`.
-- **Case:** HUD labels uppercase; button/content text in short English sentence/title case.
+- **Case:** HUD labels uppercase; button/content text in short sentence/title case. All user-facing text comes from `src/i18n.ts` and is shown in the active language (English or Spanish).
 - **Text style:** short, direct, muted hints/notes.
 
 ## 4. UI Components
@@ -125,6 +125,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Active/pressed (enabled):** `transform: translate(3px, 3px); box-shadow: none;` (button moves into its shadow).
 - **Disabled:** `opacity: 0.55; cursor: default;` no hover movement.
 - **Sound button:** compact panel button (`padding 0 8px`, 2 px border), same accent hover/focus.
+- **Language selector:** compact `EN | ES` group (`.language-selector`, `role="group"`) next to the Sound and INTRO buttons, and mirrored inside the title screen. Two `EN`/`ES` buttons use the same compact panel style as the Sound button (`padding 0 8px`, 2 px border) with `4px` gap. The active button uses accent text and border (`aria-pressed="true"`); inactive stays muted. Keep the pressed state exposed for screen readers.
 - **Reset button:** single-column centered. Confirm state adds `.confirm` (`--danger` text and border).
 - **Location card button:** looks like content, not a framed button; full-width transparent button, hover/focus turns path to `#7DE6BF`, focus shows `1px solid #10B981` outline with offset.
 - **Tab buttons:** 2 px border, no shadow, muted text; selected tab uses accent text/border and panel background.
@@ -210,11 +211,12 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 5.2 Top Area (Title + HUD)
 
-- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`). A compact `INTRO` button sits next to the Sound button.
+- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`). A compact `INTRO` button sits next to the Sound button, and the compact `EN | ES` language selector sits between them (see 4.2). The bar must wrap cleanly at narrow widths.
 - HUD: full-width panel, 5 equal columns (`repeat(5, minmax(0, 1fr))`), gap `6px 10px`, padding `8px 10px 10px`.
 - HUD order (left to right, ascending scale): `CURRENT CHIP`, `CURRENT BANK`, `LOCATION`, `RAM CLEARED`, `CPU CYCLES`.
 - HUD stat: vertical stack (`label` over `value`); currency value uses cyan.
 - LOCATION keeps the clickable memory-map control (`B00 › C00 › CELL 00` path + `Cell X / 10,240` secondary line) and must remain readable on one line.
+- Localized text must not overflow: Spanish labels (longer words and `10.240` grouping) must fit the 5-column HUD, the 260 px sidebar tabs and shop buttons, and the title buttons. The HUD uses the short location form (`B00 › C00 › CELDA 00`) so it stays on one line.
 
 ### 5.3 Main Screen and Right Sidebar
 
@@ -236,6 +238,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Canvas becomes `width: 100%`.
 - Shop loses sticky/scroll cap (`position: static; max-height: none`).
 - HUD becomes 2 columns (3 rows for 5 cards) to keep labels and bars readable.
+- Spanish text must not overflow at this width: keep the one-line short location path and short tab/button labels so nothing is clipped or hidden.
 
 ## 6. Implementation Checklist
 

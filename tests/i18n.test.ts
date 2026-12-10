@@ -1,0 +1,80 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  detectLocale,
+  dictionaries,
+  formatNumber,
+  interpolate,
+  messages,
+  setLocale,
+} from '../src/i18n.js';
+
+function collectKeys(value: unknown, prefix = ''): string[] {
+  if (typeof value !== 'object' || value === null) return [prefix];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+    collectKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
+afterEach(() => {
+  setLocale('en');
+  vi.unstubAllGlobals();
+});
+
+describe('translation catalog', () => {
+  it('keeps English and Spanish in the same shape', () => {
+    const enKeys = collectKeys(dictionaries.en).sort();
+    const esKeys = collectKeys(dictionaries.es).sort();
+    expect(esKeys).toEqual(enKeys);
+  });
+
+  it('marks a different active dictionary after setLocale', () => {
+    setLocale('es');
+    expect(messages().shop.tab).toBe('Tienda');
+    setLocale('en');
+    expect(messages().shop.tab).toBe('Shop');
+  });
+});
+
+describe('interpolate', () => {
+  it('replaces placeholders', () => {
+    expect(interpolate('B{bank} › C{chip} › CELL {cell}', { bank: '00', chip: '01', cell: '02' })).toBe(
+      'B00 › C01 › CELL 02',
+    );
+  });
+
+  it('keeps word order from the template', () => {
+    expect(interpolate('Cell {cell} / {total}', { total: '10', cell: '1' })).toBe('Cell 1 / 10');
+  });
+
+  it('leaves unknown placeholders untouched', () => {
+    expect(interpolate('Hi {name}', {})).toBe('Hi {name}');
+  });
+});
+
+describe('detectLocale', () => {
+  it('picks Spanish when the browser language starts with es', () => {
+    vi.stubGlobal('navigator', { language: 'es-ES' });
+    expect(detectLocale()).toBe('es');
+  });
+
+  it('picks English for other languages', () => {
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    expect(detectLocale()).toBe('en');
+  });
+});
+
+describe('formatNumber', () => {
+  it('groups thousands per locale', () => {
+    setLocale('en');
+    expect(formatNumber(10240)).toBe('10,240');
+    setLocale('es');
+    expect(formatNumber(10240)).toBe('10.240');
+  });
+
+  it('uses the locale decimal separator', () => {
+    setLocale('en');
+    expect(formatNumber(56.2, 1)).toBe('56.2');
+    setLocale('es');
+    expect(formatNumber(56.2, 1)).toBe('56,2');
+  });
+});

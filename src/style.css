@@ -78,7 +78,8 @@ strong {
 }
 
 .sound-button,
-.intro-button {
+.intro-button,
+.lang-button {
   padding: 0 8px;
   font: inherit;
   color: var(--text);
@@ -90,12 +91,25 @@ strong {
 .sound-button:hover,
 .sound-button:focus-visible,
 .intro-button:hover,
-.intro-button:focus-visible {
+.intro-button:focus-visible,
+.lang-button:hover,
+.lang-button:focus-visible {
   border-color: var(--accent);
 }
 
 .intro-button {
   color: var(--muted);
+}
+
+.language-selector {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.lang-button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 /* Square pixel frames with a hard shadow. */

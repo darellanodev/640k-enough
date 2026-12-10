@@ -108,7 +108,7 @@ export class Achievements {
     const saved = data as { completed?: unknown; stats?: unknown };
 
     const ids = Array.isArray(saved.completed) ? saved.completed : [];
-    const known = new Set(ACHIEVEMENTS.map((achievement) => achievement.id));
+    const known = new Set<string>(ACHIEVEMENTS.map((achievement) => achievement.id));
     this.completed = new Set(ids.filter((id): id is string => typeof id === 'string' && known.has(id)));
 
     const stats = (saved.stats && typeof saved.stats === 'object' ? saved.stats : {}) as Partial<Record<StatKey, unknown>>;

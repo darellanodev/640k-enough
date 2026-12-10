@@ -6,7 +6,6 @@ import {
   TOTAL_BITS,
   TOTAL_SECTORS,
   TITLE,
-  TIPS,
 } from './config.js';
 import {
   MemoryMap,
@@ -22,9 +21,20 @@ import type { BestRecord } from './Save.js';
 import type { HudState, MapData } from './types.js';
 import { get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
+import { messages, interpolate, formatNumber } from './i18n.js';
+import type { Locale } from './i18n.js';
 
-const format = new Intl.NumberFormat('en-US');
 const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+// Read a dotted key from a messages object. Returns null when the path is missing.
+function lookup(source: unknown, path: string): string | null {
+  let current: unknown = source;
+  for (const part of path.split('.')) {
+    if (typeof current !== 'object' || current === null) return null;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return typeof current === 'string' ? current : null;
+}
 
 // Find an element that index.html must have. Fail loudly if it is missing.
 function byId<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -35,6 +45,8 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 
 interface ShopRow {
   button: HTMLButtonElement;
+  name: HTMLElement;
+  description: HTMLElement;
   level: HTMLElement;
   price: HTMLElement;
 }
@@ -111,6 +123,15 @@ export class UI {
   tipCloseTimer: ReturnType<typeof setTimeout> | null = null;
   onTipClosed: ((id: TipId) => void) | null = null;
   tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  langButtons: HTMLButtonElement[] = [];
+  muted = false;
+  soundShow: ((isMuted: boolean) => void) | null = null;
+  lastShopItems: ShopItem[] = [];
+  lastAchievementItems: AchievementItem[] = [];
+  lastRecord: BestRecord | null = null;
+  tipTextEl: HTMLElement | null = null;
+  tipLabelEl: HTMLElement | null = null;
+  tipCloseEl: HTMLButtonElement | null = null;
 
   constructor() {
     this.bindTabs();
@@ -144,13 +165,81 @@ export class UI {
     if (this.tabs.length > 0) select(this.tabs[0]);
   }
 
+  // Apply the active locale to every static text node marked with data-i18n.
+  localizeStatic(): void {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
+      const value = lookup(messages(), el.dataset.i18n ?? '');
+      if (value !== null) el.textContent = value;
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
+      const value = lookup(messages(), el.dataset.i18nAria ?? '');
+      if (value !== null) el.setAttribute('aria-label', value);
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-alt]')) {
+      const value = lookup(messages(), el.dataset.i18nAlt ?? '');
+      if (value !== null) el.setAttribute('alt', value);
+    }
+  }
+
+  // Wire the EN | ES buttons (top bar and title screen). onSelect gets a locale.
+  bindLanguageSelector(onSelect: (locale: Locale) => void): void {
+    this.langButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-locale]')];
+    for (const button of this.langButtons) {
+      button.addEventListener('click', () => {
+        const value = button.dataset.locale;
+        if (value === 'en' || value === 'es') onSelect(value);
+      });
+    }
+  }
+
+  updateLanguageButtons(locale: Locale): void {
+    for (const button of this.langButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.locale === locale));
+    }
+  }
+
+  // Re-render all localized UI for the given locale. Does not touch game state.
+  applyLanguage(locale: Locale): void {
+    document.documentElement.lang = locale;
+    this.localizeStatic();
+    this.updateLanguageButtons(locale);
+    this.soundShow?.(this.muted);
+    this.titleNew.textContent = messages().title.newGame;
+    delete this.titleNew.dataset.confirm;
+    this.titleNew.classList.remove('confirm');
+    this.updateShopText(this.lastShopItems);
+    this.updateShop(this.lastShopItems);
+    this.createAchievements(this.lastAchievementItems);
+    this.setTitleRecord(this.lastRecord);
+    if (this.mapData && this.memoryMapDialog.open) this.renderMap();
+    this.refreshTipText();
+    // If the intro is open, restart it in the new language.
+    if (this.introDialog.open && this.intro) {
+      this.intro.setText(messages().intro.text);
+      this.introText.textContent = '';
+      this.intro.start();
+    }
+  }
+
+  // Re-translate the tip currently on screen (if any) without closing it.
+  refreshTipText(): void {
+    if (this.tipTextEl && this.activeTipId) this.tipTextEl.textContent = messages().tips[this.activeTipId];
+    if (this.tipLabelEl) this.tipLabelEl.textContent = messages().tips.label;
+    if (this.tipCloseEl) {
+      this.tipCloseEl.textContent = messages().tips.close;
+      this.tipCloseEl.setAttribute('aria-label', messages().tips.closeAria);
+    }
+  }
+
   // onToggle() returns the new muted value.
   bindSound(muted: boolean, onToggle: () => boolean): void {
     const button = byId('sound-button');
     const show = (isMuted: boolean): void => {
-      button.textContent = isMuted ? 'Sound: Off' : 'Sound: On';
+      this.muted = isMuted;
+      button.textContent = isMuted ? messages().header.soundOff : messages().header.soundOn;
       button.setAttribute('aria-pressed', String(!isMuted));
     };
+    this.soundShow = show;
     show(muted);
     button.addEventListener('click', () => show(onToggle()));
   }
@@ -158,15 +247,14 @@ export class UI {
   // The first click asks for confirmation, the second one resets.
   bindReset(onReset: () => void): void {
     const button = byId('reset-button');
-    const label = button.textContent;
     let timer: ReturnType<typeof setTimeout> | null = null;
     button.addEventListener('click', (event) => {
       if (timer === null) {
-        button.textContent = 'Click again to erase all';
+        button.textContent = messages().shop.resetConfirm;
         button.classList.add('confirm');
         timer = setTimeout(() => {
           timer = null;
-          button.textContent = label;
+          button.textContent = messages().shop.reset;
           button.classList.remove('confirm');
         }, RESET_CONFIRM_MS);
       } else if (event.detail < 2) {
@@ -248,6 +336,7 @@ export class UI {
     if (this.introDialog.open) return;
     this.introFirstRun = firstRun;
     this.introAccepted = false;
+    this.intro?.setText(messages().intro.text);
     this.introText.textContent = '';
     this.intro?.start();
     this.introDialog.showModal();
@@ -270,13 +359,12 @@ export class UI {
     this.titleContinue.addEventListener('click', () => this.onTitleContinue?.());
 
     // With a save in place, NEW GAME asks a second time before erasing it.
-    const label = this.titleNew.textContent;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const reset = (): void => {
       if (timer) clearTimeout(timer);
       timer = null;
       delete this.titleNew.dataset.confirm;
-      this.titleNew.textContent = label;
+      this.titleNew.textContent = messages().title.newGame;
       this.titleNew.classList.remove('confirm');
     };
     this.titleNew.addEventListener('click', (event) => {
@@ -287,7 +375,7 @@ export class UI {
           return;
         }
         this.titleNew.dataset.confirm = 'true';
-        this.titleNew.textContent = 'Click again to erase all';
+        this.titleNew.textContent = messages().title.newGameConfirm;
         this.titleNew.classList.add('confirm');
         timer = setTimeout(reset, RESET_CONFIRM_MS);
       } else if (event.detail < 2) {
@@ -303,7 +391,7 @@ export class UI {
   openTitleScreen(hasSave: boolean, record: BestRecord | null): void {
     this.titleHasSave = hasSave;
     this.titleContinue.hidden = !hasSave;
-    this.titleNew.textContent = 'NEW GAME';
+    this.titleNew.textContent = messages().title.newGame;
     this.titleNew.classList.remove('confirm');
     delete this.titleNew.dataset.confirm;
     this.setTitleRecord(record);
@@ -317,19 +405,38 @@ export class UI {
   }
 
   setTitleRecord(record: BestRecord | null): void {
+    this.lastRecord = record;
     const totalKb = TOTAL_BITS / 8192;
     const ramKb = record?.bestRamKb ?? 0;
     const percent = totalKb > 0 ? (ramKb / totalKb) * 100 : 0;
-    this.titleRecordRam.textContent = `${ramKb.toFixed(1)} / ${totalKb.toFixed(1)} KB (${percent.toFixed(1)}%)`;
-    this.titleRecordLocation.textContent = record?.bestLocation ?? 'B00 › C00 › CELL 00';
+    this.titleRecordRam.textContent = interpolate(messages().title.recordRam, {
+      ram: formatNumber(ramKb, 1),
+      total: formatNumber(totalKb, 1),
+      percent: formatNumber(percent, 1),
+    });
+    const bank = record?.bestBank;
+    const chip = record?.bestChip;
+    const cell = record?.bestCell;
+    if (bank !== undefined && chip !== undefined && cell !== undefined) {
+      this.titleRecordLocation.textContent = interpolate(messages().hud.shortPath, {
+        bank: pad2(bank),
+        chip: pad2(chip),
+        cell: pad2(cell),
+      });
+    } else {
+      this.titleRecordLocation.textContent = record?.bestLocation ?? messages().title.emptyLocation;
+    }
   }
 
   renderMap(): void {
     const data = this.mapData;
     if (!data) return;
     const destroyed = data.currentBits.filter((bit) => bit === -1).length;
-    const cellNumber = format.format(data.currentIndex + 1);
-    this.mapStats.textContent = `${destroyed} / 512 bits cleared in this Cell · Cell ${cellNumber} of ${format.format(TOTAL_SECTORS)}`;
+    this.mapStats.textContent = interpolate(messages().map.stats, {
+      destroyed: formatNumber(destroyed),
+      cell: formatNumber(data.currentIndex + 1),
+      total: formatNumber(TOTAL_SECTORS),
+    });
     this.renderBreadcrumbs();
     this.mapViewport.replaceChildren();
 
@@ -344,7 +451,10 @@ export class UI {
     canvas.width = MAP.systemColumns;
     canvas.height = MAP.systemRows;
     canvas.className = 'map-system';
-    canvas.setAttribute('aria-label', 'System view: 10,240 Cells');
+    canvas.setAttribute(
+      'aria-label',
+      interpolate(messages().map.systemAria, { total: formatNumber(TOTAL_SECTORS) }),
+    );
     this.memoryMap.drawSystem(get2d(canvas), data);
     canvas.addEventListener('click', () => {
       this.memoryMap.zoomIn();
@@ -359,7 +469,7 @@ export class UI {
     grid.className = 'map-grid map-banks';
     for (let bank = 0; bank < MAP.banks; bank += 1) {
       const card = this.createMapCard(data, {
-        label: `Bank ${pad2(bank)}`,
+        label: interpolate(messages().map.bankLabel, { n: pad2(bank) }),
         columns: MAP.bankColumns,
         indices: cellsInBank(bank),
         active: bank === activeBank,
@@ -379,7 +489,7 @@ export class UI {
     grid.className = 'map-grid map-chips';
     for (let chip = 0; chip < MAP.chipsPerBank; chip += 1) {
       const card = this.createMapCard(data, {
-        label: `Chip ${format.format(chip)}`,
+        label: interpolate(messages().map.chipLabel, { n: formatNumber(chip) }),
         columns: MAP.chipColumns,
         indices: cellsInChip(this.memoryMap.bank, chip),
         active: this.memoryMap.bank === active.bank && chip === active.chip,
@@ -415,17 +525,17 @@ export class UI {
       }
       const label = document.createElement('span');
       label.className = 'map-card-label';
-      label.textContent = `Cell ${pad2(cell)}`;
+      label.textContent = interpolate(messages().map.cellLabel, { n: pad2(cell) });
       card.append(canvas, label);
 
       if (active) {
         card.classList.add('map-here', 'actionable');
         card.tabIndex = 0;
         card.setAttribute('role', 'button');
-        card.setAttribute('aria-label', 'Active Cell. Return to play.');
+        card.setAttribute('aria-label', messages().map.activeCellAria);
         const here = document.createElement('span');
         here.className = 'map-here-label';
-        here.textContent = 'YOU ARE HERE';
+        here.textContent = messages().map.youAreHere;
         card.append(here);
         const activate = () => this.memoryMapDialog.close();
         card.addEventListener('click', activate);
@@ -461,7 +571,7 @@ export class UI {
       card.classList.add('map-here');
       const here = document.createElement('span');
       here.className = 'map-here-label';
-      here.textContent = 'YOU ARE HERE';
+      here.textContent = messages().map.youAreHere;
       card.append(here);
     }
     card.addEventListener('click', onActivate);
@@ -470,26 +580,26 @@ export class UI {
 
   renderBreadcrumbs(): void {
     const map = this.memoryMap;
-    const parts = [this.crumb('System', () => {
+    const parts = [this.crumb(messages().map.system, () => {
       map.level = 'system';
       this.renderMap();
     })];
     if (map.level !== 'system') {
       if (map.level === 'banks') {
-        parts.push(this.crumb('Banks', null));
+        parts.push(this.crumb(messages().map.banks, null));
       } else {
-        parts.push(this.crumb(`Bank ${pad2(map.bank)}`, () => {
+        parts.push(this.crumb(interpolate(messages().map.bankLabel, { n: pad2(map.bank) }), () => {
           map.level = 'banks';
           this.renderMap();
         }));
         if (map.level === 'chips') {
-          parts.push(this.crumb('Chips', null));
+          parts.push(this.crumb(messages().map.chips, null));
         } else {
-          parts.push(this.crumb(`Chip ${format.format(map.chip)}`, () => {
+          parts.push(this.crumb(interpolate(messages().map.chipLabel, { n: formatNumber(map.chip) }), () => {
             map.level = 'chips';
             this.renderMap();
           }));
-          parts.push(this.crumb('Cells', null));
+          parts.push(this.crumb(messages().map.cells, null));
         }
       }
     }
@@ -511,7 +621,7 @@ export class UI {
   }
 
   setVersion(version: string): void {
-    this.version.textContent = `v${version}`;
+    this.version.textContent = interpolate(messages().meta.version, { version });
   }
 
   update(state: HudState): void {
@@ -522,7 +632,7 @@ export class UI {
     this.locationPath.textContent = state.locationPath;
     this.locationIndex.textContent = state.locationIndex;
     this.ramCleared.textContent = state.ramCleared;
-    this.cycles.textContent = format.format(state.cycles);
+    this.cycles.textContent = formatNumber(state.cycles);
   }
 
   // Create the buttons once. onBuy(id) is called on click.
@@ -530,32 +640,49 @@ export class UI {
     for (const item of items) {
       const button = document.createElement('button');
       button.type = 'button';
+      const name = createText('strong', messages().upgrades[item.id].name);
+      const description = createText('span', messages().upgrades[item.id].description);
       const level = createText('span', '', 'level');
       const price = createText('span', '', 'price');
       // Two lines: name and price, then description and level.
-      button.append(createText('strong', item.name), price, createText('span', item.description), level);
+      button.append(name, price, description, level);
       button.addEventListener('click', () => onBuy(item.id));
 
       const row = document.createElement('li');
       row.append(button);
       this.shopList.append(row);
-      this.shopButtons.set(item.id, { button, level, price });
+      this.shopButtons.set(item.id, { button, name, description, level, price });
     }
+    this.lastShopItems = items;
+    this.updateShop(items);
   }
 
   // Only change text, so buttons are never replaced while the player clicks.
   updateShop(items: ShopItem[]): void {
+    this.lastShopItems = items;
+    this.updateShopText(items);
     for (const item of items) {
       const row = this.shopButtons.get(item.id);
       if (!row) continue;
       const { button, level, price } = row;
       button.disabled = !item.affordable;
-      level.textContent = `Lv ${item.level}`;
-      price.textContent = item.maxed ? 'MAX' : format.format(item.price);
+      level.textContent = interpolate(messages().shop.level, { level: item.level });
+      price.textContent = item.maxed ? messages().shop.max : formatNumber(item.price);
+    }
+  }
+
+  // Refresh the localized shop name and description without recreating buttons.
+  updateShopText(items: ShopItem[]): void {
+    for (const item of items) {
+      const row = this.shopButtons.get(item.id);
+      if (!row) continue;
+      row.name.textContent = messages().upgrades[item.id].name;
+      row.description.textContent = messages().upgrades[item.id].description;
     }
   }
 
   createAchievements(items: AchievementItem[]): void {
+    this.lastAchievementItems = items;
     this.achievementList.replaceChildren();
     this.achievementRows.clear();
     for (const category of ACHIEVEMENT_CATEGORIES) {
@@ -563,15 +690,16 @@ export class UI {
       if (group.length === 0) continue;
       const heading = document.createElement('li');
       heading.className = 'achievement-group';
-      heading.textContent = category.name;
+      heading.textContent = messages().achievements.categories[category.id];
       this.achievementList.append(heading);
       for (const item of group) {
+        const text = messages().achievements.items[item.id];
         const row = document.createElement('li');
         row.className = 'achievement';
         row.dataset.id = item.id;
-        const name = createText('strong', item.name);
+        const name = createText('strong', text.name);
         const state = createText('span', '', 'achievement-state');
-        const description = createText('span', item.description);
+        const description = createText('span', text.description);
         const reward = createText('span', '', 'achievement-reward');
         row.append(name, state, description, reward);
         this.achievementList.append(row);
@@ -582,12 +710,17 @@ export class UI {
   }
 
   updateAchievements(items: AchievementItem[]): void {
+    this.lastAchievementItems = items;
     for (const item of items) {
       const view = this.achievementRows.get(item.id);
       if (!view) continue;
       view.row.classList.toggle('completed', item.completed);
-      view.state.textContent = item.completed ? 'Unlocked' : 'Locked';
-      view.reward.textContent = item.completed ? `+${format.format(item.reward)}` : format.format(item.reward);
+      view.state.textContent = item.completed
+        ? messages().achievements.unlocked
+        : messages().achievements.locked;
+      view.reward.textContent = item.completed
+        ? `+${formatNumber(item.reward)}`
+        : formatNumber(item.reward);
     }
   }
 
@@ -604,9 +737,13 @@ export class UI {
       toast.className = 'toast';
       toast.setAttribute('role', 'status');
 
-      const kicker = createText('p', 'Achievement unlocked', 'toast-kicker');
-      const name = createText('p', achievement.name, 'toast-name');
-      const reward = createText('p', `+${achievement.reward} CPU Cycles`, 'toast-reward');
+      const kicker = createText('p', messages().achievements.toastKicker, 'toast-kicker');
+      const name = createText('p', messages().achievements.items[achievement.id].name, 'toast-name');
+      const reward = createText(
+        'p',
+        interpolate(messages().achievements.toastReward, { reward: formatNumber(achievement.reward) }),
+        'toast-reward',
+      );
       toast.append(kicker, name, reward);
       this.toastContainer.append(toast);
       this.visibleToasts.push(toast);
@@ -653,21 +790,24 @@ export class UI {
 
     const header = document.createElement('div');
     header.className = 'tip-header';
-    const label = createText('span', 'TIP', 'tip-label');
+    const label = createText('span', messages().tips.label, 'tip-label');
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'tip-close';
-    close.textContent = 'Close';
-    close.setAttribute('aria-label', 'Close tip');
+    close.textContent = messages().tips.close;
+    close.setAttribute('aria-label', messages().tips.closeAria);
     close.addEventListener('click', () => this.dismissTip());
     header.append(label, close);
 
-    const text = createText('p', TIPS[id], 'tip-text');
+    const text = createText('p', messages().tips[id], 'tip-text');
     tip.append(header, text);
     this.tipContainer.append(tip);
 
     this.visibleTip = tip;
     this.activeTipId = id;
+    this.tipLabelEl = label;
+    this.tipCloseEl = close;
+    this.tipTextEl = text;
     globalThis.requestAnimationFrame(() => {
       tip.classList.add('tip-visible');
     });

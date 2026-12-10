@@ -45,4 +45,7 @@ export interface HudState extends GameState {
   locationIndex: string;
   ramCleared: string;
   ramKb: number;
+  bank: number;
+  chip: number;
+  cell: number;
 }

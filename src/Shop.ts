@@ -1,6 +1,7 @@
 import { UPGRADES, PULSE, SPEED_PER_LEVEL, DAMAGE_PER_LEVEL } from './config.js';
 import type { Upgrade, UpgradeId } from './config.js';
 import type { Game } from './Game.js';
+import { messages } from './i18n.js';
 
 // Purchased level of each upgrade. Saves can hold ids this version does not know.
 export type LevelMap = Partial<Record<string, number>>;
@@ -84,14 +85,15 @@ export class Shop {
 
   // What the UI needs to show the list.
   getItems(): ShopItem[] {
+    const text = messages().upgrades;
     return UPGRADES.map((upgrade) => {
       const level = this.levels[upgrade.id];
       const maxed = level >= upgrade.maxLevel;
       const price = this.getPrice(upgrade);
       return {
         id: upgrade.id,
-        name: upgrade.name,
-        description: upgrade.description,
+        name: text[upgrade.id].name,
+        description: text[upgrade.id].description,
         level,
         maxed,
         price,

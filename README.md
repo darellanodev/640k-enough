@@ -70,6 +70,9 @@ starting point of this game.
   purchase and when you leave the page. Pulses restart from the bottom.
 - Sounds start after your first click or key press (a browser rule). Use the
   **Sound** button at the top to turn them off; the choice is remembered.
+- Use the **EN | ES** selector next to the Sound button (also inside the title
+  screen) to switch between English and Spanish. The whole interface changes
+  instantly without reloading or losing progress, and the choice is remembered.
 - **Reset game** erases the save. Click it twice to confirm.
 - Nothing happens while the page is closed (offline progress comes later).
 
@@ -100,6 +103,7 @@ npm run preview    # serve the production build
 └── src/
     ├── main.ts       # Entry point, connects the parts
     ├── config.ts     # All game constants
+    ├── i18n.ts       # English/Spanish translations and locale formatting
     ├── types.ts      # Types shared by several modules
     ├── env.d.ts      # Global declarations (version, dev console)
     ├── Game.ts       # Main loop, state, sectors, input
@@ -143,11 +147,29 @@ npm run preview    # serve the production build
 | **0.15.0** (done) | Title screen: CONTINUE / NEW GAME, best record and credits |
 | **0.15.1** (done) | Center the RAM Map modal on screen |
 | **0.16.0** (done) | Contextual TIP cards replace the static hint: four progressive tips with a queue |
-| 0.17.0 | Offline progress |
-| 0.18.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.17.0** (done) | Bilingual UI (English/Spanish): typed translations, language selector and instant switching |
+| 0.18.0 | Offline progress |
+| 0.19.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.17.0
+
+- Added a typed translation module (`src/i18n.ts`) with English as the base
+  catalog and Spanish enforced key by key, so a missing translation is a type
+  error.
+- The whole interface is now bilingual: header, HUD, shop, achievements, RAM
+  map, tips, toasts, intro, title screen and buttons. Language is picked from the
+  browser on first launch and remembered afterwards.
+- New compact **EN | ES** selector next to the Sound button, mirrored inside the
+  title screen, changes the language instantly without reloading or losing
+  progress.
+- Numbers follow the active language (`10,240` in English, `10.240` in Spanish).
+- The best record now stores the location as numbers and is formatted in the
+  active language; old string records still work.
+- `config.ts` keeps only data and balance values; all display text moved to the
+  translation catalog. Save format stays 7.
 
 ### 0.16.0
 

@@ -1,9 +1,10 @@
-import { SAVE, SOUND, RECORD, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
+import { SAVE, SOUND, RECORD, LOCALE, TOTAL_SECTORS, BITS_PER_SECTOR } from './config.js';
 import { isValidShieldData } from './Shield.js';
 import type { ShieldData } from './Shield.js';
 import type { AchievementData, StatKey } from './Achievements.js';
 import type { GridSave } from './Grid.js';
 import type { LevelMap } from './Shop.js';
+import type { Locale } from './i18n.js';
 
 // Reads and writes the saved game in localStorage.
 // Storage can be blocked or full, so every access is protected.
@@ -92,12 +93,33 @@ export function writeMuted(muted: boolean): void {
   }
 }
 
+// The chosen language lives in its own key. Invalid values are ignored.
+export function readLocale(): Locale | null {
+  try {
+    const value = localStorage.getItem(LOCALE.key);
+    return value === 'en' || value === 'es' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocale(locale: Locale): void {
+  try {
+    localStorage.setItem(LOCALE.key, locale);
+  } catch {
+    // The choice lasts until the page closes.
+  }
+}
+
 // The best progress ever reached. It lives in its own key, so it survives
 // "New game" and "Reset game".
 export interface BestRecord {
   bestRamKb: number;
   bestSector: number;
   bestLocation: string;
+  bestBank?: number;
+  bestChip?: number;
+  bestCell?: number;
 }
 
 export function readRecord(): BestRecord | null {
@@ -126,13 +148,17 @@ export function updateBestRecord(current: BestRecord | null, next: BestRecord): 
 function isValidRecord(data: unknown): data is BestRecord {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
+  const optionalCount = (value: unknown): boolean => value === undefined || isCount(value);
   return (
     typeof saved.bestRamKb === 'number' &&
     Number.isFinite(saved.bestRamKb) &&
     saved.bestRamKb >= 0 &&
     isCount(saved.bestSector) &&
     saved.bestSector >= 1 &&
-    typeof saved.bestLocation === 'string'
+    typeof saved.bestLocation === 'string' &&
+    optionalCount(saved.bestBank) &&
+    optionalCount(saved.bestChip) &&
+    optionalCount(saved.bestCell)
   );
 }
 

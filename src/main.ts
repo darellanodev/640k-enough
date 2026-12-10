@@ -2,14 +2,19 @@ import { Game } from './Game.js';
 import { Shop } from './Shop.js';
 import { UI } from './UI.js';
 import { Sound } from './Sound.js';
-import { readSave, writeSave, deleteSave, readMuted, writeMuted, readRecord, writeRecord, updateBestRecord } from './Save.js';
+import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord } from './Save.js';
 import type { BestRecord } from './Save.js';
 import { SAVE } from './config.js';
+import { detectLocale, setLocale } from './i18n.js';
 
 const canvas = document.getElementById('game-canvas');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #game-canvas in index.html');
 
+const locale = readLocale() ?? detectLocale();
+setLocale(locale);
+document.documentElement.lang = locale;
 const ui = new UI();
+ui.localizeStatic();
 const sound = new Sound(readMuted());
 const saved = readSave();
 const closedTips = new Set<string>(saved?.tips ?? []);
@@ -50,6 +55,9 @@ function saveRecord(): void {
     bestRamKb: state.ramKb,
     bestSector: state.sector,
     bestLocation: state.locationPath,
+    bestBank: state.bank,
+    bestChip: state.chip,
+    bestCell: state.cell,
   });
   if (!improved) return;
   record = improved;
@@ -106,6 +114,15 @@ ui.bindSound(sound.muted, () => {
   writeMuted(sound.muted);
   return sound.muted;
 });
+ui.bindLanguageSelector((nextLocale) => {
+  writeLocale(nextLocale);
+  setLocale(nextLocale);
+  document.documentElement.lang = nextLocale;
+  ui.applyLanguage(nextLocale);
+  ui.update(game.getState());
+  refresh();
+});
+ui.updateLanguageButtons(locale);
 // Audio can only start after the player does something.
 // "true" runs this before the click reaches the game.
 window.addEventListener('pointerdown', () => sound.unlock(), true);

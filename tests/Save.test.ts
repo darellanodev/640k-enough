@@ -1,6 +1,14 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BITS_PER_SECTOR, RECORD, SAVE } from '../src/config.js';
-import { readSave, readRecord, writeRecord, updateBestRecord, deleteSave } from '../src/Save.js';
+import {
+  readSave,
+  readRecord,
+  writeRecord,
+  updateBestRecord,
+  deleteSave,
+  readLocale,
+  writeLocale,
+} from '../src/Save.js';
 
 // Loose on purpose: some tests remove fields to look like an old save.
 function storedSave(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -115,5 +123,37 @@ describe('best record', () => {
     expect(updateBestRecord(record, { ...record, bestRamKb: 20 })).toEqual({ ...record, bestRamKb: 20 });
     expect(updateBestRecord(record, { ...record, bestRamKb: 14.8 })).toBeNull();
     expect(updateBestRecord(record, { ...record, bestRamKb: 3 })).toBeNull();
+  });
+
+  it('round-trips optional structured location fields', () => {
+    const structured = { ...record, bestBank: 0, bestChip: 14, bestCell: 3 };
+    writeRecord(structured);
+    expect(readRecord()).toEqual(structured);
+  });
+
+  it('rejects a record with a damaged structured field', () => {
+    localStorage.setItem(
+      RECORD.key,
+      JSON.stringify({ ...record, bestCell: -1 }),
+    );
+    expect(readRecord()).toBeNull();
+  });
+});
+
+describe('locale preference', () => {
+  it('returns null when no locale is stored', () => {
+    expect(readLocale()).toBeNull();
+  });
+
+  it('round-trips a supported locale', () => {
+    writeLocale('es');
+    expect(readLocale()).toBe('es');
+    writeLocale('en');
+    expect(readLocale()).toBe('en');
+  });
+
+  it('ignores an invalid stored value', () => {
+    localStorage.setItem('640k-enough-locale', 'fr');
+    expect(readLocale()).toBeNull();
   });
 });

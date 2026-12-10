@@ -61,7 +61,8 @@ Rules that follow from the pillars:
 | File | Responsibility |
 | --- | --- |
 | `src/main.ts` | Entry point; connects Game, Shop and UI |
-| `src/config.ts` | All constants and balance values |
+| `src/config.ts` | All constants and balance values. Pure data: no display text (text lives in `src/i18n.ts`) |
+| `src/i18n.ts` | Typed EN/ES translation catalog, locale detection and locale-aware number formatting (no DOM) |
 | `src/Game.ts` | Loop, state, sector progression, canvas input |
 | `src/Grid.ts` | Blocks of the current sector, collision search, grid drawing |
 | `src/BitBlock.ts` | A single bit: value, health, protected look, reward, drawing |
@@ -98,6 +99,11 @@ Rules that follow from the pillars:
   Format 6 (0.14.0) adds `introSeen`. Format 7 (0.16.0) adds closed tip IDs.
   Formats 1-6 are still accepted.
   Formats 1-4 migrate by regenerating the current Cell; formats 5-7 keep their grid.
+- The chosen language is stored by `Save.ts` under the dedicated `LOCALE.key`
+  (`640k-enough-locale`), separate from the save and the sound settings key, so a
+  language change never touches progress or mute. The best record may store the
+  location as `bestBank`/`bestChip`/`bestCell` numbers and keeps the old
+  `bestLocation` string as a fallback.
 
 ### Pulse types
 

@@ -81,7 +81,8 @@ export class Intro {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly options: IntroOptions;
-  private readonly characters = Array.from(INTRO.text);
+  private text: string;
+  private characters: string[];
 
   private lastTime: number | null = null;
   private running = false;
@@ -101,11 +102,20 @@ export class Intro {
     this.canvas = canvas;
     this.ctx = get2d(canvas);
     this.options = options;
+    this.text = '';
+    this.characters = [];
 
     this.canvas.width = AVATAR.width;
     this.canvas.height = AVATAR.height;
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, AVATAR.width, AVATAR.height);
+  }
+
+  // Swap the dialogue text (for example, on a language change). Restarting is
+  // up to the caller through start().
+  setText(text: string): void {
+    this.text = text;
+    this.characters = Array.from(text);
   }
 
   start(): void {
@@ -142,7 +152,7 @@ export class Intro {
     this.visible = this.characters.length;
     this.typing = false;
     this.mouth = 'closed';
-    this.options.onText(INTRO.text);
+    this.options.onText(this.text);
     this.draw();
   }
 

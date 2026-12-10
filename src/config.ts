@@ -142,14 +142,8 @@ export const INITIAL_STATE = {
 };
 
 // Small help cards shown once, when each mechanic first matters.
-export const TIPS = {
-  bits: "Click bits to break them manually. Green '1's give 3x more CPU Cycles than '0's.",
-  shield: 'Steel Shields block pulses. Hit them to knock off all Pins, then hit once more to drop the plate.',
-  protected: 'Bits with steel frames take multiple hits (one pip per hit) and pay multiplied rewards.',
-  map: 'Click the LOCATION card in the top HUD to open the 640K RAM Map and inspect your progress.',
-} as const;
-
-export type TipId = keyof typeof TIPS;
+// Their display text lives in src/i18n.ts.
+export type TipId = 'bits' | 'shield' | 'protected' | 'map';
 
 // Longest frame we simulate, in seconds. Avoids big jumps after a pause.
 export const MAX_DELTA_TIME = 0.05;
@@ -165,23 +159,21 @@ export type UpgradeId =
 
 export interface Upgrade {
   id: UpgradeId;
-  name: string;
-  description: string;
   basePrice: number;
   growth: number;
   maxLevel: number;
 }
 
 // Items in the shop. Price = basePrice * growth ^ level.
-// Keep descriptions short: they share one line with the level.
+// Their display names and descriptions live in src/i18n.ts.
 export const UPGRADES: readonly Upgrade[] = [
-  { id: 'extraPulse', name: 'Extra Pulse', description: 'One more pulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
-  { id: 'pulseSpeed', name: 'Pulse Speed', description: '+10% speed', basePrice: 80, growth: 1.5, maxLevel: 10 },
-  { id: 'pulseDamage', name: 'Pulse Damage', description: '+1 damage', basePrice: 120, growth: 2, maxLevel: 9 },
-  { id: 'piercingPulse', name: 'Piercing Pulse', description: 'Goes through bits', basePrice: 800, growth: 2.4, maxLevel: 5 },
-  { id: 'explosivePulse', name: 'Blast Pulse', description: 'Breaks 3x3 bits', basePrice: 600, growth: 2.2, maxLevel: 5 },
-  { id: 'clickSize', name: 'Click Size', description: 'Bigger click', basePrice: 100, growth: 3, maxLevel: 4 },
-  { id: 'clickBonus', name: 'Click Bonus', description: '+1 per click bit', basePrice: 60, growth: 1.7, maxLevel: 10 },
+  { id: 'extraPulse', basePrice: 50, growth: 1.6, maxLevel: 49 },
+  { id: 'pulseSpeed', basePrice: 80, growth: 1.5, maxLevel: 10 },
+  { id: 'pulseDamage', basePrice: 120, growth: 2, maxLevel: 9 },
+  { id: 'piercingPulse', basePrice: 800, growth: 2.4, maxLevel: 5 },
+  { id: 'explosivePulse', basePrice: 600, growth: 2.2, maxLevel: 5 },
+  { id: 'clickSize', basePrice: 100, growth: 3, maxLevel: 4 },
+  { id: 'clickBonus', basePrice: 60, growth: 1.7, maxLevel: 10 },
 ];
 
 // Speed added per Pulse Speed level (0.1 = 10% of the starting speed).
@@ -194,15 +186,15 @@ export type AchievementCategoryId = 'memory' | 'shields' | 'pulses' | 'cycles';
 
 export interface AchievementCategory {
   id: AchievementCategoryId;
-  name: string;
 }
 
 // Achievements are grouped in the sidebar in this order.
+// Group headings live in src/i18n.ts.
 export const ACHIEVEMENT_CATEGORIES: readonly AchievementCategory[] = [
-  { id: 'memory', name: 'Memory Milestones' },
-  { id: 'shields', name: 'Shields & Pins' },
-  { id: 'pulses', name: 'Pulses & Upgrades' },
-  { id: 'cycles', name: 'CPU Cycles' },
+  { id: 'memory' },
+  { id: 'shields' },
+  { id: 'pulses' },
+  { id: 'cycles' },
 ];
 
 export type AchievementCondition =
@@ -215,11 +207,30 @@ export type AchievementCondition =
   | 'allUpgrades'
   | 'finished';
 
+export type AchievementId =
+  | 'firstBit'
+  | 'firstByte'
+  | 'cellCleared'
+  | 'kilobyteClub'
+  | 'memoryBank'
+  | 'halfwayThere'
+  | 'enoughForAnybody'
+  | 'looseScrew'
+  | 'unscrewed'
+  | 'heavyDuty'
+  | 'demolitionExpert'
+  | 'secondPulse'
+  | 'swarm'
+  | 'overclocked'
+  | 'fullSpec'
+  | 'pocketChange'
+  | 'processorPower'
+  | 'megaHertz'
+  | 'gigaHertz';
+
 export interface AchievementDefinition {
-  id: string;
+  id: AchievementId;
   category: AchievementCategoryId;
-  name: string;
-  description: string;
   condition: AchievementCondition;
   threshold: number;
   reward: number;
@@ -227,29 +238,30 @@ export interface AchievementDefinition {
 
 // Each achievement unlocks once and pays its reward in CPU Cycles.
 // condition is either a counter name, 'allUpgrades' or 'finished'.
+// Display names and descriptions live in src/i18n.ts, keyed by id.
 export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
-  { id: 'firstBit', category: 'memory', name: 'First Bit', description: 'Destroy your first bit.', condition: 'bitsCleared', threshold: 1, reward: 25 },
-  { id: 'firstByte', category: 'memory', name: 'First Byte', description: 'Destroy 8 bits in total.', condition: 'bitsCleared', threshold: 8, reward: 100 },
-  { id: 'cellCleared', category: 'memory', name: 'Cell Cleared', description: 'Clear your first Cell (64 Bytes).', condition: 'sectorsCleared', threshold: 1, reward: 500 },
-  { id: 'kilobyteClub', category: 'memory', name: 'Kilobyte Club', description: 'Clear your first Chip (1 KB).', condition: 'sectorsCleared', threshold: 16, reward: 5000 },
-  { id: 'memoryBank', category: 'memory', name: 'Memory Bank', description: 'Clear your first Bank (64 KB).', condition: 'sectorsCleared', threshold: 1024, reward: 100000 },
-  { id: 'halfwayThere', category: 'memory', name: 'Halfway There', description: 'Reach 320 KB of cleared memory.', condition: 'sectorsCleared', threshold: 5120, reward: 500000 },
-  { id: 'enoughForAnybody', category: 'memory', name: 'Enough For Anybody', description: 'Clear the entire 640 KB System.', condition: 'finished', threshold: 1, reward: 5000000 },
+  { id: 'firstBit', category: 'memory', condition: 'bitsCleared', threshold: 1, reward: 25 },
+  { id: 'firstByte', category: 'memory', condition: 'bitsCleared', threshold: 8, reward: 100 },
+  { id: 'cellCleared', category: 'memory', condition: 'sectorsCleared', threshold: 1, reward: 500 },
+  { id: 'kilobyteClub', category: 'memory', condition: 'sectorsCleared', threshold: 16, reward: 5000 },
+  { id: 'memoryBank', category: 'memory', condition: 'sectorsCleared', threshold: 1024, reward: 100000 },
+  { id: 'halfwayThere', category: 'memory', condition: 'sectorsCleared', threshold: 5120, reward: 500000 },
+  { id: 'enoughForAnybody', category: 'memory', condition: 'finished', threshold: 1, reward: 5000000 },
 
-  { id: 'looseScrew', category: 'shields', name: 'Loose Screw', description: 'Knock off your first Pin from a Shield.', condition: 'pinsKnocked', threshold: 1, reward: 300 },
-  { id: 'unscrewed', category: 'shields', name: 'Unscrewed', description: 'Break your first full Shield plate.', condition: 'platesBroken', threshold: 1, reward: 1500 },
-  { id: 'heavyDuty', category: 'shields', name: 'Heavy Duty', description: 'Break 25 Shield plates.', condition: 'platesBroken', threshold: 25, reward: 15000 },
-  { id: 'demolitionExpert', category: 'shields', name: 'Demolition Expert', description: 'Break 100 Shield plates.', condition: 'platesBroken', threshold: 100, reward: 75000 },
+  { id: 'looseScrew', category: 'shields', condition: 'pinsKnocked', threshold: 1, reward: 300 },
+  { id: 'unscrewed', category: 'shields', condition: 'platesBroken', threshold: 1, reward: 1500 },
+  { id: 'heavyDuty', category: 'shields', condition: 'platesBroken', threshold: 25, reward: 15000 },
+  { id: 'demolitionExpert', category: 'shields', condition: 'platesBroken', threshold: 100, reward: 75000 },
 
-  { id: 'secondPulse', category: 'pulses', name: 'Second Pulse', description: 'Buy your second pulse in the Shop.', condition: 'pulses', threshold: 2, reward: 250 },
-  { id: 'swarm', category: 'pulses', name: 'Swarm', description: 'Have 10 pulses bouncing at the same time.', condition: 'pulses', threshold: 10, reward: 2500 },
-  { id: 'overclocked', category: 'pulses', name: 'Overclocked', description: 'Have 50 pulses bouncing at the same time.', condition: 'pulses', threshold: 50, reward: 25000 },
-  { id: 'fullSpec', category: 'pulses', name: 'Full Spec', description: 'Buy at least one of every upgrade.', condition: 'allUpgrades', threshold: 1, reward: 10000 },
+  { id: 'secondPulse', category: 'pulses', condition: 'pulses', threshold: 2, reward: 250 },
+  { id: 'swarm', category: 'pulses', condition: 'pulses', threshold: 10, reward: 2500 },
+  { id: 'overclocked', category: 'pulses', condition: 'pulses', threshold: 50, reward: 25000 },
+  { id: 'fullSpec', category: 'pulses', condition: 'allUpgrades', threshold: 1, reward: 10000 },
 
-  { id: 'pocketChange', category: 'cycles', name: 'Pocket Change', description: 'Earn 1,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 1000, reward: 200 },
-  { id: 'processorPower', category: 'cycles', name: 'Processor Power', description: 'Earn 50,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 50000, reward: 5000 },
-  { id: 'megaHertz', category: 'cycles', name: 'Mega Hertz', description: 'Earn 1,000,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 1000000, reward: 100000 },
-  { id: 'gigaHertz', category: 'cycles', name: 'Giga Hertz', description: 'Earn 10,000,000 total CPU Cycles.', condition: 'cyclesEarned', threshold: 10000000, reward: 1000000 },
+  { id: 'pocketChange', category: 'cycles', condition: 'cyclesEarned', threshold: 1000, reward: 200 },
+  { id: 'processorPower', category: 'cycles', condition: 'cyclesEarned', threshold: 50000, reward: 5000 },
+  { id: 'megaHertz', category: 'cycles', condition: 'cyclesEarned', threshold: 1000000, reward: 100000 },
+  { id: 'gigaHertz', category: 'cycles', condition: 'cyclesEarned', threshold: 10000000, reward: 1000000 },
 ];
 
 export const ACHIEVEMENT_SETTINGS = {
@@ -283,6 +295,12 @@ export const RECORD = {
   key: '640k-enough-record',
 };
 
+// Player language choice. Kept apart from SOUND.settingsKey (which is
+// rewritten on every mute toggle) and from SAVE, so it survives a reset.
+export const LOCALE = {
+  key: '640k-enough-locale',
+};
+
 // Title screen credits and links.
 export const TITLE = {
   logo: '/logo_da_rounded_mini_64.png',
@@ -291,8 +309,8 @@ export const TITLE = {
 };
 
 // First-run story. The portrait timings live in src/data/intro_avatar.json.
+// The intro text lives in src/i18n.ts.
 export const INTRO = {
-  text: "In 1981, 64 KB was standard, and 640 KB felt like magic. The rumor says: '640K ought to be enough for anybody.' Well, it wasn't. Prove them wrong and wipe every last bit of this 640 KB memory!",
   typeMs: 35, // Time between typed characters
   avatarSize: 128, // CSS pixels; the canvas stays 16 x 16
 };

@@ -3,75 +3,79 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>640K Enough</title>
+    <title data-i18n="meta.title">640K Enough</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230D1117'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%2310B981'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <main class="app">
       <header class="title-bar">
-        <h1>640K Enough</h1>
-        <p>"640K ought to be enough for anybody." Free every bit.</p>
+        <h1 data-i18n="meta.title">640K Enough</h1>
+        <p data-i18n="header.tagline">"640K ought to be enough for anybody." Free every bit.</p>
         <span id="version" class="version"></span>
-        <button type="button" id="intro-button" class="intro-button" aria-label="Open intro">INTRO</button>
+        <button type="button" id="intro-button" class="intro-button" aria-label="Open intro" data-i18n="header.intro" data-i18n-aria="header.openIntro">INTRO</button>
         <button type="button" id="sound-button" class="sound-button"></button>
+        <div class="language-selector" role="group" aria-label="Language" data-i18n-aria="language.group">
+          <button type="button" class="lang-button" data-locale="en" aria-pressed="true" aria-label="Switch to English" data-i18n-aria="language.enAria" data-i18n="language.en">EN</button>
+          <button type="button" class="lang-button" data-locale="es" aria-pressed="false" aria-label="Switch to Spanish" data-i18n-aria="language.esAria" data-i18n="language.es">ES</button>
+        </div>
       </header>
 
-      <section class="hud" aria-label="Game status">
+      <section class="hud" aria-label="Game status" data-i18n-aria="hud.region">
         <div class="stat">
-          <span class="label">Current Chip</span>
+          <span class="label" data-i18n="hud.currentChip">Current Chip</span>
           <span class="value" id="chip-progress">0.0%</span>
-          <div class="cell-progress" aria-label="Current chip progress">
+          <div class="cell-progress" aria-label="Current chip progress" data-i18n-aria="hud.chipProgressAria">
             <div class="cell-progress-fill" id="chip-progress-fill"></div>
           </div>
         </div>
         <div class="stat">
-          <span class="label">Current Bank</span>
+          <span class="label" data-i18n="hud.currentBank">Current Bank</span>
           <span class="value" id="bank-progress">0.0%</span>
-          <div class="cell-progress" aria-label="Current bank progress">
+          <div class="cell-progress" aria-label="Current bank progress" data-i18n-aria="hud.bankProgressAria">
             <div class="cell-progress-fill" id="bank-progress-fill"></div>
           </div>
         </div>
         <div class="stat stat-location">
-          <span class="label">Location</span>
-          <button type="button" id="location-button" class="location-button" aria-label="Open memory map">
+          <span class="label" data-i18n="hud.location">Location</span>
+          <button type="button" id="location-button" class="location-button" aria-label="Open memory map" data-i18n-aria="hud.openMapAria">
             <span class="value location-path" id="location-path">B00 › C00 › CELL 00</span>
             <span class="stat-secondary" id="location-index">Cell 1 / 10,240</span>
           </button>
         </div>
         <div class="stat">
-          <span class="label">RAM cleared</span>
+          <span class="label" data-i18n="hud.ramCleared">RAM cleared</span>
           <span class="value" id="ram-cleared">0.0 / 640 KB</span>
         </div>
         <div class="stat stat-currency">
-          <span class="label">CPU Cycles</span>
+          <span class="label" data-i18n="hud.cpuCycles">CPU Cycles</span>
           <span class="value" id="cycles"></span>
         </div>
       </section>
 
       <section class="screen">
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
-        <canvas id="game-canvas" aria-label="Memory sector. Click a bit to break it."></canvas>
+        <canvas id="game-canvas" aria-label="Memory sector. Click a bit to break it." data-i18n-aria="canvas.sectorAria"></canvas>
         <div id="tip-container" class="tip-container" aria-live="polite"></div>
       </section>
 
       <aside class="shop">
-        <div class="tabs" role="tablist" aria-label="Sidebar">
-          <button type="button" class="tab" id="shop-tab" role="tab" aria-selected="true" aria-controls="shop-panel">Shop</button>
-          <button type="button" class="tab" id="achievements-tab" role="tab" aria-selected="false" aria-controls="achievements-panel" tabindex="-1">Achievements</button>
+        <div class="tabs" role="tablist" aria-label="Sidebar" data-i18n-aria="achievements.sidebarAria">
+          <button type="button" class="tab" id="shop-tab" role="tab" aria-selected="true" aria-controls="shop-panel" data-i18n="shop.tab">Shop</button>
+          <button type="button" class="tab" id="achievements-tab" role="tab" aria-selected="false" aria-controls="achievements-panel" tabindex="-1" data-i18n="achievements.tab">Achievements</button>
         </div>
 
         <section id="shop-panel" role="tabpanel" aria-labelledby="shop-tab">
-          <h2>Shop</h2>
-          <p class="shop-note">Prices in CPU Cycles.</p>
+          <h2 data-i18n="shop.title">Shop</h2>
+          <p class="shop-note" data-i18n="shop.pricesNote">Prices in CPU Cycles.</p>
           <ul id="shop-list"></ul>
-          <p class="shop-note save-note">Your game is saved automatically.</p>
-          <button type="button" id="reset-button" class="reset">Reset game</button>
+          <p class="shop-note save-note" data-i18n="shop.savedNote">Your game is saved automatically.</p>
+          <button type="button" id="reset-button" class="reset" data-i18n="shop.reset">Reset game</button>
         </section>
 
         <section id="achievements-panel" role="tabpanel" aria-labelledby="achievements-tab" hidden>
-          <h2>Achievements</h2>
-          <p class="shop-note">Unlocked achievements pay CPU Cycles automatically.</p>
+          <h2 data-i18n="achievements.title">Achievements</h2>
+          <p class="shop-note" data-i18n="achievements.note">Unlocked achievements pay CPU Cycles automatically.</p>
           <div id="achievement-list" class="achievement-list"></div>
         </section>
       </aside>
@@ -79,62 +83,67 @@
 
     <dialog id="intro" class="intro" aria-labelledby="intro-title">
       <div class="intro-panel">
-        <p id="intro-title" class="intro-title">System Intro</p>
+        <p id="intro-title" class="intro-title" data-i18n="intro.title">System Intro</p>
         <div class="intro-body">
-          <canvas id="intro-avatar" class="intro-avatar" width="16" height="16" role="img" aria-label="Pixel portrait of an 80s engineer"></canvas>
+          <canvas id="intro-avatar" class="intro-avatar" width="16" height="16" role="img" aria-label="Pixel portrait of an 80s engineer" data-i18n-aria="intro.avatarAria"></canvas>
           <p id="intro-text" class="intro-text" aria-live="polite"></p>
         </div>
-        <button type="button" id="intro-start" class="intro-start">START SYSTEM</button>
+        <button type="button" id="intro-start" class="intro-start" data-i18n="intro.start">START SYSTEM</button>
       </div>
     </dialog>
 
     <dialog id="memory-map" class="memory-map">
       <div class="memory-map-head">
         <div>
-          <p class="map-title">640K RAM Map</p>
-          <nav id="map-breadcrumbs" class="map-breadcrumbs" aria-label="Memory map location"></nav>
+          <p class="map-title" data-i18n="map.title">640K RAM Map</p>
+          <nav id="map-breadcrumbs" class="map-breadcrumbs" aria-label="Memory map location" data-i18n-aria="map.breadcrumbsAria"></nav>
           <p class="map-stats" id="map-stats"></p>
         </div>
-        <button type="button" id="map-close" class="map-close">Close</button>
+        <button type="button" id="map-close" class="map-close" data-i18n="map.close">Close</button>
       </div>
       <div id="map-viewport" class="map-viewport"></div>
-      <p class="map-hint" id="map-hint">Left-click to zoom in. Right-click to zoom out. Click the active Cell to return to play.</p>
+      <p class="map-hint" id="map-hint" data-i18n="map.hint">Left-click to zoom in. Right-click to zoom out. Click the active Cell to return to play.</p>
     </dialog>
 
     <dialog id="title-screen" class="title-screen" aria-labelledby="title-screen-heading">
       <div class="title-panel">
-        <span class="title-badge">EST. 1981 // 640 KB</span>
-        <h2 id="title-screen-heading" class="title-heading">640K ENOUGH</h2>
-        <p class="title-subtitle">"Ought to be enough for anybody."</p>
+        <span class="title-badge" data-i18n="title.badge">EST. 1981 // 640 KB</span>
+        <h2 id="title-screen-heading" class="title-heading" data-i18n="title.heading">640K ENOUGH</h2>
+        <p class="title-subtitle" data-i18n="title.subtitle">"Ought to be enough for anybody."</p>
 
         <div class="title-record">
           <div class="title-record-row">
-            <span class="title-record-label">BEST RECORD</span>
+            <span class="title-record-label" data-i18n="title.bestRecord">BEST RECORD</span>
             <span class="title-record-value" id="title-record-ram">0.0 / 640.0 KB (0.0%)</span>
           </div>
           <div class="title-record-row">
-            <span class="title-record-label">FURTHEST SECTOR</span>
+            <span class="title-record-label" data-i18n="title.furthestSector">FURTHEST SECTOR</span>
             <span class="title-record-value" id="title-record-location">B00 › C00 › CELL 00</span>
           </div>
         </div>
 
         <div class="title-actions">
-          <button type="button" id="title-continue" class="title-button title-button-primary">CONTINUE GAME</button>
-          <button type="button" id="title-new" class="title-button">NEW GAME</button>
+          <button type="button" id="title-continue" class="title-button title-button-primary" data-i18n="title.continue">CONTINUE GAME</button>
+          <button type="button" id="title-new" class="title-button" data-i18n="title.newGame">NEW GAME</button>
+        </div>
+
+        <div class="language-selector title-language" role="group" aria-label="Language" data-i18n-aria="language.group">
+          <button type="button" class="lang-button" data-locale="en" aria-pressed="true" aria-label="Switch to English" data-i18n-aria="language.enAria" data-i18n="language.en">EN</button>
+          <button type="button" class="lang-button" data-locale="es" aria-pressed="false" aria-label="Switch to Spanish" data-i18n-aria="language.esAria" data-i18n="language.es">ES</button>
         </div>
 
         <div class="title-footer">
           <div class="title-creator">
             <span class="title-logo-frame">
               <span id="title-logo-fallback" class="title-logo-fallback" aria-hidden="true">DA</span>
-              <img id="title-logo" class="title-logo" alt="Darellanodev logo" width="64" height="64" />
+              <img id="title-logo" class="title-logo" alt="Darellanodev logo" data-i18n-alt="title.logoAria" width="64" height="64" />
             </span>
             <div class="title-creator-text">
-              <span>Created by</span>
+              <span data-i18n="title.createdBy">Created by</span>
               <strong id="title-creator">Darellanodev</strong>
             </div>
           </div>
-          <a id="title-github" class="title-github" href="https://github.com" target="_blank" rel="noopener noreferrer"><span class="title-star">★</span> Star on GitHub</a>
+          <a id="title-github" class="title-github" href="https://github.com" target="_blank" rel="noopener noreferrer"><span class="title-star">★</span> <span data-i18n="title.github">Star on GitHub</span></a>
         </div>
       </div>
     </dialog>
