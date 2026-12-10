@@ -11,6 +11,8 @@ if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #game-canva
 
 const ui = new UI();
 const sound = new Sound(readMuted());
+const saved = readSave();
+const closedTips = new Set<string>(saved?.tips ?? []);
 const game = new Game(
   canvas,
   refresh,
@@ -22,19 +24,22 @@ const game = new Game(
     refresh();
     save();
   },
+  (id) => {
+    if (closedTips.has(id)) return;
+    ui.queueTip(id);
+  },
 );
 const shop = new Shop(game);
 let savingEnabled = true;
 let introSeen = false;
 let gameStarted = false;
 let record: BestRecord | null = null;
-const saved = readSave();
 record = readRecord();
 
 function save() {
   // Never store a run before the player has chosen to start or resume one.
   if (!savingEnabled || !gameStarted) return;
-  writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen });
+  writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen, tips: [...closedTips] });
   saveRecord();
 }
 
@@ -77,6 +82,7 @@ function continueGame(): void {
 // NEW GAME: erase the saved run and open the System Intro first.
 function newGame(): void {
   deleteSave();
+  closedTips.clear();
   introSeen = false;
   ui.closeTitleScreen();
   ui.openIntro(true);
@@ -129,6 +135,10 @@ ui.bindIntro(
   () => sound.playVoice(),
 );
 ui.bindTitleScreen(continueGame, newGame);
+ui.onTipClosed = (id) => {
+  closedTips.add(id);
+  save();
+};
 
 // Start from a fresh run. The saved run is only loaded if the player continues.
 ui.createAchievements(game.getAchievementItems());

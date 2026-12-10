@@ -6,6 +6,7 @@ import {
   TOTAL_BITS,
   TOTAL_SECTORS,
   TITLE,
+  TIPS,
 } from './config.js';
 import {
   MemoryMap,
@@ -15,7 +16,7 @@ import {
   toGlobalIndex,
 } from './MemoryMap.js';
 import type { AchievementItem } from './Achievements.js';
-import type { AchievementDefinition, UpgradeId } from './config.js';
+import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
 import type { HudState, MapData } from './types.js';
@@ -103,6 +104,12 @@ export class UI {
   achievementRows = new Map<string, AchievementRow>();
   visibleToasts: HTMLElement[] = [];
   toastQueue: AchievementDefinition[] = [];
+  tipContainer = byId('tip-container');
+  tipQueue: TipId[] = [];
+  visibleTip: HTMLElement | null = null;
+  activeTipId: TipId | null = null;
+  tipCloseTimer: ReturnType<typeof setTimeout> | null = null;
+  onTipClosed: ((id: TipId) => void) | null = null;
   tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 
   constructor() {
@@ -627,6 +634,68 @@ export class UI {
       },
       { once: true },
     );
+  }
+
+  queueTip(id: TipId): void {
+    if (this.activeTipId === id || this.tipQueue.includes(id)) return;
+    this.tipQueue.push(id);
+    this.drainTips();
+  }
+
+  drainTips(): void {
+    if (this.visibleTip || this.tipQueue.length === 0) return;
+    const id = this.tipQueue.shift();
+    if (!id) return;
+
+    const tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.setAttribute('role', 'status');
+
+    const header = document.createElement('div');
+    header.className = 'tip-header';
+    const label = createText('span', 'TIP', 'tip-label');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'tip-close';
+    close.textContent = 'Close';
+    close.setAttribute('aria-label', 'Close tip');
+    close.addEventListener('click', () => this.dismissTip());
+    header.append(label, close);
+
+    const text = createText('p', TIPS[id], 'tip-text');
+    tip.append(header, text);
+    this.tipContainer.append(tip);
+
+    this.visibleTip = tip;
+    this.activeTipId = id;
+    globalThis.requestAnimationFrame(() => {
+      tip.classList.add('tip-visible');
+    });
+  }
+
+  dismissTip(): void {
+    const tip = this.visibleTip;
+    const id = this.activeTipId;
+    if (!tip || !id) return;
+
+    let done = false;
+    const finish = (): void => {
+      if (done) return;
+      done = true;
+      tip.remove();
+      this.visibleTip = null;
+      this.activeTipId = null;
+      this.onTipClosed?.(id);
+      this.tipCloseTimer = globalThis.setTimeout(() => {
+        this.drainTips();
+      }, 300);
+    };
+
+    tip.classList.remove('tip-visible');
+    tip.classList.add('tip-leaving');
+    tip.addEventListener('transitionend', finish, { once: true });
+    // Fallback in case the transition does not fire (reduced motion).
+    globalThis.setTimeout(finish, 350);
   }
 }
 

@@ -95,8 +95,9 @@ Rules that follow from the pillars:
   strings (base 36, one character per bit). Format 3 (0.9.0) adds achievement
   progress and counters. Format 4 (0.10.0) adds shield plates and Pins.
   Format 5 (0.12.0) stores active-bit state for 32x24 patterned Cells.
-  Format 6 (0.14.0) adds `introSeen`. Formats 1-5 are still accepted.
-  Formats 1-4 migrate by regenerating the current Cell; format 5 keeps its grid.
+  Format 6 (0.14.0) adds `introSeen`. Format 7 (0.16.0) adds closed tip IDs.
+  Formats 1-6 are still accepted.
+  Formats 1-4 migrate by regenerating the current Cell; formats 5-7 keep their grid.
 
 ### Pulse types
 

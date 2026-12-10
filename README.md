@@ -142,11 +142,23 @@ npm run preview    # serve the production build
 | **0.14.1** (done) | Center the intro modal on screen |
 | **0.15.0** (done) | Title screen: CONTINUE / NEW GAME, best record and credits |
 | **0.15.1** (done) | Center the RAM Map modal on screen |
-| 0.16.0 | Offline progress |
-| 0.17.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.16.0** (done) | Contextual TIP cards replace the static hint: four progressive tips with a queue |
+| 0.17.0 | Offline progress |
+| 0.18.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.16.0
+
+- The static help text under the board is replaced by small contextual **TIP**
+  cards. They appear at the bottom-left of the play area, and you close each one
+  with its **Close** button.
+- Four progressive tips teach the game as it happens: clicking bits, steel
+  Shields, steel-framed protected Bits and opening the 640K RAM Map after the first
+  Cell. Only one card shows at a time; the rest wait in a queue and never repeat.
+- Closed tips are saved, so they do not show again. A full Reset clears them.
+- Save format 7 adds the closed tip IDs; older saves still load.
 
 ### 0.15.1
 

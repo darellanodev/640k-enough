@@ -69,7 +69,6 @@ strong {
 
 .title-bar p,
 .version,
-.hint,
 .shop-note {
   color: var(--muted);
 }
@@ -212,10 +211,6 @@ strong {
   aspect-ratio: 8 / 5; /* Same ratio as CANVAS in config.js */
   cursor: crosshair;
   touch-action: manipulation;
-}
-
-.screen .hint {
-  text-align: center;
 }
 
 .shop {
@@ -421,6 +416,68 @@ strong {
 .toast.toast-leaving {
   opacity: 0;
   transform: translateX(12px);
+}
+
+.tip-container {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10;
+  width: min(320px, calc(100% - 24px));
+  pointer-events: none;
+}
+
+.tip {
+  pointer-events: auto;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.tip.tip-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.tip.tip-leaving {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.tip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 2px solid var(--border);
+}
+
+.tip-label {
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+
+.tip-close {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+.tip-close:hover {
+  border-color: var(--accent);
+}
+
+.tip-text {
+  margin: 0;
+  padding: 6px 10px;
 }
 
 .intro {
@@ -697,6 +754,10 @@ button.map-card:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .map-here-label {
     animation: none;
+  }
+
+  .tip {
+    transition: none;
   }
 }
 

@@ -141,6 +141,16 @@ export const INITIAL_STATE = {
   pulses: 1,
 };
 
+// Small help cards shown once, when each mechanic first matters.
+export const TIPS = {
+  bits: "Click bits to break them manually. Green '1's give 3x more CPU Cycles than '0's.",
+  shield: 'Steel Shields block pulses. Hit them to knock off all Pins, then hit once more to drop the plate.',
+  protected: 'Bits with steel frames take multiple hits (one pip per hit) and pay multiplied rewards.',
+  map: 'Click the LOCATION card in the top HUD to open the 640K RAM Map and inspect your progress.',
+} as const;
+
+export type TipId = keyof typeof TIPS;
+
 // Longest frame we simulate, in seconds. Avoids big jumps after a pause.
 export const MAX_DELTA_TIME = 0.05;
 
@@ -264,7 +274,7 @@ export const MAP = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 6, // Increase if the shape of the saved data changes.
+  format: 7, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

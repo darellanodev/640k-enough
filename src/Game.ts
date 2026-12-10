@@ -26,7 +26,7 @@ import {
   UPGRADES,
   MAP,
 } from './config.js';
-import type { AchievementDefinition, SoundName } from './config.js';
+import type { AchievementDefinition, SoundName, TipId } from './config.js';
 
 const formatNumber = new Intl.NumberFormat('en-US');
 
@@ -42,6 +42,7 @@ export class Game {
   onStateChange: (state: HudState) => void;
   onSound: (name: SoundName) => void;
   onAchievement: ((achievement: AchievementDefinition) => void) | null;
+  onTip: ((id: TipId) => void) | null;
 
   state: GameState = {
     bitsLeft: TOTAL_BITS,
@@ -66,6 +67,7 @@ export class Game {
   needsLegacyReconcile = false;
   pendingAdvance = false;
   paused = false;
+  tipsFired = new Set<TipId>();
 
   // What the pulses report. Created once, not on every frame.
   pulseEvents: PulseEvents = {
@@ -85,12 +87,14 @@ export class Game {
     onStateChange: (state: HudState) => void,
     onSound: (name: SoundName) => void,
     onAchievement: ((achievement: AchievementDefinition) => void) | null = null,
+    onTip: ((id: TipId) => void) | null = null,
   ) {
     this.canvas = canvas;
     this.ctx = get2d(canvas);
     this.onStateChange = onStateChange;
     this.onSound = onSound;
     this.onAchievement = onAchievement;
+    this.onTip = onTip;
 
     this.bindInput();
     this.resize();
@@ -98,6 +102,9 @@ export class Game {
   }
 
   start(): void {
+    // The first tip appears only when the play board is shown.
+    this.emitTip('bits');
+    this.checkTips();
     requestAnimationFrame(this.loop);
   }
 
@@ -190,6 +197,20 @@ export class Game {
       for (const achievement of unlocked) this.onAchievement?.(achievement);
     }
     return unlocked;
+  }
+
+  // Report a tip once, so the queue never repeats it.
+  emitTip(id: TipId): void {
+    if (this.tipsFired.has(id)) return;
+    this.tipsFired.add(id);
+    this.onTip?.(id);
+  }
+
+  // Fire any tip that matches the current sector contents.
+  checkTips(): void {
+    if (this.grid.shields.length > 0) this.emitTip('shield');
+    if (this.grid.blocks.some((block) => block.armored && block.alive)) this.emitTip('protected');
+    if (this.achievements.stats.sectorsCleared >= 1) this.emitTip('map');
   }
 
   setUpgradeLevels(levels: LevelMap): void {
@@ -342,6 +363,7 @@ export class Game {
       this.grid.generate(this.state.sector);
       this.pulses.forEach((pulse) => pulse.reset());
     }
+    this.checkTips();
     this.stateChanged = true;
   }
 

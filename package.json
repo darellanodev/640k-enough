@@ -1,7 +1,7 @@
 {
   "name": "640k-enough",
   "private": true,
-  "version": "0.15.1",
+  "version": "0.16.0",
   "packageManager": "pnpm@10.12.4",
   "description": "An incremental Breakout-style game about clearing 640 KB of RAM, one bit at a time.",
   "type": "module",

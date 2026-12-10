@@ -148,9 +148,16 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 - Container: anchored inside `.screen` (game area), top-right (`top: 12px`, `right: 12px`, `z-index: 10`), width `min(320px, calc(100% - 24px))`, stacked column, `pointer-events: none`.
 - Toast: panel bg, `2px solid var(--accent)`, hard shadow `3px 3px 0`, compact left-aligned text, VT323 styling preserved.
-- Behavior: max 3 visible (`ACHIEVEMENT_SETTINGS.maxToasts`), queue extras, show ~4200 ms, stack vertically without overlap, enter by fading/sliding in from the right and leave by fading/sliding out to the right (`.toast-visible` / `.toast-leaving`). Placement keeps the canvas frame and bottom hint unobstructed.
+- Behavior: max 3 visible (`ACHIEVEMENT_SETTINGS.maxToasts`), queue extras, show ~4200 ms, stack vertically without overlap, enter by fading/sliding in from the right and leave by fading/sliding out to the right (`.toast-visible` / `.toast-leaving`). Placement keeps the canvas frame unobstructed.
 
-### 4.6 Modal (Memory Map)
+### 4.6 Tips
+
+- Container: anchored inside `.screen` (game area), bottom-left (`left: 12px`, `bottom: 12px`, `z-index: 10`), width `min(320px, calc(100% - 24px))`, `pointer-events: none`.
+- Card: panel bg, `2px solid var(--border)`, hard shadow `3px 3px 0`, VT323 styling preserved; `pointer-events: auto` so the Close control works.
+- Header: `TIP` label (`--accent`, letter-spacing) on the left, compact `Close` button on the right (bg `--bg`, `2px` border, hover border `--accent`); text below in simple English.
+- Behavior: only one card is visible at a time and the player closes it with the Close button (canvas clicks do not dismiss it). Pending tips wait in a first-in-first-out queue with no duplicates and the next card appears ~300 ms after Close. Enter by fading/sliding up from below (`translateY(12px)`), over `0.25s` (`.tip-visible` / `.tip-leaving`). Closed tip IDs are saved so each tip is shown once; reduced motion disables the transition.
+
+### 4.7 Modal (Memory Map)
 
 - Native `<dialog class="memory-map">`.
 - Panel: `width: min(92vw, 880px)`, `max-height: 90vh`, panel bg, 3 px border, `6px 6px 0` shadow.
@@ -160,7 +167,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Viewport: System canvas (`image-rendering: pixelated`, max-width 640px, cursor zoom-in) or card grids (Banks 5 cols, Chips 8 cols, Cells 4 cols).
 - Close affordances: Close button and Escape (native dialog). Clicking the active Cell closes and returns to play.
 
-### 4.7 Intro Modal
+### 4.8 Intro Modal
 
 - Native `<dialog class="intro">`, opened before the first game and from the `INTRO` button.
 - Centering: the dialog fills the viewport as a transparent grid and centers `.intro-panel` both ways.
@@ -169,7 +176,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Dialogue: VT323, readable size, fixed minimum height, typed letter by letter. Clicking the panel completes the text. `START SYSTEM` is a full-width accent button with the standard hard shadow.
 - Portrait: `80s_engineer` palette and four 16x16 frames from `src/data/intro_avatar.json`; eyes and mouth animate independently. Reduced motion disables blinking.
 
-### 4.8 Canvas / In-Game Visuals
+### 4.9 Canvas / In-Game Visuals
 
 - Canvas: logical `960x600` (`8/5`), CSS scaled; `cursor: crosshair`; touch-action `manipulation`.
 - Bit blocks: raised pixel tile (light top/left, shade bottom/right). `0` is dark slate, `1` is green. Protected bits add steel frame + pips (one pip per health left).
@@ -180,7 +187,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Shield: semi-transparent plate (`alpha 0.55`) + perimeter pins; falling pins/plate fade out.
 - Memory map drawing: crisp 1-pixel cells/colors by status; active cell marked with `mapHere`.
 
-### 4.9 Title Screen
+### 4.10 Title Screen
 
 - Native `<dialog class="title-screen">`, opened on every launch with the game paused behind it.
 - Centering: the dialog fills the viewport as a transparent grid and centers `.title-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented so the choice is explicit.
@@ -211,7 +218,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 5.3 Main Screen and Right Sidebar
 
-- Screen (left): canvas + hint, vertical stack, gap `8px`; hint centered and muted.
+- Screen (left): the canvas fills the screen area; the TIP card is absolutely positioned at the bottom-left inside it (see 4.6).
 - Canvas sizing: `width: min(100%, max(320px, (100vh - 214px) * 1.6));` keeps it visible without overflowing short windows.
 - Shop (right): sticky `top: 16px`, `align-self: start`, `max-height: calc(100vh - 185px)`, `overflow-y: auto`, padding `6px 12px 8px`.
 - Shop list: vertical grid, gap `8px`; notes use muted color and small vertical margin.

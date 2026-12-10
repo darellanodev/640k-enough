@@ -15,8 +15,8 @@ export interface GameSave extends GridSave {
   achievements: AchievementData;
 }
 
-// What is written: the game, the shop levels and the intro flag.
-export type SaveData = GameSave & { levels: LevelMap; introSeen: boolean };
+// What is written: the game, the shop levels, the intro flag and closed tips.
+export type SaveData = GameSave & { levels: LevelMap; introSeen: boolean; tips: string[] };
 
 // What localStorage holds after the checks in isValid(). Old formats lack some fields.
 interface StoredSave {
@@ -29,6 +29,7 @@ interface StoredSave {
   shields?: ShieldData[];
   achievements?: unknown;
   introSeen?: boolean;
+  tips?: string[];
   levels: Record<string, number>;
 }
 
@@ -58,6 +59,7 @@ export function readSave(): LoadedSave | null {
       needsRegeneration: upgraded.format < 5,
       achievements: normalizeAchievements(upgraded.achievements),
       introSeen: upgraded.introSeen === true,
+      tips: Array.isArray(upgraded.tips) ? upgraded.tips.filter((tip): tip is string => typeof tip === 'string') : [],
     };
   } catch {
     return null;
@@ -179,7 +181,7 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||

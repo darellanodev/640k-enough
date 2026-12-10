@@ -54,6 +54,37 @@ describe('save migration', () => {
     expect(save?.introSeen).toBe(true);
     expect(save?.needsRegeneration).toBe(false);
   });
+
+  it('loads a format 7 save and keeps closed tips', () => {
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, tips: ['bits', 'shield'], ...storedSave() }));
+
+    const save = readSave();
+    expect(save?.format).toBe(SAVE.format);
+    expect(save?.tips).toEqual(['bits', 'shield']);
+  });
+
+  it('drops junk entries from stored tips', () => {
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, tips: ['bits', 42, null, 'map'], ...storedSave() }));
+
+    const save = readSave();
+    expect(save?.tips).toEqual(['bits', 'map']);
+  });
+
+  it('defaults tips to an empty list for older saves', () => {
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: 5, ...storedSave() }));
+
+    const save = readSave();
+    expect(save?.tips).toEqual([]);
+  });
+
+  it('accepts a format 1 save and marks it for regeneration', () => {
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: 1, ...storedSave() }));
+
+    const save = readSave();
+    expect(save?.format).toBe(1);
+    expect(save?.needsRegeneration).toBe(true);
+    expect(save?.tips).toEqual([]);
+  });
 });
 
 describe('best record', () => {
