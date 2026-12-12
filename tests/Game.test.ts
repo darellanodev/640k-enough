@@ -52,6 +52,16 @@ function lockAchievements(game: Game): void {
 }
 
 describe('temporary piercing pulse', () => {
+  it('setAutoBuyPiercing updates state for UI/save', () => {
+    const game = makeGame();
+    expect(game.state.autoBuyPiercing).toBe(false);
+    game.setAutoBuyPiercing(true);
+    expect(game.autoBuyPiercing).toBe(true);
+    expect(game.state.autoBuyPiercing).toBe(true);
+    game.setAutoBuyPiercing(false);
+    expect(game.state.autoBuyPiercing).toBe(false);
+  });
+
   it('buys one temporary piercing pulse and charges the price', () => {
     const game = makeGame();
     fund(game);

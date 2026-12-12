@@ -154,11 +154,17 @@ npm run preview    # serve the production build
 | **0.17.1** (done) | Pulse Damage keeps piercing while power remains; the reserve refills on every bounce |
 | **0.18.0** (done) | Per-pulse-type upgrades: independent Damage, Speed and Size for Normal, Blast and Piercing pulses |
 | **0.19.0** (done) | Temporary Piercing Pulse per Cell, refund of the old unlock and Auto-buy |
+| **0.19.1** (done) | Fix Temporaries Auto-buy toggle not updating or persisting |
 | 0.20.0 | Offline progress |
 | 0.21.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.19.1
+
+- Fix the Temporaries Auto-buy toggle so it updates, stays checked after shop
+  refresh, and saves with the game.
 
 ### 0.19.0
 

@@ -304,6 +304,7 @@ export class Game {
     this.state.sector = sector;
     this.state.cycles = cycles;
     this.autoBuyPiercing = autoBuyPiercing === true;
+    this.state.autoBuyPiercing = this.autoBuyPiercing;
     this.piercingPurchasedThisSector = 0;
     // Bits left comes from the sector and the grid, so they always agree.
     const destroyed = BITS_PER_SECTOR - this.grid.remaining;
@@ -444,6 +445,7 @@ export class Game {
 
   setAutoBuyPiercing(enabled: boolean): void {
     this.autoBuyPiercing = enabled;
+    this.state.autoBuyPiercing = enabled;
     this.stateChanged = true;
   }
 
