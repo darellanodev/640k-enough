@@ -158,7 +158,6 @@ export type UpgradeId =
   | 'explosivePulseDamage'
   | 'explosivePulseSpeed'
   | 'explosivePulseSize'
-  | 'piercingPulse'
   | 'piercingPulseDamage'
   | 'piercingPulseSpeed'
   | 'piercingPulseSize'
@@ -179,7 +178,6 @@ export interface Upgrade {
 export const UPGRADES: readonly Upgrade[] = [
   { id: 'extraPulse', group: 'general', basePrice: 50, growth: 1.6, maxLevel: 49 },
   { id: 'explosivePulse', group: 'general', basePrice: 600, growth: 2.2, maxLevel: 5 },
-  { id: 'piercingPulse', group: 'general', basePrice: 800, growth: 2.4, maxLevel: 5 },
   { id: 'clickSize', group: 'general', basePrice: 100, growth: 3, maxLevel: 4 },
   { id: 'clickBonus', group: 'general', basePrice: 60, growth: 1.7, maxLevel: 10 },
   { id: 'normalPulseDamage', group: 'normal', basePrice: 120, growth: 2, maxLevel: Infinity },
@@ -188,10 +186,28 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: 'explosivePulseDamage', group: 'blast', basePrice: 180, growth: 2.1, maxLevel: Infinity },
   { id: 'explosivePulseSpeed', group: 'blast', basePrice: 120, growth: 1.6, maxLevel: 10 },
   { id: 'explosivePulseSize', group: 'blast', basePrice: 200, growth: 1.9, maxLevel: 6 },
-  { id: 'piercingPulseDamage', group: 'piercing', basePrice: 220, growth: 2.2, maxLevel: Infinity },
+  { id: 'piercingPulseDamage', group: 'piercing', basePrice: 220, growth: 2.2, maxLevel: 5 },
   { id: 'piercingPulseSpeed', group: 'piercing', basePrice: 140, growth: 1.6, maxLevel: 10 },
   { id: 'piercingPulseSize', group: 'piercing', basePrice: 220, growth: 1.9, maxLevel: 6 },
 ];
+
+export interface TemporaryUpgrade {
+  id: 'piercingPulse';
+  basePrice: number;
+  growth: number;
+  sectorLimit: number;
+}
+
+export const TEMPORARY_UPGRADES = {
+  piercingPulse: {
+    id: 'piercingPulse',
+    basePrice: 400,
+    growth: 1.35,
+    sectorLimit: 3,
+  },
+} as const satisfies Record<string, TemporaryUpgrade>;
+
+export type TemporaryUpgradeId = keyof typeof TEMPORARY_UPGRADES;
 
 export const SPEED_PER_LEVEL = 0.1;
 export const DAMAGE_PER_LEVEL = 1;
@@ -301,7 +317,7 @@ export const MAP = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 8, // Increase if the shape of the saved data changes.
+  format: 9, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

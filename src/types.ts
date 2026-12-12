@@ -33,6 +33,18 @@ export interface GameState {
   sector: number;
   cycles: number;
   finished: boolean;
+  autoBuyPiercing: boolean;
+}
+
+// A temporary upgrade that lasts until the current Cell is cleared.
+export interface TemporaryPiercingItem {
+  name: string;
+  description: string;
+  price: number;
+  count: number;
+  limit: number;
+  affordable: boolean;
+  canBuy: boolean;
 }
 
 // What the HUD shows: the game state plus text ready to display.

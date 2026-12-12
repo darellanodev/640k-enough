@@ -96,7 +96,6 @@ const en = {
   upgrades: {
     extraPulse: { name: 'Extra Pulse', description: 'One more pulse' },
     explosivePulse: { name: 'Blast Pulse', description: 'Unlocks blast pulses' },
-    piercingPulse: { name: 'Piercing Pulse', description: 'Unlocks piercing pulses' },
     clickSize: { name: 'Click Size', description: 'Bigger click' },
     clickBonus: { name: 'Click Bonus', description: '+1 per click bit' },
     normalPulseDamage: { name: 'Normal Damage', description: '+1 normal pulse damage' },
@@ -108,6 +107,12 @@ const en = {
     piercingPulseDamage: { name: 'Piercing Damage', description: '+1 piercing pulse damage' },
     piercingPulseSpeed: { name: 'Piercing Speed', description: '+10% piercing pulse speed' },
     piercingPulseSize: { name: 'Piercing Size', description: '+1 piercing pulse size' },
+  },
+  temporaries: {
+    title: 'Temporaries',
+    note: 'Lasts until the current Cell is cleared.',
+    autoBuy: 'Auto-buy',
+    piercingPulse: { name: 'Piercing Pulse', description: 'One piercing pulse for this Cell' },
   },
   tips: {
     label: 'TIP',
@@ -252,7 +257,6 @@ const es: Messages = {
   upgrades: {
     extraPulse: { name: 'Pulso extra', description: 'Un pulso más' },
     explosivePulse: { name: 'Pulso explosivo', description: 'Desbloquea pulsos explosivos' },
-    piercingPulse: { name: 'Pulso perforante', description: 'Desbloquea pulsos perforantes' },
     clickSize: { name: 'Tamaño del clic', description: 'Clic más grande' },
     clickBonus: { name: 'Bono de clic', description: '+1 por bit clicado' },
     normalPulseDamage: { name: 'Daño normal', description: '+1 de daño del pulso normal' },
@@ -264,6 +268,12 @@ const es: Messages = {
     piercingPulseDamage: { name: 'Daño perforante', description: '+1 de daño del pulso perforante' },
     piercingPulseSpeed: { name: 'Velocidad perforante', description: '+10% de velocidad del pulso perforante' },
     piercingPulseSize: { name: 'Tamaño perforante', description: '+1 de tamaño del pulso perforante' },
+  },
+  temporaries: {
+    title: 'Temporales',
+    note: 'Dura hasta que se libere la Celda actual.',
+    autoBuy: 'Auto-comprar',
+    piercingPulse: { name: 'Pulso perforante', description: 'Un pulso perforante para esta Celda' },
   },
   tips: {
     label: 'CONSEJO',

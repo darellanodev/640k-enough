@@ -14,6 +14,7 @@ export interface GameSave extends GridSave {
   sector: number;
   cycles: number;
   achievements: AchievementData;
+  autoBuyPiercing: boolean;
 }
 
 // What is written: the game, the shop levels, the intro flag and closed tips.
@@ -31,13 +32,15 @@ interface StoredSave {
   achievements?: unknown;
   introSeen?: boolean;
   tips?: string[];
+  autoBuyPiercing?: boolean;
   levels: Record<string, number>;
 }
 
 // What readSave() returns, ready for Game.load() and Shop.load().
-export interface LoadedSave extends Omit<StoredSave, 'achievements'> {
+export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPiercing'> {
   needsRegeneration: boolean;
   achievements: AchievementData | undefined;
+  autoBuyPiercing: boolean;
 }
 
 export function writeSave(data: SaveData): void {
@@ -54,13 +57,15 @@ export function readSave(): LoadedSave | null {
     const data: unknown = JSON.parse(localStorage.getItem(SAVE.key) ?? 'null');
     if (!isValid(data)) return null;
     const upgraded = upgradeOldNames(data);
+    const migrated = migrateTemporaryPiercing(upgraded);
     return {
-      ...upgraded,
+      ...migrated,
       // Format 5 is the last change to the Cell grid. Format 6 only adds introSeen.
-      needsRegeneration: upgraded.format < 5,
-      achievements: normalizeAchievements(upgraded.achievements),
-      introSeen: upgraded.introSeen === true,
-      tips: Array.isArray(upgraded.tips) ? upgraded.tips.filter((tip): tip is string => typeof tip === 'string') : [],
+      needsRegeneration: migrated.format < 5,
+      achievements: normalizeAchievements(migrated.achievements),
+      introSeen: migrated.introSeen === true,
+      tips: Array.isArray(migrated.tips) ? migrated.tips.filter((tip): tip is string => typeof tip === 'string') : [],
+      autoBuyPiercing: migrated.autoBuyPiercing === true,
     };
   } catch {
     return null;
@@ -168,6 +173,14 @@ function clampLevel(id: string, value: number): number {
   return Math.min(value, upgrade.maxLevel);
 }
 
+function geometricSum(basePrice: number, growth: number, fromLevel: number, count: number): number {
+  let total = 0;
+  for (let level = fromLevel; level < fromLevel + count; level++) {
+    total += Math.floor(basePrice * growth ** level);
+  }
+  return total;
+}
+
 function migratePulseUpgrades(levels: Record<string, number>): Record<string, number> {
   const next = { ...levels };
   const oldSpeed = next.pulseSpeed;
@@ -197,6 +210,30 @@ function upgradeOldNames(data: StoredSave): StoredSave {
   if (extraBall !== undefined) levels.extraPulse = extraBall;
   if (ballSpeed !== undefined) levels.pulseSpeed = ballSpeed;
   return { ...data, levels: migratePulseUpgrades(levels) };
+}
+
+function migrateTemporaryPiercing(data: StoredSave): StoredSave {
+  const levels = { ...data.levels };
+  let cycles = data.cycles;
+  if (data.format < 9) {
+    const oldPiercing = levels.piercingPulse;
+    if (typeof oldPiercing === 'number' && oldPiercing > 0) {
+      cycles += geometricSum(800, 2.4, 0, oldPiercing);
+    }
+    delete levels.piercingPulse;
+
+    const piercingDamage = levels.piercingPulseDamage;
+    if (typeof piercingDamage === 'number' && piercingDamage > 5) {
+      cycles += geometricSum(220, 2.2, 5, piercingDamage - 5);
+      levels.piercingPulseDamage = 5;
+    }
+  }
+  return {
+    ...data,
+    cycles,
+    levels,
+    autoBuyPiercing: data.autoBuyPiercing === true,
+  };
 }
 
 function isCount(value: unknown): value is number {
@@ -236,12 +273,13 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||
     (Array.isArray(saved.shields) && saved.shields.every((shield) => isValidShieldData(shield)));
   const hasHealth = format >= 2 ? (isHealthString(saved.health) && isHealthString(saved.maxHealth)) : true;
+  const autoBuyValid = format < 9 || typeof saved.autoBuyPiercing === 'boolean';
   const levels = saved.levels;
   return (
     shieldsValid &&
@@ -251,6 +289,7 @@ function isValid(data: unknown): data is StoredSave {
     saved.sector <= TOTAL_SECTORS &&
     isBitString(saved.bits) &&
     hasHealth &&
+    autoBuyValid &&
     typeof levels === 'object' &&
     levels !== null &&
     Object.values(levels).every(isCount)

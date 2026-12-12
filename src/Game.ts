@@ -10,7 +10,7 @@ import type { Shield, KnockedPin } from './Shield.js';
 import type { LevelMap } from './Shop.js';
 import type { GameSave, LoadedSave } from './Save.js';
 import { get2d } from './PixelArt.js';
-import type { GameState, HudState, MapBit, MapData, Point, PulseType } from './types.js';
+import type { GameState, HudState, MapBit, MapData, Point, PulseType, TemporaryPiercingItem } from './types.js';
 import {
   PULSE,
   CANVAS,
@@ -24,6 +24,7 @@ import {
   INITIAL_STATE,
   MAX_DELTA_TIME,
   UPGRADES,
+  TEMPORARY_UPGRADES,
   MAP,
 } from './config.js';
 import type { AchievementDefinition, SoundName, TipId } from './config.js';
@@ -48,6 +49,7 @@ export class Game {
     sector: 1,
     cycles: INITIAL_STATE.cycles,
     finished: false,
+    autoBuyPiercing: false,
   };
   stateChanged = true;
 
@@ -70,6 +72,8 @@ export class Game {
   pendingAdvance = false;
   paused = false;
   tipsFired = new Set<TipId>();
+  autoBuyPiercing = false;
+  piercingPurchasedThisSector = 0;
 
   // What the pulses report. Created once, not on every frame.
   pulseEvents: PulseEvents = {
@@ -286,10 +290,11 @@ export class Game {
       cycles: this.state.cycles,
       ...this.grid.serialize(),
       achievements: this.achievements.serialize(),
+      autoBuyPiercing: this.autoBuyPiercing,
     };
   }
 
-  load({ sector, cycles, bits, health, maxHealth, shields, achievements, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'needsRegeneration'>): void {
+  load({ sector, cycles, bits, health, maxHealth, shields, achievements, autoBuyPiercing, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'autoBuyPiercing' | 'needsRegeneration'>): void {
     this.loading = true;
     this.needsLegacyReconcile = !achievements;
     this.grid.generate(sector);
@@ -298,6 +303,8 @@ export class Game {
     }
     this.state.sector = sector;
     this.state.cycles = cycles;
+    this.autoBuyPiercing = autoBuyPiercing === true;
+    this.piercingPurchasedThisSector = 0;
     // Bits left comes from the sector and the grid, so they always agree.
     const destroyed = BITS_PER_SECTOR - this.grid.remaining;
     this.state.bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - destroyed;
@@ -334,10 +341,48 @@ export class Game {
     return true;
   }
 
-  addPulse(type?: PulseType): void {
-    const pulse = new Pulse(type);
+  addPulse(type?: PulseType, temporary = false): void {
+    const pulse = new Pulse(type, temporary);
     this.applyPulseStats(pulse);
     this.pulses.push(pulse);
+  }
+
+  getTemporaryPiercingPrice(): number {
+    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
+    return Math.floor(upgrade.basePrice * upgrade.growth ** this.piercingPurchasedThisSector);
+  }
+
+  canBuyTemporaryPiercing(): boolean {
+    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
+    return this.piercingPurchasedThisSector < upgrade.sectorLimit && this.state.cycles >= this.getTemporaryPiercingPrice();
+  }
+
+  buyTemporaryPiercing(): boolean {
+    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
+    if (this.piercingPurchasedThisSector >= upgrade.sectorLimit) return false;
+    if (!this.spend(this.getTemporaryPiercingPrice())) return false;
+    this.piercingPurchasedThisSector++;
+    this.addPulse('piercing', true);
+    this.checkAchievements();
+    this.stateChanged = true;
+    return true;
+  }
+
+  getTemporaryPiercingItem(): TemporaryPiercingItem {
+    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
+    const text = messages().temporaries.piercingPulse;
+    const price = this.getTemporaryPiercingPrice();
+    const maxed = this.piercingPurchasedThisSector >= upgrade.sectorLimit;
+    const affordable = !maxed && this.state.cycles >= price;
+    return {
+      name: text.name,
+      description: text.description,
+      price,
+      count: this.piercingPurchasedThisSector,
+      limit: upgrade.sectorLimit,
+      affordable,
+      canBuy: affordable,
+    };
   }
 
   private applyPulseStats(pulse: Pulse): void {
@@ -385,10 +430,26 @@ export class Game {
     if (!this.state.finished) {
       this.state.sector++;
       this.grid.generate(this.state.sector);
+      this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
       this.pulses.forEach((pulse) => pulse.reset());
+      this.piercingPurchasedThisSector = 0;
+      this.autoBuyTemporaryPiercing();
+    } else {
+      this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
+      this.piercingPurchasedThisSector = 0;
     }
     this.checkTips();
     this.stateChanged = true;
+  }
+
+  setAutoBuyPiercing(enabled: boolean): void {
+    this.autoBuyPiercing = enabled;
+    this.stateChanged = true;
+  }
+
+  private autoBuyTemporaryPiercing(): void {
+    if (!this.autoBuyPiercing) return;
+    this.buyTemporaryPiercing();
   }
 
   // Manual damage from a click or tap.

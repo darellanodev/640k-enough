@@ -53,11 +53,12 @@ starting point of this game.
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
 - Use the two tabs on the right (below the game on small screens). **Shop** sells
-  upgrades in groups: **General** (Extra Pulse, Blast Pulse, Piercing Pulse,
-  Click Size and Click Bonus) and per pulse type (**Normal**, **Blast**,
-  **Piercing**) with independent **Damage**, **Speed** and **Size** upgrades.
-  Blast/Piercing unlocks add one pulse of that type, and Blast still breaks a
-  3 x 3 area.
+  upgrades in groups: **General** (Extra Pulse, Blast Pulse, Click Size and Click
+  Bonus), per pulse type (**Normal**, **Blast**, **Piercing**) with independent
+  **Damage**, **Speed** and **Size** upgrades, and **Temporaries**. A temporary
+  **Piercing Pulse** lasts until the current Cell is cleared: buy up to three per
+  Cell, or turn on **Auto-buy** to buy one when each new Cell starts. Blast still
+  breaks a 3 x 3 area.
 - **Achievements** shows 19 goals in four groups. Each one pays CPU Cycles once
   when completed and shows a short notice on screen.
 - Click the **Location** card in the HUD to open the **640K RAM Map**. It starts
@@ -152,11 +153,25 @@ npm run preview    # serve the production build
 | **0.17.0** (done) | Bilingual UI (English/Spanish): typed translations, language selector and instant switching |
 | **0.17.1** (done) | Pulse Damage keeps piercing while power remains; the reserve refills on every bounce |
 | **0.18.0** (done) | Per-pulse-type upgrades: independent Damage, Speed and Size for Normal, Blast and Piercing pulses |
-| 0.19.0 | Offline progress |
-| 0.20.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.19.0** (done) | Temporary Piercing Pulse per Cell, refund of the old unlock and Auto-buy |
+| 0.20.0 | Offline progress |
+| 0.21.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.19.0
+
+- The Piercing Pulse is now a temporary upgrade. It costs 400 CPU Cycles, each
+  buy in the same Cell costs 35% more, and it lasts until the Cell is cleared.
+  Buy up to three per Cell; the counter resets on every new Cell.
+- New **Temporaries** section in the Shop with the temporary Piercing Pulse
+  control and an **Auto-buy** toggle. When enabled, one pulse is bought at the
+  start of each new Cell if it is affordable, and the choice is saved.
+- Piercing Damage is capped at level 5, matching the strongest protected bits.
+- The old permanent Piercing Pulse unlock was removed. Save format 9 refunds its
+  cost and any Piercing Damage above level 5, and stores the Auto-buy choice.
+  Older saves (1-8) still load.
 
 ### 0.18.0
 

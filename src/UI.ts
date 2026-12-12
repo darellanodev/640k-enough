@@ -18,7 +18,7 @@ import type { AchievementItem } from './Achievements.js';
 import type { AchievementDefinition, TipId, UpgradeGroup, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
-import type { HudState, MapData } from './types.js';
+import type { HudState, MapData, TemporaryPiercingItem } from './types.js';
 import { get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
@@ -112,6 +112,12 @@ export class UI {
   onTitleNew: (() => void) | null = null;
   shopList = byId('shop-list');
   shopButtons = new Map<UpgradeId, ShopRow>();
+  temporaryButton = byId<HTMLButtonElement>('buy-temporary-piercing');
+  temporaryName = byId('temporary-piercing-name');
+  temporaryDescription = byId('temporary-piercing-description');
+  temporaryPrice = byId('temporary-piercing-price');
+  temporaryCount = byId('temporary-piercing-count');
+  autoBuyPiercing = byId<HTMLInputElement>('autobuy-piercing');
   version = byId('version');
   achievementList = byId('achievement-list');
   toastContainer = byId('toast-container');
@@ -635,6 +641,20 @@ export class UI {
     this.locationIndex.textContent = state.locationIndex;
     this.ramCleared.textContent = state.ramCleared;
     this.cycles.textContent = formatNumber(state.cycles);
+  }
+
+  bindTemporaryPiercing(onBuy: () => void, onAutoBuy: (enabled: boolean) => void): void {
+    this.temporaryButton.addEventListener('click', onBuy);
+    this.autoBuyPiercing.addEventListener('change', () => onAutoBuy(this.autoBuyPiercing.checked));
+  }
+
+  updateTemporaryPiercing(item: TemporaryPiercingItem, autoBuy: boolean): void {
+    this.temporaryName.textContent = item.name;
+    this.temporaryDescription.textContent = item.description;
+    this.temporaryPrice.textContent = formatNumber(item.price);
+    this.temporaryCount.textContent = `${item.count}/${item.limit}`;
+    this.temporaryButton.disabled = !item.canBuy;
+    this.autoBuyPiercing.checked = autoBuy;
   }
 
   // Create the buttons once. onBuy(id) is called on click.

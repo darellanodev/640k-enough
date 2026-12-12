@@ -354,6 +354,45 @@ strong {
   color: var(--cyan);
 }
 
+.temporaries {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid var(--border);
+}
+
+.temporaries-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.temporaries h3 {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.shop .temporary-button {
+  margin-top: 8px;
+}
+
 .achievement-category {
   margin-top: 4px;
   font-size: 20px;

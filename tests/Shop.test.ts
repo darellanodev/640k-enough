@@ -59,7 +59,7 @@ describe('Shop per-type upgrades', () => {
     expect(game.setPulseSpeed).not.toHaveBeenCalledWith('normal', expect.anything());
   });
 
-  it('applies unlock upgrades by adding a pulse of that type', () => {
+  it('applies permanent unlock upgrades by adding a pulse of that type', () => {
     const game = {
       state: { cycles: 0, pulses: 1 },
       spend: vi.fn(() => true),
@@ -79,7 +79,7 @@ describe('Shop per-type upgrades', () => {
     });
 
     expect(game.addPulse).toHaveBeenCalledWith('explosive');
-    expect(game.addPulse).toHaveBeenCalledWith('piercing');
-    expect(game.addPulse).toHaveBeenCalledTimes(3);
+    expect(game.addPulse).not.toHaveBeenCalledWith('piercing');
+    expect(game.addPulse).toHaveBeenCalledTimes(1);
   });
 });

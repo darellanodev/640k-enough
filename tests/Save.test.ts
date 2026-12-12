@@ -94,9 +94,9 @@ describe('save migration', () => {
     expect(save?.format).toBe(7);
     expect(save?.needsRegeneration).toBe(false);
     expect(save?.sector).toBe(9);
-    expect(save?.cycles).toBe(1234);
+    expect(save?.cycles).toBe(1234 + 800);
     expect(save?.levels.extraPulse).toBe(2);
-    expect(save?.levels.piercingPulse).toBe(1);
+    expect(save?.levels.piercingPulse).toBeUndefined();
     expect(save?.levels.clickBonus).toBe(4);
     const speedMax = UPGRADES.find((upgrade) => upgrade.id === 'normalPulseSpeed')?.maxLevel ?? 0;
     expect(save?.levels.normalPulseSpeed).toBe(speedMax);
@@ -112,8 +112,49 @@ describe('save migration', () => {
     expect(save?.levels.pulseDamage).toBeUndefined();
   });
 
+  it('refunds removed piercing pulse levels and clamps piercing damage on migration', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 8,
+        ...storedSave({
+          cycles: 100,
+          levels: {
+            piercingPulse: 2,
+            piercingPulseDamage: 7,
+          },
+        }),
+      }),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(8);
+    expect(save?.levels.piercingPulse).toBeUndefined();
+    expect(save?.levels.piercingPulseDamage).toBe(5);
+    expect(save?.cycles).toBe(100 + 2720 + 11337 + 24943);
+    expect(save?.autoBuyPiercing).toBe(false);
+  });
+
+  it('loads a format 9 save and keeps auto-buy state', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 9,
+        autoBuyPiercing: true,
+        ...storedSave({
+          levels: { piercingPulseDamage: 5 },
+        }),
+      }),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(9);
+    expect(save?.autoBuyPiercing).toBe(true);
+    expect(save?.levels.piercingPulseDamage).toBe(5);
+  });
+
   it('drops junk entries from stored tips', () => {
-    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, tips: ['bits', 42, null, 'map'], ...storedSave() }));
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, autoBuyPiercing: false, tips: ['bits', 42, null, 'map'], ...storedSave() }));
 
     const save = readSave();
     expect(save?.tips).toEqual(['bits', 'map']);

@@ -20,6 +20,7 @@ const sprites: Partial<Record<PulseType, HTMLCanvasElement>> = {}; // One per ty
 // An electric pulse, drawn as a ball. It bounces on walls and blocks by itself.
 export class Pulse {
   type: PulseType;
+  temporary = false;
   radius = PULSE.radius;
   speed = PULSE.speed;
   damage = PULSE.damage;
@@ -38,8 +39,9 @@ export class Pulse {
   idleTime = 0; // Seconds since the last hit
   private bouncedThisStep = false; // A bit bounce already happened in this sub-step
 
-  constructor(type: PulseType = 'normal') {
+  constructor(type: PulseType = 'normal', temporary = false) {
     this.type = type;
+    this.temporary = temporary;
     this.reset();
   }
 

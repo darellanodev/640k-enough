@@ -69,6 +69,22 @@
           <h2 data-i18n="shop.title">Shop</h2>
           <p class="shop-note" data-i18n="shop.pricesNote">Prices in CPU Cycles.</p>
           <ul id="shop-list"></ul>
+          <div class="temporaries">
+            <div class="temporaries-head">
+              <h3 id="temporaries-title" data-i18n="temporaries.title">Temporaries</h3>
+              <label class="toggle" for="autobuy-piercing">
+                <span id="autobuy-piercing-label" data-i18n="temporaries.autoBuy">Auto-buy</span>
+                <input type="checkbox" id="autobuy-piercing" />
+              </label>
+            </div>
+            <p class="shop-note" id="temporaries-note" data-i18n="temporaries.note">Lasts until the current Cell is cleared.</p>
+            <button type="button" id="buy-temporary-piercing" class="temporary-button">
+              <strong id="temporary-piercing-name"></strong>
+              <span id="temporary-piercing-price" class="price"></span>
+              <span id="temporary-piercing-description"></span>
+              <span id="temporary-piercing-count" class="level"></span>
+            </button>
+          </div>
           <p class="shop-note save-note" data-i18n="shop.savedNote">Your game is saved automatically.</p>
           <button type="button" id="reset-button" class="reset" data-i18n="shop.reset">Reset game</button>
         </section>

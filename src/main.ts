@@ -99,6 +99,7 @@ function newGame(): void {
 function refresh(state = game.getState()) {
   ui.update(state);
   ui.updateShop(shop.getItems());
+  ui.updateTemporaryPiercing(game.getTemporaryPiercingItem(), game.state.autoBuyPiercing);
 }
 
 ui.setVersion(__APP_VERSION__);
@@ -109,6 +110,20 @@ ui.createShop(shop.getItems(), (id) => {
     save();
   }
 });
+ui.bindTemporaryPiercing(
+  () => {
+    if (game.buyTemporaryPiercing()) {
+      sound.play('buy');
+      refresh();
+      save();
+    }
+  },
+  (enabled) => {
+    game.setAutoBuyPiercing(enabled);
+    refresh();
+    save();
+  },
+);
 ui.bindSound(sound.muted, () => {
   sound.muted = !sound.muted;
   writeMuted(sound.muted);
@@ -162,6 +177,7 @@ ui.createAchievements(game.getAchievementItems());
 refresh();
 
 // The title screen is the front door for every launch.
+ui.updateTemporaryPiercing(game.getTemporaryPiercingItem(), game.state.autoBuyPiercing);
 ui.openTitleScreen(saved !== null, record);
 
 // Save often, and also when the player leaves or hides the page.
