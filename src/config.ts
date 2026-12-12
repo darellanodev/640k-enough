@@ -176,19 +176,19 @@ export interface Upgrade {
 
 // The order here is the order shown in the Shop. Reorder with care.
 export const UPGRADES: readonly Upgrade[] = [
-  { id: 'extraPulse', group: 'general', basePrice: 50, growth: 1.6, maxLevel: 49 },
-  { id: 'explosivePulse', group: 'general', basePrice: 600, growth: 2.2, maxLevel: 5 },
-  { id: 'clickSize', group: 'general', basePrice: 100, growth: 3, maxLevel: 4 },
-  { id: 'clickBonus', group: 'general', basePrice: 60, growth: 1.7, maxLevel: 10 },
+  { id: 'extraPulse', group: 'general', basePrice: 50, growth: 1.22, maxLevel: 49 },
+  { id: 'explosivePulse', group: 'general', basePrice: 600, growth: 3.2, maxLevel: 5 },
+  { id: 'clickSize', group: 'general', basePrice: 100, growth: 3.5, maxLevel: 4 },
+  { id: 'clickBonus', group: 'general', basePrice: 60, growth: 1.55, maxLevel: 20 },
   { id: 'normalPulseDamage', group: 'normal', basePrice: 120, growth: 2, maxLevel: Infinity },
-  { id: 'normalPulseSpeed', group: 'normal', basePrice: 80, growth: 1.5, maxLevel: 10 },
-  { id: 'normalPulseSize', group: 'normal', basePrice: 150, growth: 1.8, maxLevel: 6 },
+  { id: 'normalPulseSpeed', group: 'normal', basePrice: 80, growth: 1.9, maxLevel: 15 },
+  { id: 'normalPulseSize', group: 'normal', basePrice: 150, growth: 4.3, maxLevel: 6 },
   { id: 'explosivePulseDamage', group: 'blast', basePrice: 180, growth: 2.1, maxLevel: Infinity },
-  { id: 'explosivePulseSpeed', group: 'blast', basePrice: 120, growth: 1.6, maxLevel: 10 },
-  { id: 'explosivePulseSize', group: 'blast', basePrice: 200, growth: 1.9, maxLevel: 6 },
-  { id: 'piercingPulseDamage', group: 'piercing', basePrice: 220, growth: 2.2, maxLevel: 5 },
-  { id: 'piercingPulseSpeed', group: 'piercing', basePrice: 140, growth: 1.6, maxLevel: 10 },
-  { id: 'piercingPulseSize', group: 'piercing', basePrice: 220, growth: 1.9, maxLevel: 6 },
+  { id: 'explosivePulseSpeed', group: 'blast', basePrice: 120, growth: 1.95, maxLevel: 15 },
+  { id: 'explosivePulseSize', group: 'blast', basePrice: 200, growth: 4.6, maxLevel: 6 },
+  { id: 'piercingPulseDamage', group: 'piercing', basePrice: 1200, growth: 2.4, maxLevel: 5 },
+  { id: 'piercingPulseSpeed', group: 'piercing', basePrice: 140, growth: 1.95, maxLevel: 15 },
+  { id: 'piercingPulseSize', group: 'piercing', basePrice: 220, growth: 5, maxLevel: 6 },
 ];
 
 export interface TemporaryUpgrade {
@@ -201,7 +201,7 @@ export interface TemporaryUpgrade {
 export const TEMPORARY_UPGRADES = {
   piercingPulse: {
     id: 'piercingPulse',
-    basePrice: 400,
+    basePrice: 1000,
     growth: 1.35,
     sectorLimit: 3,
   },

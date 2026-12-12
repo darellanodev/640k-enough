@@ -1,0 +1,174 @@
+import { describe, it, expect, vi } from 'vitest';
+import { ACHIEVEMENTS, TEMPORARY_UPGRADES, UPGRADES } from '../src/config.js';
+import type { Upgrade, UpgradeId } from '../src/config.js';
+import { Shop } from '../src/Shop.js';
+import type { ShopGame } from '../src/Shop.js';
+
+function findUpgrade(id: UpgradeId): Upgrade {
+  const upgrade = UPGRADES.find((entry) => entry.id === id);
+  if (!upgrade) throw new Error(`The ${id} upgrade is missing from config.ts`);
+  return upgrade;
+}
+
+// Mirrors Shop.getPrice(): floor(basePrice * growth ** level).
+function priceAt(upgrade: Upgrade, level: number): number {
+  return Math.floor(upgrade.basePrice * upgrade.growth ** level);
+}
+
+function costSum(upgrade: Upgrade): number {
+  let total = 0;
+  for (let level = 0; level < upgrade.maxLevel; level++) {
+    total += priceAt(upgrade, level);
+  }
+  return total;
+}
+
+function achievementReward(id: string): number {
+  const achievement = ACHIEVEMENTS.find((entry) => entry.id === id);
+  if (!achievement) throw new Error(`The ${id} achievement is missing from config.ts`);
+  return achievement.reward;
+}
+
+function makeShopGame(overrides: Partial<ShopGame> = {}): ShopGame {
+  return {
+    state: { cycles: 1_000_000, pulses: 1 },
+    spend: vi.fn(() => true),
+    addPulse: vi.fn(),
+    setPulseSpeed: vi.fn(),
+    setPulseDamage: vi.fn(),
+    setPulseRadius: vi.fn(),
+    setUpgradeLevels: vi.fn(),
+    clickSize: 0,
+    clickBonus: 0,
+    piercingUnlocked: false,
+    ...overrides,
+  } as unknown as ShopGame;
+}
+
+describe('Economy opening', () => {
+  it('funds the first level of every opening upgrade from the starting achievements', () => {
+    const openingIds: UpgradeId[] = [
+      'extraPulse',
+      'normalPulseSpeed',
+      'normalPulseDamage',
+      'clickSize',
+      'clickBonus',
+    ];
+
+    expect(openingIds.map((id) => findUpgrade(id).basePrice)).toEqual([50, 80, 120, 100, 60]);
+
+    const firstLevelCost = openingIds.reduce((sum, id) => sum + findUpgrade(id).basePrice, 0);
+    const startingRewards =
+      achievementReward('firstBit') +
+      achievementReward('firstByte') +
+      achievementReward('cellCleared') +
+      achievementReward('looseScrew');
+
+    expect(firstLevelCost).toBeLessThanOrEqual(startingRewards);
+  });
+});
+
+describe('Economy capped totals', () => {
+  it('keeps every finite-cap upgrade between 10M and 14M Cycles in total', () => {
+    const total = UPGRADES.filter((upgrade) => Number.isFinite(upgrade.maxLevel)).reduce(
+      (sum, upgrade) => sum + costSum(upgrade),
+      0,
+    );
+
+    expect(total).toBeGreaterThanOrEqual(10_000_000);
+    expect(total).toBeLessThanOrEqual(14_000_000);
+  });
+
+  it('staggers group totals from General to Piercing', () => {
+    // Extra Pulse is excluded: it is a pulse-count upgrade, not a progression gate.
+    const groupTotal = (group: Upgrade['group']): number =>
+      UPGRADES.filter(
+        (upgrade) =>
+          upgrade.group === group &&
+          upgrade.id !== 'extraPulse' &&
+          Number.isFinite(upgrade.maxLevel),
+      ).reduce((sum, upgrade) => sum + costSum(upgrade), 0);
+
+    expect(groupTotal('general')).toBeLessThan(groupTotal('normal'));
+    expect(groupTotal('normal')).toBeLessThan(groupTotal('blast'));
+    expect(groupTotal('blast')).toBeLessThan(groupTotal('piercing'));
+  });
+
+  it('increases Speed and Size totals from Normal to Blast to Piercing', () => {
+    expect(costSum(findUpgrade('normalPulseSpeed'))).toBeLessThan(
+      costSum(findUpgrade('explosivePulseSpeed')),
+    );
+    expect(costSum(findUpgrade('explosivePulseSpeed'))).toBeLessThan(
+      costSum(findUpgrade('piercingPulseSpeed')),
+    );
+    expect(costSum(findUpgrade('normalPulseSize'))).toBeLessThan(
+      costSum(findUpgrade('explosivePulseSize')),
+    );
+    expect(costSum(findUpgrade('explosivePulseSize'))).toBeLessThan(
+      costSum(findUpgrade('piercingPulseSize')),
+    );
+  });
+});
+
+describe('Economy Extra Pulse', () => {
+  it('makes all 49 levels reachable within total run income', () => {
+    const extraPulse = findUpgrade('extraPulse');
+
+    expect(extraPulse.basePrice).toBe(50);
+    expect(extraPulse.maxLevel).toBe(49);
+    expect(extraPulse.growth).toBe(1.22);
+    expect(costSum(extraPulse)).toBeLessThan(48_000_000);
+  });
+
+  it('starts with low early prices', () => {
+    const extraPulse = findUpgrade('extraPulse');
+
+    expect([priceAt(extraPulse, 0), priceAt(extraPulse, 1), priceAt(extraPulse, 2)]).toEqual([
+      50, 61, 74,
+    ]);
+  });
+});
+
+describe('Economy level caps', () => {
+  it('matches Speed, Click Bonus, Size, and Damage caps to mechanics', () => {
+    expect(findUpgrade('normalPulseSpeed').maxLevel).toBe(15);
+    expect(findUpgrade('explosivePulseSpeed').maxLevel).toBe(15);
+    expect(findUpgrade('piercingPulseSpeed').maxLevel).toBe(15);
+    expect(findUpgrade('clickBonus').maxLevel).toBe(20);
+    expect(findUpgrade('normalPulseSize').maxLevel).toBe(6);
+    expect(findUpgrade('explosivePulseSize').maxLevel).toBe(6);
+    expect(findUpgrade('piercingPulseSize').maxLevel).toBe(6);
+    expect(findUpgrade('explosivePulse').maxLevel).toBe(5);
+    expect(findUpgrade('clickSize').maxLevel).toBe(4);
+
+    const piercingDamage = findUpgrade('piercingPulseDamage');
+    expect(piercingDamage.maxLevel).toBe(5);
+    expect(piercingDamage.basePrice).toBe(1200);
+    expect(piercingDamage.growth).toBe(2.4);
+
+    expect(findUpgrade('normalPulseDamage').maxLevel).toBe(Infinity);
+    expect(findUpgrade('explosivePulseDamage').maxLevel).toBe(Infinity);
+  });
+});
+
+describe('Economy Temporary Piercing Pulse', () => {
+  it('stays in the 800-1200 base price range with growth 1.35 and limit 3', () => {
+    const temporary = TEMPORARY_UPGRADES.piercingPulse;
+
+    expect(temporary.basePrice).toBeGreaterThanOrEqual(800);
+    expect(temporary.basePrice).toBeLessThanOrEqual(1200);
+    expect(temporary.growth).toBe(1.35);
+    expect(temporary.sectorLimit).toBe(3);
+  });
+});
+
+describe('Economy save loading', () => {
+  it('clamps a saved level above the new cap and keeps one below a raised cap', () => {
+    const shop = new Shop(makeShopGame());
+
+    shop.load({ normalPulseSpeed: 99, clickBonus: 12 });
+
+    expect(shop.levels.normalPulseSpeed).toBe(15);
+    expect(shop.levels.clickBonus).toBe(12);
+  });
+});

@@ -74,7 +74,7 @@ describe('temporary piercing pulse', () => {
     const bought = game.pulses[game.pulses.length - 1];
     expect(bought.type).toBe('piercing');
     expect(bought.temporary).toBe(true);
-    expect(game.state.cycles).toBe(1_000_000 - 400);
+    expect(game.state.cycles).toBe(1_000_000 - 1000);
   });
 
   it('allows at most three purchases per Cell', () => {

@@ -58,7 +58,9 @@ starting point of this game.
   **Damage**, **Speed** and **Size** upgrades, and **Temporaries**. The **Blast**
   group appears after you buy your first Blast Pulse, and the **Piercing** group
   after the first temporary Piercing Pulse; both stay visible for the rest of the
-  run. A temporary
+  run. Upgrade prices stretch across the whole run: the first minutes stay cheap
+  and fast, while finishing every capped upgrade takes tens of millions of CPU
+  Cycles spread over thousands of sectors. A temporary
   **Piercing Pulse** lasts until the current Cell is cleared: buy up to three per
   Cell, or turn on **Auto-buy** to buy one when each new Cell starts. Blast still
   breaks a 3 x 3 area.
@@ -159,11 +161,32 @@ npm run preview    # serve the production build
 | **0.19.0** (done) | Temporary Piercing Pulse per Cell, refund of the old unlock and Auto-buy |
 | **0.19.1** (done) | Fix Temporaries Auto-buy toggle not updating or persisting |
 | **0.20.0** (done) | Progressive shop unlocking: Blast and Piercing groups appear with their first pulse |
-| 0.21.0 | Offline progress |
-| 0.22.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.21.0** (done) | Economy rebalance: capped upgrades span the whole run, Extra Pulse reachable at level 49 |
+| 0.22.0 | Offline progress |
+| 0.23.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.21.0
+
+- Rebalanced Shop prices so capped upgrades last across the whole run: buying
+  every finite-cap upgrade to its maximum now costs about 14M CPU Cycles,
+  staggered from General to Normal to Blast to Piercing.
+- The opening stays agile: Extra Pulse, Click Size, Click Bonus, Normal Speed
+  and Normal Damage still start at the same low first prices, and the starting
+  achievements fund the first levels.
+- Extra Pulse keeps level 49 for the Overclocked achievement, but its growth is
+  now 1.22, so the full curve costs about 3.9M Cycles instead of an unreachable
+  8.4e11.
+- Speed upgrades now cap at level 15 and Click Bonus at level 20. Size upgrades
+  stay capped at level 6, and Piercing Damage stays capped at level 5 with a
+  higher first price (1200) as a mid-to-late goal. Normal and Blast Damage stay
+  unlimited.
+- The temporary Piercing Pulse now costs 1000 CPU Cycles (growth 1.35, up to
+  three per Cell), so it stays a real decision in mid and late sectors.
+- No save format change: saves from formats 1 to 10 still load, with saved
+  levels clamped to the new caps when needed.
 
 ### 0.20.0
 
