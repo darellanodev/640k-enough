@@ -10,6 +10,22 @@ function createShop(game: ShopGame = {} as ShopGame): Shop {
   return new Shop(game);
 }
 
+function makeShopGame(overrides: Partial<ShopGame> = {}): ShopGame {
+  return {
+    state: { cycles: 1_000_000, pulses: 1 },
+    spend: vi.fn(() => true),
+    addPulse: vi.fn(),
+    setPulseSpeed: vi.fn(),
+    setPulseDamage: vi.fn(),
+    setPulseRadius: vi.fn(),
+    setUpgradeLevels: vi.fn(),
+    clickSize: 0,
+    clickBonus: 0,
+    piercingUnlocked: false,
+    ...overrides,
+  } as unknown as ShopGame;
+}
+
 describe('Shop.getPrice', () => {
   it('returns the base price at level 0', () => {
     const shop = createShop();
@@ -81,5 +97,48 @@ describe('Shop per-type upgrades', () => {
     expect(game.addPulse).toHaveBeenCalledWith('explosive');
     expect(game.addPulse).not.toHaveBeenCalledWith('piercing');
     expect(game.addPulse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Shop progressive unlocking', () => {
+  it('shows only General and Normal on a new game', () => {
+    const shop = new Shop(makeShopGame());
+    const items = shop.getItems();
+
+    expect(items.map((item) => item.id)).toEqual(
+      UPGRADES.filter((upgrade) => upgrade.group === 'general' || upgrade.group === 'normal').map(
+        (upgrade) => upgrade.id,
+      ),
+    );
+    expect(items.every((item) => item.group === 'general' || item.group === 'normal')).toBe(true);
+  });
+
+  it('unlocks Blast after the first Blast Pulse', () => {
+    const shop = new Shop(makeShopGame());
+    expect(shop.getItems().some((item) => item.group === 'blast')).toBe(false);
+
+    shop.levels.explosivePulse = 1;
+
+    expect(shop.getItems().some((item) => item.group === 'blast')).toBe(true);
+  });
+
+  it('blocks buying upgrades of a locked group', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+
+    expect(shop.buy('explosivePulseDamage')).toBe(false);
+    expect(shop.buy('piercingPulseDamage')).toBe(false);
+    expect(game.spend).not.toHaveBeenCalled();
+    expect(shop.levels.explosivePulseDamage).toBe(0);
+    expect(shop.levels.piercingPulseDamage).toBe(0);
+  });
+
+  it('unlocks Piercing once the first temporary Piercing Pulse is bought', () => {
+    const game = makeShopGame({ piercingUnlocked: true });
+    const shop = new Shop(game);
+
+    expect(shop.getItems().some((item) => item.group === 'piercing')).toBe(true);
+    expect(shop.buy('piercingPulseDamage')).toBe(true);
+    expect(game.spend).toHaveBeenCalledTimes(1);
   });
 });

@@ -53,6 +53,10 @@ interface ShopRow {
 
 const SHOP_GROUPS: UpgradeGroup[] = ['general', 'normal', 'blast', 'piercing'];
 
+function visibleShopKey(items: ShopItem[]): string {
+  return items.map((item) => item.id).join(',');
+}
+
 interface AchievementRow {
   row: HTMLElement;
   state: HTMLElement;
@@ -135,6 +139,8 @@ export class UI {
   muted = false;
   soundShow: ((isMuted: boolean) => void) | null = null;
   lastShopItems: ShopItem[] = [];
+  shopOnBuy: ((id: UpgradeId) => void) | null = null;
+  shopVisibleKey = '';
   lastAchievementItems: AchievementItem[] = [];
   lastRecord: BestRecord | null = null;
   tipTextEl: HTMLElement | null = null;
@@ -659,6 +665,8 @@ export class UI {
 
   // Create the buttons once. onBuy(id) is called on click.
   createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void): void {
+    this.shopOnBuy = onBuy;
+    this.shopVisibleKey = visibleShopKey(items);
     this.shopList.replaceChildren();
     this.shopButtons.clear();
     for (const group of SHOP_GROUPS) {
@@ -691,7 +699,14 @@ export class UI {
   }
 
   // Only change text, so buttons are never replaced while the player clicks.
+  // A newly unlocked group changes the visible set, so rebuild just then.
   updateShop(items: ShopItem[]): void {
+    const visibleKey = visibleShopKey(items);
+    if (this.shopOnBuy && visibleKey !== this.shopVisibleKey) {
+      this.createShop(items, this.shopOnBuy);
+      return;
+    }
+    this.shopVisibleKey = visibleKey;
     this.lastShopItems = items;
     this.updateShopText(items);
     for (const item of items) {

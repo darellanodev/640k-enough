@@ -92,6 +92,7 @@ function newGame(): void {
   deleteSave();
   closedTips.clear();
   introSeen = false;
+  game.piercingUnlocked = false;
   ui.closeTitleScreen();
   ui.openIntro(true);
 }

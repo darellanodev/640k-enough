@@ -19,6 +19,7 @@ export type ShopGame = Pick<
   | 'setUpgradeLevels'
   | 'clickSize'
   | 'clickBonus'
+  | 'piercingUnlocked'
 >;
 
 // What the UI needs to show one upgrade.
@@ -53,10 +54,18 @@ export class Shop {
     return Math.floor(upgrade.basePrice * upgrade.growth ** this.levels[upgrade.id]);
   }
 
+  // General and Normal are always open. Blast opens with the first Blast Pulse
+  // and Piercing with the first temporary Piercing Pulse.
+  isGroupUnlocked(group: UpgradeGroup): boolean {
+    if (group === 'blast') return this.levels.explosivePulse >= 1;
+    if (group === 'piercing') return this.game.piercingUnlocked === true;
+    return true;
+  }
+
   // Returns true if the purchase worked.
   buy(id: UpgradeId): boolean {
     const upgrade = UPGRADES.find((item) => item.id === id);
-    if (!upgrade || this.levels[id] >= upgrade.maxLevel) return false;
+    if (!upgrade || !this.isGroupUnlocked(upgrade.group) || this.levels[id] >= upgrade.maxLevel) return false;
     if (!this.game.spend(this.getPrice(upgrade))) return false;
 
     this.levels[id]++;
@@ -120,7 +129,7 @@ export class Shop {
   // What the UI needs to show the list.
   getItems(): ShopItem[] {
     const text = messages().upgrades;
-    return UPGRADES.map((upgrade) => {
+    return UPGRADES.filter((upgrade) => this.isGroupUnlocked(upgrade.group)).map((upgrade) => {
       const level = this.levels[upgrade.id];
       const maxed = level >= upgrade.maxLevel;
       const price = this.getPrice(upgrade);

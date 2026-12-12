@@ -50,6 +50,15 @@ describe('achievement checks', () => {
     expect(ids(unlocked)).toEqual(expect.arrayContaining(['fullSpec', 'enoughForAnybody']));
   });
 
+  it('keeps Full Spec locked when a permanent upgrade has no level', () => {
+    const achievements = new Achievements();
+    const levels = UPGRADES.map(() => 1);
+    levels[0] = 0;
+    const unlocked = achievements.check({ upgradeLevels: levels, finished: false });
+
+    expect(ids(unlocked)).not.toContain('fullSpec');
+  });
+
   it('does not unlock before the threshold', () => {
     const achievements = new Achievements();
     achievements.recordBits(7);

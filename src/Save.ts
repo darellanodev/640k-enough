@@ -15,6 +15,7 @@ export interface GameSave extends GridSave {
   cycles: number;
   achievements: AchievementData;
   autoBuyPiercing: boolean;
+  piercingUnlocked: boolean;
 }
 
 // What is written: the game, the shop levels, the intro flag and closed tips.
@@ -33,14 +34,16 @@ interface StoredSave {
   introSeen?: boolean;
   tips?: string[];
   autoBuyPiercing?: boolean;
+  piercingUnlocked?: boolean;
   levels: Record<string, number>;
 }
 
 // What readSave() returns, ready for Game.load() and Shop.load().
-export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPiercing'> {
+export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked'> {
   needsRegeneration: boolean;
   achievements: AchievementData | undefined;
   autoBuyPiercing: boolean;
+  piercingUnlocked: boolean;
 }
 
 export function writeSave(data: SaveData): void {
@@ -66,6 +69,7 @@ export function readSave(): LoadedSave | null {
       introSeen: migrated.introSeen === true,
       tips: Array.isArray(migrated.tips) ? migrated.tips.filter((tip): tip is string => typeof tip === 'string') : [],
       autoBuyPiercing: migrated.autoBuyPiercing === true,
+      piercingUnlocked: derivePiercingUnlocked(migrated),
     };
   } catch {
     return null;
@@ -236,6 +240,17 @@ function migrateTemporaryPiercing(data: StoredSave): StoredSave {
   };
 }
 
+function derivePiercingUnlocked(data: StoredSave): boolean {
+  if (data.format >= 10) return data.piercingUnlocked === true;
+  const levels = data.levels;
+  return (
+    (levels.piercingPulseDamage ?? 0) > 0 ||
+    (levels.piercingPulseSpeed ?? 0) > 0 ||
+    (levels.piercingPulseSize ?? 0) > 0 ||
+    data.autoBuyPiercing === true
+  );
+}
+
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
@@ -273,13 +288,14 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||
     (Array.isArray(saved.shields) && saved.shields.every((shield) => isValidShieldData(shield)));
   const hasHealth = format >= 2 ? (isHealthString(saved.health) && isHealthString(saved.maxHealth)) : true;
   const autoBuyValid = format < 9 || typeof saved.autoBuyPiercing === 'boolean';
+  const piercingValid = format < 10 || typeof saved.piercingUnlocked === 'boolean';
   const levels = saved.levels;
   return (
     shieldsValid &&
@@ -290,6 +306,7 @@ function isValid(data: unknown): data is StoredSave {
     isBitString(saved.bits) &&
     hasHealth &&
     autoBuyValid &&
+    piercingValid &&
     typeof levels === 'object' &&
     levels !== null &&
     Object.values(levels).every(isCount)

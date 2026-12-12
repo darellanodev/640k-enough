@@ -74,6 +74,8 @@ export class Game {
   tipsFired = new Set<TipId>();
   autoBuyPiercing = false;
   piercingPurchasedThisSector = 0;
+  // Stays true for the rest of the run once the first Piercing Pulse is bought.
+  piercingUnlocked = false;
 
   // What the pulses report. Created once, not on every frame.
   pulseEvents: PulseEvents = {
@@ -291,10 +293,11 @@ export class Game {
       ...this.grid.serialize(),
       achievements: this.achievements.serialize(),
       autoBuyPiercing: this.autoBuyPiercing,
+      piercingUnlocked: this.piercingUnlocked,
     };
   }
 
-  load({ sector, cycles, bits, health, maxHealth, shields, achievements, autoBuyPiercing, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'autoBuyPiercing' | 'needsRegeneration'>): void {
+  load({ sector, cycles, bits, health, maxHealth, shields, achievements, autoBuyPiercing, piercingUnlocked, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked' | 'needsRegeneration'>): void {
     this.loading = true;
     this.needsLegacyReconcile = !achievements;
     this.grid.generate(sector);
@@ -305,6 +308,7 @@ export class Game {
     this.state.cycles = cycles;
     this.autoBuyPiercing = autoBuyPiercing === true;
     this.state.autoBuyPiercing = this.autoBuyPiercing;
+    this.piercingUnlocked = piercingUnlocked === true;
     this.piercingPurchasedThisSector = 0;
     // Bits left comes from the sector and the grid, so they always agree.
     const destroyed = BITS_PER_SECTOR - this.grid.remaining;
@@ -363,6 +367,7 @@ export class Game {
     if (this.piercingPurchasedThisSector >= upgrade.sectorLimit) return false;
     if (!this.spend(this.getTemporaryPiercingPrice())) return false;
     this.piercingPurchasedThisSector++;
+    this.piercingUnlocked = true;
     this.addPulse('piercing', true);
     this.checkAchievements();
     this.stateChanged = true;

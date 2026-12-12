@@ -87,6 +87,7 @@ function saveData(overrides: Record<string, unknown> = {}): Record<string, unkno
     health: '1'.repeat(BITS_PER_SECTOR),
     maxHealth: '1'.repeat(BITS_PER_SECTOR),
     autoBuyPiercing: false,
+    piercingUnlocked: false,
     levels: {},
     ...overrides,
   };

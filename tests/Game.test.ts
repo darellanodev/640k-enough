@@ -155,3 +155,39 @@ describe('temporary piercing pulse', () => {
     expect(game.achievements.completed.has('fullSpec')).toBe(false);
   });
 });
+
+describe('progressive shop unlock', () => {
+  it('starts locked and unlocks on the first temporary Piercing purchase', () => {
+    const game = makeGame();
+    fund(game);
+    expect(game.piercingUnlocked).toBe(false);
+
+    game.buyTemporaryPiercing();
+
+    expect(game.piercingUnlocked).toBe(true);
+  });
+
+  it('stays unlocked after a Cell clear removes the temporary pulse', () => {
+    const game = makeGame();
+    fund(game);
+    game.buyTemporaryPiercing();
+
+    game.pendingAdvance = true;
+    game.advanceSector();
+
+    expect(game.pulses.some((pulse) => pulse.temporary)).toBe(false);
+    expect(game.piercingUnlocked).toBe(true);
+  });
+
+  it('unlocks through auto-buy on a new Cell', () => {
+    const game = makeGame();
+    fund(game);
+    game.setAutoBuyPiercing(true);
+
+    game.pendingAdvance = true;
+    game.advanceSector();
+
+    expect(game.piercingPurchasedThisSector).toBe(1);
+    expect(game.piercingUnlocked).toBe(true);
+  });
+});

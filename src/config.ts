@@ -317,7 +317,7 @@ export const MAP = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 9, // Increase if the shape of the saved data changes.
+  format: 10, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

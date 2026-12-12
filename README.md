@@ -55,7 +55,10 @@ starting point of this game.
 - Use the two tabs on the right (below the game on small screens). **Shop** sells
   upgrades in groups: **General** (Extra Pulse, Blast Pulse, Click Size and Click
   Bonus), per pulse type (**Normal**, **Blast**, **Piercing**) with independent
-  **Damage**, **Speed** and **Size** upgrades, and **Temporaries**. A temporary
+  **Damage**, **Speed** and **Size** upgrades, and **Temporaries**. The **Blast**
+  group appears after you buy your first Blast Pulse, and the **Piercing** group
+  after the first temporary Piercing Pulse; both stay visible for the rest of the
+  run. A temporary
   **Piercing Pulse** lasts until the current Cell is cleared: buy up to three per
   Cell, or turn on **Auto-buy** to buy one when each new Cell starts. Blast still
   breaks a 3 x 3 area.
@@ -155,11 +158,23 @@ npm run preview    # serve the production build
 | **0.18.0** (done) | Per-pulse-type upgrades: independent Damage, Speed and Size for Normal, Blast and Piercing pulses |
 | **0.19.0** (done) | Temporary Piercing Pulse per Cell, refund of the old unlock and Auto-buy |
 | **0.19.1** (done) | Fix Temporaries Auto-buy toggle not updating or persisting |
-| 0.20.0 | Offline progress |
-| 0.21.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.20.0** (done) | Progressive shop unlocking: Blast and Piercing groups appear with their first pulse |
+| 0.21.0 | Offline progress |
+| 0.22.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.20.0
+
+- The Shop now shows the **Blast** group only after the first Blast Pulse and the
+  **Piercing** group only after the first temporary Piercing Pulse. The Piercing
+  group stays visible after the Cell is cleared, for the rest of the run.
+- Locked groups cannot be bought, even by code, and their headings stay hidden.
+- The save format is now 10 and stores the Piercing unlock. Older saves stay
+  compatible; a save with Piercing levels or Auto-buy on loads with Piercing
+  already unlocked.
+- Full Spec still needs one level in every permanent upgrade.
 
 ### 0.19.1
 

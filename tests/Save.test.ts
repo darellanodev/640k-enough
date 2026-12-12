@@ -153,8 +153,67 @@ describe('save migration', () => {
     expect(save?.levels.piercingPulseDamage).toBe(5);
   });
 
+  it('keeps piercing unlocked from a format 10 save', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({ format: 10, autoBuyPiercing: false, piercingUnlocked: true, ...storedSave() }),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(10);
+    expect(save?.piercingUnlocked).toBe(true);
+  });
+
+  it('keeps piercing locked when a format 10 save says so', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({ format: 10, autoBuyPiercing: false, piercingUnlocked: false, ...storedSave() }),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(10);
+    expect(save?.piercingUnlocked).toBe(false);
+  });
+
+  it('unlocks piercing on format 9 saves with piercing levels', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 9,
+        autoBuyPiercing: false,
+        ...storedSave({ levels: { piercingPulseDamage: 5 } }),
+      }),
+    );
+
+    const save = readSave();
+    expect(save?.piercingUnlocked).toBe(true);
+  });
+
+  it('unlocks piercing on format 9 saves with auto-buy on', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({ format: 9, autoBuyPiercing: true, ...storedSave({ levels: {} }) }),
+    );
+
+    const save = readSave();
+    expect(save?.piercingUnlocked).toBe(true);
+  });
+
+  it('keeps piercing locked on format 9 saves without piercing progress', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({ format: 9, autoBuyPiercing: false, ...storedSave({ levels: {} }) }),
+    );
+
+    const save = readSave();
+    expect(save?.piercingUnlocked).toBe(false);
+  });
+
   it('drops junk entries from stored tips', () => {
-    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, autoBuyPiercing: false, tips: ['bits', 42, null, 'map'], ...storedSave() }));
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({ format: SAVE.format, autoBuyPiercing: false, piercingUnlocked: false, tips: ['bits', 42, null, 'map'], ...storedSave() }),
+    );
 
     const save = readSave();
     expect(save?.tips).toEqual(['bits', 'map']);
