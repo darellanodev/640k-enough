@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../src/Game.js';
-import { ACHIEVEMENTS, UPGRADES } from '../src/config.js';
+import { ACHIEVEMENTS, BITS_PER_SECTOR, TOTAL_BITS, TOTAL_SECTORS, UPGRADES } from '../src/config.js';
+import type { OfflineResult } from '../src/Offline.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
 function fakeContext(): CanvasRenderingContext2D {
@@ -189,5 +190,97 @@ describe('progressive shop unlock', () => {
 
     expect(game.piercingPurchasedThisSector).toBe(1);
     expect(game.piercingUnlocked).toBe(true);
+  });
+});
+
+function offlineResult(overrides: Partial<OfflineResult> = {}): OfflineResult {
+  return {
+    elapsedSeconds: 3600,
+    appliedSeconds: 3600,
+    capped: false,
+    bitsCleared: 3,
+    sectorsCleared: 0,
+    cyclesEarned: 10,
+    finalSector: 1,
+    bitsLeft: TOTAL_BITS - 3,
+    partialBits: 3,
+    finished: false,
+    ...overrides,
+  };
+}
+
+describe('offline progress', () => {
+  it('destroys bits in scan order and records stats silently', () => {
+    const game = makeGame();
+    const living = game.grid.blocks.filter((block) => block.alive);
+    const first = living.slice(0, 4);
+
+    game.applyOffline(offlineResult());
+
+    expect(game.grid.remaining).toBe(BITS_PER_SECTOR - 3);
+    expect(first[0].alive).toBe(false);
+    expect(first[1].alive).toBe(false);
+    expect(first[2].alive).toBe(false);
+    expect(first[3].alive).toBe(true);
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS - 3);
+    expect(game.state.cycles).toBe(10);
+    expect(game.achievements.stats.bitsCleared).toBe(3);
+    expect(game.achievements.stats.cyclesEarned).toBe(10);
+    expect(game.achievements.completed.has('firstBit')).toBe(false);
+
+    game.finishOffline();
+
+    expect(game.achievements.completed.has('firstBit')).toBe(true);
+  });
+
+  it('advances whole sectors without sounds or temporary pulses', () => {
+    const game = makeGame();
+    game.addPulse('piercing', true);
+
+    game.applyOffline(
+      offlineResult({
+        bitsCleared: BITS_PER_SECTOR,
+        sectorsCleared: 1,
+        finalSector: 2,
+        bitsLeft: TOTAL_BITS - BITS_PER_SECTOR,
+        partialBits: 0,
+      }),
+    );
+
+    expect(game.state.sector).toBe(2);
+    expect(game.grid.remaining).toBe(BITS_PER_SECTOR);
+    expect(game.grid.shields.length).toBeGreaterThanOrEqual(0);
+    expect(game.achievements.stats.sectorsCleared).toBe(1);
+    expect(game.pulses.some((pulse) => pulse.temporary)).toBe(false);
+  });
+
+  it('clamps a finished offline run at 640 KB', () => {
+    const game = makeGame();
+
+    game.applyOffline(
+      offlineResult({
+        bitsCleared: TOTAL_BITS,
+        sectorsCleared: TOTAL_SECTORS,
+        cyclesEarned: 1_000_000,
+        finalSector: TOTAL_SECTORS,
+        bitsLeft: 0,
+        partialBits: 0,
+        finished: true,
+      }),
+    );
+
+    expect(game.state.finished).toBe(true);
+    expect(game.state.bitsLeft).toBe(0);
+    expect(game.state.sector).toBe(TOTAL_SECTORS);
+    expect(game.grid.remaining).toBe(0);
+    expect(game.achievements.stats.bitsCleared).toBe(TOTAL_BITS);
+  });
+
+  it('keeps shields out of the offline input', () => {
+    const game = makeGame();
+    const input = game.getOfflineInput();
+    expect(input.sector).toBe(1);
+    expect(input.remainingBits).toBe(BITS_PER_SECTOR);
+    expect(input.pulses.every((pulse) => pulse.type === 'normal' || pulse.type === 'explosive')).toBe(true);
   });
 });

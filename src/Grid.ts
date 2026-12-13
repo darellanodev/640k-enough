@@ -247,6 +247,22 @@ export class Grid {
     this.dirty = true;
   }
 
+  // Destroys the first living blocks in scan order. Offline progress does not
+  // simulate pulses, so it also drops the shields of the cells it touches.
+  forceClear(count: number): number {
+    const target = Math.max(0, Math.floor(count));
+    let destroyed = 0;
+    this.shields = [];
+    this.rebuildCoverage();
+    for (const block of this.blocks) {
+      if (destroyed >= target) break;
+      if (!block.alive) continue;
+      if (this.hit(block, block.health)) destroyed++;
+    }
+    this.dirty = true;
+    return destroyed;
+  }
+
   get cleared(): boolean {
     return this.remaining === 0;
   }

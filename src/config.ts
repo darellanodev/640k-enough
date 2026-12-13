@@ -317,8 +317,19 @@ export const MAP = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 10, // Increase if the shape of the saved data changes.
+  format: 11, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
+};
+
+// Offline progress. The model estimates clean-up speed from the permanent
+// pulses, so it never simulates the grid.
+export const OFFLINE = {
+  minSeconds: 60,
+  maxHours: 8,
+  efficiency: 0.65,
+  hitSpacing: 24,
+  sizeWeight: 0.35,
+  blastFactor: 1.35,
 };
 
 // Historical best progress. Kept apart from SAVE, so a new game keeps it.

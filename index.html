@@ -164,6 +164,32 @@
       </div>
     </dialog>
 
+    <dialog id="offline" class="offline" aria-labelledby="offline-title">
+      <div class="offline-panel">
+        <p class="offline-kicker" data-i18n="offline.kicker">SYSTEM LOG</p>
+        <h2 id="offline-title" class="offline-title" data-i18n="offline.title">WHILE YOU WERE OUT</h2>
+        <div class="offline-elapsed-row">
+          <span class="offline-label" data-i18n="offline.elapsed">TIME AWAY</span>
+          <span id="offline-elapsed" class="offline-elapsed">0m</span>
+        </div>
+        <div class="offline-stats">
+          <div class="offline-stat">
+            <span class="offline-label" data-i18n="offline.bits">BITS CLEARED</span>
+            <span id="offline-bits" class="offline-value">0</span>
+          </div>
+          <div class="offline-stat">
+            <span class="offline-label" data-i18n="offline.sectors">SECTORS CLEARED</span>
+            <span id="offline-sectors" class="offline-value">0</span>
+          </div>
+          <div class="offline-stat">
+            <span class="offline-label" data-i18n="offline.cycles">CPU CYCLES EARNED</span>
+            <span id="offline-cycles" class="offline-value">0</span>
+          </div>
+        </div>
+        <button type="button" id="offline-collect" class="offline-collect" data-i18n="offline.collect">COLLECT</button>
+      </div>
+    </dialog>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

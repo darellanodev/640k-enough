@@ -1033,6 +1033,125 @@ button.map-card:focus-visible,
   color: var(--star);
 }
 
+.offline {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+}
+
+.offline[open] {
+  display: grid;
+  place-items: center;
+}
+
+.offline::backdrop {
+  background: rgba(7, 10, 14, 0.78);
+}
+
+.offline-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 480px);
+  padding: 24px;
+  color: var(--text);
+  background: var(--panel);
+  border: 3px solid var(--border);
+  box-shadow: 6px 6px 0 var(--shadow);
+  font: inherit;
+}
+
+.offline-kicker {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.offline-title {
+  margin-bottom: 18px;
+  color: var(--accent);
+  font-size: 28px;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 var(--shadow);
+}
+
+.offline-elapsed-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.offline-label {
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.offline-elapsed {
+  color: var(--cyan);
+  font-size: 24px;
+}
+
+.offline-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.offline-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.offline-value {
+  color: var(--cyan);
+  font-size: 28px;
+}
+
+.offline-collect {
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 24px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  background: rgba(16, 185, 129, 0.12);
+  border: 2px solid var(--accent);
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.offline-collect:hover,
+.offline-collect:focus-visible {
+  border-color: var(--text);
+}
+
+.offline-collect:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
 @media (max-width: 700px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

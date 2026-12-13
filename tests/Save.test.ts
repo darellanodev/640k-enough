@@ -8,7 +8,9 @@ import {
   deleteSave,
   readLocale,
   writeLocale,
+  writeSave,
 } from '../src/Save.js';
+import type { SaveData } from '../src/Save.js';
 
 // Loose on purpose: some tests remove fields to look like an old save.
 function storedSave(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -296,5 +298,83 @@ describe('locale preference', () => {
   it('ignores an invalid stored value', () => {
     localStorage.setItem('640k-enough-locale', 'fr');
     expect(readLocale()).toBeNull();
+  });
+});
+
+function saveData(overrides: Partial<SaveData> = {}): SaveData {
+  return {
+    sector: 1,
+    cycles: 0,
+    bits: '0'.repeat(BITS_PER_SECTOR),
+    health: '1'.repeat(BITS_PER_SECTOR),
+    maxHealth: '1'.repeat(BITS_PER_SECTOR),
+    shields: [],
+    achievements: {
+      completed: [],
+      stats: { bitsCleared: 0, sectorsCleared: 0, pinsKnocked: 0, platesBroken: 0, cyclesEarned: 0 },
+    },
+    autoBuyPiercing: false,
+    piercingUnlocked: false,
+    levels: {},
+    introSeen: false,
+    tips: [],
+    ...overrides,
+  };
+}
+
+describe('offline timestamp', () => {
+  it('reads a format 11 timestamp', () => {
+    const lastSeenAt = 1_700_000_000_000;
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({ format: 11, lastSeenAt, autoBuyPiercing: false, piercingUnlocked: false, ...storedSave() }),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(11);
+    expect(save?.lastSeenAt).toBe(lastSeenAt);
+  });
+
+  it('gives no offline time to old formats', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 10,
+        lastSeenAt: 1_700_000_000_000,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        ...storedSave(),
+      }),
+    );
+
+    expect(readSave()?.lastSeenAt).toBeNull();
+  });
+
+  it('normalizes a missing or bad timestamp to null', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 11,
+        lastSeenAt: 'yesterday',
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        ...storedSave(),
+      }),
+    );
+    expect(readSave()?.lastSeenAt).toBeNull();
+  });
+
+  it('keeps the previous timestamp on a hidden save', () => {
+    const originalDocument = globalThis.document;
+    globalThis.document = { visibilityState: 'visible' } as unknown as Document;
+    writeSave(saveData());
+    const visible = readSave()?.lastSeenAt;
+    expect(visible).not.toBeNull();
+
+    globalThis.document = { visibilityState: 'hidden' } as unknown as Document;
+    writeSave(saveData());
+    expect(readSave()?.lastSeenAt).toBe(visible);
+
+    globalThis.document = originalDocument;
   });
 });

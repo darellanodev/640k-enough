@@ -198,6 +198,16 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Actions: full-width buttons using the base button style (aria: CONTINUE GAME hidden when no save). CONTINUE GAME is the primary action (accent text, border and `rgba(16, 185, 129, 0.12)` tint). NEW GAME asks for a second click (`.confirm`, `--danger`) only when a save would be erased.
 - Footer: top `2px` border; 64x64 logo frame (`image-rendering: pixelated`) with a monogram `DA` fallback shown when the image fails; `Created by <strong>Darellanodev</strong>`; and a `★ Star on GitHub` link (`--star` hover) with `target="_blank"` and `rel="noopener noreferrer"`.
 
+### 4.11 Offline Summary Modal
+
+- Native `<dialog class="offline">`, opened after CONTINUE GAME only when the run earned offline progress. It fills the viewport as a transparent grid and centers `.offline-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented, so the only way out is COLLECT.
+- Panel: `width: min(92vw, 480px)`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
+- Header: accent uppercase kicker (`SYSTEM LOG`) and a `28px` accent title with `3px 3px 0` text shadow.
+- Elapsed row: inner card (`--bg` bg, 2 px border); muted uppercase label plus cyan `formatDuration` value such as `2h 15m`. When the 8 hour cap is reached, append `· max time reached` after the value.
+- Stats: three inner rows with the primary value pattern (muted uppercase label + `28px` cyan value) for BITS CLEARED, SECTORS CLEARED and CPU CYCLES EARNED.
+- Action: one full-width COLLECT button in the primary style (accent text and border, `rgba(16, 185, 129, 0.12)` tint, hard `3px 3px 0` shadow, pressed state translates 3 px).
+- Focus moves to COLLECT on open. The modal stays up until the player collects, so gameplay behind it is always paused.
+
 ## 5. Layout and Spacing Rules
 
 ### 5.1 Main Structure

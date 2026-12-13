@@ -75,14 +75,17 @@ starting point of this game.
   Clicks always do 1 damage.
 - Clear all 512 active bits to move to the next sector.
 - The game is saved in your browser (`localStorage`) every 5 seconds, after each
-  purchase and when you leave the page. Pulses restart from the bottom.
+  purchase and when you leave the page, with the last moment the page was
+  visible. Pulses restart from the bottom.
 - Sounds start after your first click or key press (a browser rule). Use the
   **Sound** button at the top to turn them off; the choice is remembered.
 - Use the **EN | ES** selector next to the Sound button (also inside the title
   screen) to switch between English and Spanish. The whole interface changes
   instantly without reloading or losing progress, and the choice is remembered.
 - **Reset game** erases the save. Click it twice to confirm.
-- Nothing happens while the page is closed (offline progress comes later).
+- After at least 1 minute away, **CONTINUE GAME** estimates the progress made
+  while the page was closed, up to 8 hours at 65% efficiency, and shows a summary
+  to collect. Only permanent Normal and Blast pulses count.
 
 ## Setup
 
@@ -128,6 +131,7 @@ npm run preview    # serve the production build
     ├── Shop.ts       # Upgrade data and pricing
     ├── Achievements.ts # Achievement progress, unlocks and stats
     ├── Save.ts       # Save and load with localStorage
+    ├── Offline.ts    # Offline progress estimate (no DOM)
     ├── Sound.ts      # Sound effects made with the Web Audio API
     ├── UI.ts         # HTML updates (HUD, tabs, shop and achievements)
     └── style.css     # Dark mode styles
@@ -162,11 +166,27 @@ npm run preview    # serve the production build
 | **0.19.1** (done) | Fix Temporaries Auto-buy toggle not updating or persisting |
 | **0.20.0** (done) | Progressive shop unlocking: Blast and Piercing groups appear with their first pulse |
 | **0.21.0** (done) | Economy rebalance: capped upgrades span the whole run, Extra Pulse reachable at level 49 |
-| 0.22.0 | Offline progress |
+| **0.22.0** (done) | Offline progress: estimated bits, sectors and CPU Cycles after a break |
 | 0.23.0 | Prestige system ("Reboot"), statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.22.0
+
+- Offline progress: after at least 1 minute away, **CONTINUE GAME** estimates the
+  bits and sectors cleared while the page was closed, adds the CPU Cycles earned
+  and shows a blocking summary modal. Collect it to start playing.
+- The estimate uses only permanent Normal and Blast pulses, their current speed,
+  damage and size, plus the sector health rules. Temporary and Piercing pulses,
+  clicks and shield gameplay do not count.
+- Time is capped at 8 hours and pays 65% efficiency. A full 640 KB run stops at
+  the last sector. All values live in the `OFFLINE` block of `config.ts`.
+- Achievements from offline progress stay silent until the player collects the
+  summary, then unlock with their usual toasts and rewards.
+- The save format is now 11 and stores `lastSeenAt`, refreshed only while the
+  page is visible. Saves from formats 1 to 10 still load and simply get no
+  offline time until their next save.
 
 ### 0.21.0
 

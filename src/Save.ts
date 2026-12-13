@@ -35,20 +35,28 @@ interface StoredSave {
   tips?: string[];
   autoBuyPiercing?: boolean;
   piercingUnlocked?: boolean;
+  lastSeenAt?: number | null;
   levels: Record<string, number>;
 }
 
 // What readSave() returns, ready for Game.load() and Shop.load().
-export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked'> {
+export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked' | 'lastSeenAt'> {
   needsRegeneration: boolean;
   achievements: AchievementData | undefined;
   autoBuyPiercing: boolean;
   piercingUnlocked: boolean;
+  lastSeenAt: number | null;
 }
+
+// The last moment the page was visible. Hidden autosaves keep this value,
+// so leaving the page does not erase the offline time.
+let lastVisibleAt: number | null = null;
 
 export function writeSave(data: SaveData): void {
   try {
-    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, ...data }));
+    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
+    if (visible) lastVisibleAt = Date.now();
+    localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, lastSeenAt: lastVisibleAt, ...data }));
   } catch {
     // The game still works without saving.
   }
@@ -61,6 +69,8 @@ export function readSave(): LoadedSave | null {
     if (!isValid(data)) return null;
     const upgraded = upgradeOldNames(data);
     const migrated = migrateTemporaryPiercing(upgraded);
+    const lastSeenAt = readLastSeenAt(migrated);
+    if (lastSeenAt !== null) lastVisibleAt = lastSeenAt;
     return {
       ...migrated,
       // Format 5 is the last change to the Cell grid. Format 6 only adds introSeen.
@@ -70,6 +80,7 @@ export function readSave(): LoadedSave | null {
       tips: Array.isArray(migrated.tips) ? migrated.tips.filter((tip): tip is string => typeof tip === 'string') : [],
       autoBuyPiercing: migrated.autoBuyPiercing === true,
       piercingUnlocked: derivePiercingUnlocked(migrated),
+      lastSeenAt,
     };
   } catch {
     return null;
@@ -251,6 +262,13 @@ function derivePiercingUnlocked(data: StoredSave): boolean {
   );
 }
 
+// Formats before 11 have no timestamp. A bad value never gives offline time.
+function readLastSeenAt(data: StoredSave): number | null {
+  if (data.format < 11) return null;
+  const value = data.lastSeenAt;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
@@ -288,7 +306,7 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||

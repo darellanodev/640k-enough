@@ -77,6 +77,7 @@ Rules that follow from the pillars:
 | `src/Achievements.ts` | Achievement progress, counters and unlocks (no DOM) |
 | `src/UI.ts` | All HTML updates |
 | `src/Save.ts` | The only file that uses `localStorage` |
+| `src/Offline.ts` | Offline progress estimate and duration text (no DOM) |
 | `src/types.ts` | Types shared by several modules (types used by one module live in that module) |
 | `src/env.d.ts` | Global declarations: `__APP_VERSION__` and `window.game` |
 
@@ -97,8 +98,11 @@ Rules that follow from the pillars:
   progress and counters. Format 4 (0.10.0) adds shield plates and Pins.
   Format 5 (0.12.0) stores active-bit state for 32x24 patterned Cells.
   Format 6 (0.14.0) adds `introSeen`. Format 7 (0.16.0) adds closed tip IDs.
-  Formats 1-6 are still accepted.
-  Formats 1-4 migrate by regenerating the current Cell; formats 5-7 keep their grid.
+  Formats 8-10 add pulse health state, temporary Piercing data and its unlock.
+  Format 11 (0.22.0) adds `lastSeenAt`, refreshed only while the page is visible.
+  Formats 1-10 load with no offline time until their next save. All formats are
+  still accepted.
+  Formats 1-4 migrate by regenerating the current Cell; formats 5-11 keep their grid.
 - The chosen language is stored by `Save.ts` under the dedicated `LOCALE.key`
   (`640k-enough-locale`), separate from the save and the sound settings key, so a
   language change never touches progress or mute. The best record may store the

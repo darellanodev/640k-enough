@@ -10,6 +10,7 @@ import type { Shield, KnockedPin } from './Shield.js';
 import type { LevelMap } from './Shop.js';
 import type { GameSave, LoadedSave } from './Save.js';
 import { get2d } from './PixelArt.js';
+import type { OfflineInput, OfflinePulse, OfflineResult } from './Offline.js';
 import type { GameState, HudState, MapBit, MapData, Point, PulseType, TemporaryPiercingItem } from './types.js';
 import {
   PULSE,
@@ -69,6 +70,7 @@ export class Game {
   upgradeLevels: number[] = UPGRADES.map(() => 0);
   loading = false;
   needsLegacyReconcile = false;
+  offlinePending = false;
   pendingAdvance = false;
   paused = false;
   tipsFired = new Set<TipId>();
@@ -190,7 +192,7 @@ export class Game {
   }
 
   checkAchievements({ silent = false } = {}): AchievementDefinition[] {
-    if (this.loading) return [];
+    if (this.loading || this.offlinePending) return [];
     const unlocked = this.achievements.check({
       pulses: this.pulses.length,
       upgradeLevels: this.upgradeLevels,
@@ -295,6 +297,68 @@ export class Game {
       autoBuyPiercing: this.autoBuyPiercing,
       piercingUnlocked: this.piercingUnlocked,
     };
+  }
+
+  // The permanent pulses are the only source of offline damage.
+  getOfflineInput(): OfflineInput {
+    const pulses: OfflinePulse[] = [];
+    for (const pulse of this.pulses) {
+      if (pulse.temporary || (pulse.type !== 'normal' && pulse.type !== 'explosive')) continue;
+      pulses.push({ type: pulse.type, speed: pulse.speed, damage: pulse.damage, radius: pulse.radius });
+    }
+    return {
+      sector: this.state.sector,
+      remainingBits: this.grid.remaining,
+      bitsLeft: this.state.bitsLeft,
+      pulses,
+    };
+  }
+
+  // Applies an offline result directly, with no simulation, sounds or effects.
+  applyOffline(result: OfflineResult): void {
+    this.offlinePending = true;
+    const startSector = this.state.sector;
+    let fullSectors = result.sectorsCleared;
+
+    if (result.finished) {
+      this.grid.generate(TOTAL_SECTORS);
+      this.grid.forceClear(this.grid.remaining);
+    } else {
+      const finalSector = Math.min(TOTAL_SECTORS, Math.max(startSector, result.finalSector));
+      for (let sector = startSector; sector <= finalSector; sector++) {
+        if (sector !== startSector) this.grid.generate(sector);
+        if (fullSectors > 0) {
+          this.grid.forceClear(this.grid.remaining);
+          fullSectors--;
+        } else if (sector === finalSector && result.partialBits > 0) {
+          this.grid.forceClear(result.partialBits);
+        }
+      }
+    }
+
+    for (let index = 0; index < result.sectorsCleared; index++) this.achievements.recordSector();
+    this.achievements.recordBits(result.bitsCleared);
+    this.achievements.recordCycles(result.cyclesEarned);
+
+    this.state.cycles += result.cyclesEarned;
+    this.state.sector = Math.min(TOTAL_SECTORS, Math.max(startSector, result.finalSector));
+    this.state.bitsLeft = Math.max(0, result.bitsLeft);
+    this.state.finished = result.finished;
+    this.pendingAdvance = false;
+
+    if (this.state.sector !== startSector) {
+      this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
+      this.pulses.forEach((pulse) => pulse.reset());
+      this.piercingPurchasedThisSector = 0;
+    }
+    this.stateChanged = true;
+  }
+
+  // Achievements and their toasts wait until the player collects the result.
+  finishOffline(): void {
+    this.offlinePending = false;
+    this.checkAchievements();
+    this.stateChanged = true;
   }
 
   load({ sector, cycles, bits, health, maxHealth, shields, achievements, autoBuyPiercing, piercingUnlocked, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked' | 'needsRegeneration'>): void {

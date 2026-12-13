@@ -4,6 +4,7 @@ import { UI } from './UI.js';
 import { Sound } from './Sound.js';
 import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord } from './Save.js';
 import type { BestRecord } from './Save.js';
+import { calculateOffline } from './Offline.js';
 import { SAVE } from './config.js';
 import { detectLocale, setLocale } from './i18n.js';
 
@@ -83,6 +84,18 @@ function continueGame(): void {
   ui.createAchievements(game.getAchievementItems());
   refresh();
   ui.closeTitleScreen();
+
+  const elapsed = saved.lastSeenAt === null ? 0 : (Date.now() - saved.lastSeenAt) / 1000;
+  const offline = elapsed > 0 ? calculateOffline(elapsed, game.getOfflineInput()) : null;
+  if (offline && (offline.bitsCleared > 0 || offline.cyclesEarned > 0)) {
+    game.applyOffline(offline);
+    gameStarted = true;
+    game.pause();
+    refresh();
+    ui.openOffline(offline);
+    return;
+  }
+
   startGame();
   save();
 }
@@ -168,6 +181,13 @@ ui.bindIntro(
   () => sound.playVoice(),
 );
 ui.bindTitleScreen(continueGame, newGame);
+ui.bindOffline(() => {
+  game.finishOffline();
+  game.resume();
+  game.start();
+  refresh();
+  save();
+});
 ui.onTipClosed = (id) => {
   closedTips.add(id);
   save();

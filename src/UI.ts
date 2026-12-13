@@ -21,6 +21,8 @@ import type { BestRecord } from './Save.js';
 import type { HudState, MapData, TemporaryPiercingItem } from './types.js';
 import { get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
+import { formatDuration } from './Offline.js';
+import type { OfflineResult } from './Offline.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
 import type { Locale } from './i18n.js';
 
@@ -114,6 +116,13 @@ export class UI {
   titleHasSave = false;
   onTitleContinue: (() => void) | null = null;
   onTitleNew: (() => void) | null = null;
+  offlineDialog = byId<HTMLDialogElement>('offline');
+  offlineElapsed = byId('offline-elapsed');
+  offlineBits = byId('offline-bits');
+  offlineSectors = byId('offline-sectors');
+  offlineCycles = byId('offline-cycles');
+  offlineCollect = byId<HTMLButtonElement>('offline-collect');
+  onOfflineCollect: (() => void) | null = null;
   shopList = byId('shop-list');
   shopButtons = new Map<UpgradeId, ShopRow>();
   temporaryButton = byId<HTMLButtonElement>('buy-temporary-piercing');
@@ -416,6 +425,30 @@ export class UI {
 
   closeTitleScreen(): void {
     if (this.titleScreenDialog.open) this.titleScreenDialog.close();
+  }
+
+  // The offline summary must be collected. Escape does not close it.
+  bindOffline(onCollect: () => void): void {
+    this.onOfflineCollect = onCollect;
+    this.offlineCollect.addEventListener('click', () => this.offlineDialog.close());
+    this.offlineDialog.addEventListener('cancel', (event) => event.preventDefault());
+    this.offlineDialog.addEventListener('close', () => this.onOfflineCollect?.());
+  }
+
+  openOffline(result: OfflineResult): void {
+    const text = messages().offline;
+    const elapsed = formatDuration(result.appliedSeconds);
+    this.offlineElapsed.textContent = result.capped ? `${elapsed} · ${text.maxReached}` : elapsed;
+    this.offlineBits.textContent = formatNumber(result.bitsCleared);
+    this.offlineSectors.textContent = formatNumber(result.sectorsCleared);
+    this.offlineCycles.textContent = formatNumber(result.cyclesEarned);
+    if (this.offlineDialog.open) return;
+    this.offlineDialog.showModal();
+    this.offlineCollect.focus();
+  }
+
+  closeOffline(): void {
+    if (this.offlineDialog.open) this.offlineDialog.close();
   }
 
   setTitleRecord(record: BestRecord | null): void {

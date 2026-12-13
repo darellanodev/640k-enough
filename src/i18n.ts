@@ -161,6 +161,16 @@ const en = {
     emptyLocation: 'B00 › C00 › CELL 00',
     recordRam: '{ram} / {total} KB ({percent}%)',
   },
+  offline: {
+    kicker: 'SYSTEM LOG',
+    title: 'WHILE YOU WERE OUT',
+    elapsed: 'TIME AWAY',
+    maxReached: 'max time reached',
+    bits: 'BITS CLEARED',
+    sectors: 'SECTORS CLEARED',
+    cycles: 'CPU CYCLES EARNED',
+    collect: 'COLLECT',
+  },
 };
 
 export type Messages = typeof en;
@@ -321,6 +331,16 @@ const es: Messages = {
     logoAria: 'Logotipo de Darellanodev',
     emptyLocation: 'B00 › C00 › CELDA 00',
     recordRam: '{ram} / {total} KB ({percent}%)',
+  },
+  offline: {
+    kicker: 'REGISTRO DEL SISTEMA',
+    title: 'MIENTRAS NO ESTABAS',
+    elapsed: 'TIEMPO AUSENTE',
+    maxReached: 'tiempo máximo alcanzado',
+    bits: 'BITS BORRADOS',
+    sectors: 'SECTORES COMPLETADOS',
+    cycles: 'CICLOS DE CPU GANADOS',
+    collect: 'RECOGER',
   },
 };
 
