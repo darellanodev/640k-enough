@@ -224,22 +224,36 @@ function hudState(overrides: Partial<HudState> = {}): HudState {
 }
 
 describe('UI prestige panel and reboot dialog', () => {
-  it('shows locked state with progress and a disabled Reboot button', async () => {
+  it('shows locked state with progress, permanent stats and a disabled Reboot button', async () => {
     const { UI } = await import('../src/UI.js');
     const ui = new UI() as unknown as {
       update: (state: HudState) => void;
       prestigeLockedBlock: FakeElement;
       prestigeValues: FakeElement;
       prestigeProgressText: FakeElement;
+      prestigePending: FakeElement;
+      prestigeChips: FakeElement;
+      prestigeReboots: FakeElement;
+      prestigeMultiplier: FakeElement;
       rebootButton: FakeElement;
     };
 
-    ui.update(hudState({ ramKb: 32 }));
+    ui.update(hudState({
+      ramKb: 32,
+      prestigePoints: 8,
+      rebootCount: 1,
+      prestigeMultiplier: 1.32,
+      pendingChips: 0,
+    }));
 
     expect(ui.rebootButton.disabled).toBe(true);
     expect(ui.prestigeLockedBlock.hidden).toBe(false);
-    expect(ui.prestigeValues.hidden).toBe(true);
+    expect(ui.prestigeValues.hidden).toBe(false);
     expect(ui.prestigeProgressText.textContent).toContain('32 / 64');
+    expect(ui.prestigePending.textContent).toBe('0');
+    expect(ui.prestigeChips.textContent).toBe('8');
+    expect(ui.prestigeReboots.textContent).toBe('1');
+    expect(ui.prestigeMultiplier.textContent).toBe('+32%');
   });
 
   it('shows chips, reboots, bonus and an enabled Reboot button when unlocked', async () => {

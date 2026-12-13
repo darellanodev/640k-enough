@@ -543,7 +543,7 @@ export class UI {
   renderPrestige(state: HudState): void {
     const locked = !state.prestigeUnlocked;
     this.prestigeLockedBlock.hidden = !locked;
-    this.prestigeValues.hidden = locked;
+    this.prestigeValues.hidden = false;
     const percent = Math.min(100, Math.max(0, (state.ramKb / PRESTIGE.unlockRamKb) * 100));
     this.prestigeProgressFill.style.width = `${percent}%`;
     this.prestigeProgressText.textContent = interpolate(messages().prestige.progress, {
