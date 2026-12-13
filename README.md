@@ -172,6 +172,15 @@ npm run preview    # serve the production build
 
 ## Changelog
 
+### 0.22.1
+
+- Fixed offline progress not appearing after a reload: leaving the page no longer
+  overwrites `lastSeenAt` right before unload, so the time away is kept.
+- Returning to a visible tab now shows the offline summary automatically, with no
+  reload. The timestamp is marked when the tab hides, so the measured time is the
+  real time away.
+- Added tests for the save, return and summary flow, including the blocking modal.
+
 ### 0.22.0
 
 - Offline progress: after at least 1 minute away, **CONTINUE GAME** estimates the

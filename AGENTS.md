@@ -99,7 +99,9 @@ Rules that follow from the pillars:
   Format 5 (0.12.0) stores active-bit state for 32x24 patterned Cells.
   Format 6 (0.14.0) adds `introSeen`. Format 7 (0.16.0) adds closed tip IDs.
   Formats 8-10 add pulse health state, temporary Piercing data and its unlock.
-  Format 11 (0.22.0) adds `lastSeenAt`, refreshed only while the page is visible.
+  Format 11 (0.22.0) adds `lastSeenAt`: it is marked when the tab hides and on
+  visible saves, while `pagehide` keeps the old value so a reload does not erase
+  offline time.
   Formats 1-10 load with no offline time until their next save. All formats are
   still accepted.
   Formats 1-4 migrate by regenerating the current Cell; formats 5-11 keep their grid.

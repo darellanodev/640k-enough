@@ -200,7 +200,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 4.11 Offline Summary Modal
 
-- Native `<dialog class="offline">`, opened after CONTINUE GAME only when the run earned offline progress. It fills the viewport as a transparent grid and centers `.offline-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented, so the only way out is COLLECT.
+- Native `<dialog class="offline">`, opened after CONTINUE GAME when the run earned offline progress, or on returning to a visible tab while the game is running. It fills the viewport as a transparent grid and centers `.offline-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented, so the only way out is COLLECT.
 - Panel: `width: min(92vw, 480px)`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
 - Header: accent uppercase kicker (`SYSTEM LOG`) and a `28px` accent title with `3px 3px 0` text shadow.
 - Elapsed row: inner card (`--bg` bg, 2 px border); muted uppercase label plus cyan `formatDuration` value such as `2h 15m`. When the 8 hour cap is reached, append `· max time reached` after the value.

@@ -64,6 +64,14 @@ class FakeElement {
     return [];
   }
   focus(): void {}
+  open = false;
+  showModal(): void {
+    this.open = true;
+  }
+  close(): void {
+    this.open = false;
+    this.dispatch('close');
+  }
 }
 
 function makeDocument() {
@@ -90,6 +98,7 @@ function makeDocument() {
     'shop-tab', 'achievements-tab', 'shop-panel', 'achievements-panel',
     'sound-button', 'sound-icon-muted', 'sound-icon-unmuted',
     'map-icon', 'reset-button', 'title-screen-continue', 'title-screen-new',
+    'offline', 'offline-elapsed', 'offline-bits', 'offline-sectors', 'offline-cycles', 'offline-collect',
   ]) byId(id);
 
   byId('autobuy-piercing').tagName = 'INPUT';
@@ -139,5 +148,45 @@ describe('UI temporary auto-buy toggle', () => {
 
     ui.updateTemporaryPiercing({ name: 'n', description: 'd', price: 10, count: 0, limit: 3, affordable: true, canBuy: true }, autoBuy);
     expect(ui.autoBuyPiercing.checked).toBe(false);
+  });
+});
+
+describe('UI offline summary', () => {
+  it('opens the modal and reports collect', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      bindOffline: (onCollect: () => void) => void;
+      openOffline: (result: unknown) => void;
+      offlineDialog: FakeElement;
+      offlineElapsed: FakeElement;
+      offlineBits: FakeElement;
+      offlineCollect: FakeElement;
+    };
+
+    let collected = false;
+    ui.bindOffline(() => {
+      collected = true;
+    });
+
+    ui.openOffline({
+      elapsedSeconds: 8100,
+      appliedSeconds: 8100,
+      capped: true,
+      bitsCleared: 3,
+      sectorsCleared: 1,
+      cyclesEarned: 10,
+      finalSector: 2,
+      bitsLeft: 100,
+      partialBits: 0,
+      finished: false,
+    });
+
+    expect(ui.offlineDialog.open).toBe(true);
+    expect(ui.offlineElapsed.textContent).toContain('2h 15m');
+    expect(ui.offlineBits.textContent).toBe('3');
+
+    ui.offlineCollect.dispatch('click');
+    expect(ui.offlineDialog.open).toBe(false);
+    expect(collected).toBe(true);
   });
 });

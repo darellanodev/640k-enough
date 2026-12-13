@@ -2,9 +2,9 @@ import { Game } from './Game.js';
 import { Shop } from './Shop.js';
 import { UI } from './UI.js';
 import { Sound } from './Sound.js';
-import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord } from './Save.js';
+import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord, getLastSeenAt } from './Save.js';
 import type { BestRecord } from './Save.js';
-import { calculateOffline } from './Offline.js';
+import { calculateOffline, offlineElapsedSeconds } from './Offline.js';
 import { SAVE } from './config.js';
 import { detectLocale, setLocale } from './i18n.js';
 
@@ -39,13 +39,15 @@ const shop = new Shop(game);
 let savingEnabled = true;
 let introSeen = false;
 let gameStarted = false;
+let loopStarted = false;
 let record: BestRecord | null = null;
 record = readRecord();
 
-function save() {
+// markSeen is passed through to Save.ts. Hidden autosaves keep the old mark.
+function save(markSeen?: boolean) {
   // Never store a run before the player has chosen to start or resume one.
   if (!savingEnabled || !gameStarted) return;
-  writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen, tips: [...closedTips] });
+  writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen, tips: [...closedTips] }, markSeen);
   saveRecord();
 }
 
@@ -67,11 +69,25 @@ function saveRecord(): void {
 }
 
 function startGame(): void {
-  if (gameStarted) game.resume();
+  gameStarted = true;
+  if (loopStarted) game.resume();
   else {
-    gameStarted = true;
+    loopStarted = true;
     game.start();
   }
+}
+
+// Applies offline progress and opens the summary. Returns true if it opened.
+function showOfflineIfDue(): boolean {
+  if (!gameStarted || game.offlinePending || game.state.finished) return false;
+  const elapsed = offlineElapsedSeconds(getLastSeenAt());
+  const offline = calculateOffline(elapsed, game.getOfflineInput());
+  if (!offline || (offline.bitsCleared <= 0 && offline.cyclesEarned <= 0)) return false;
+  game.applyOffline(offline);
+  game.pause();
+  refresh();
+  ui.openOffline(offline);
+  return true;
 }
 
 // CONTINUE GAME: load the saved run and play it directly, with no intro.
@@ -85,8 +101,7 @@ function continueGame(): void {
   refresh();
   ui.closeTitleScreen();
 
-  const elapsed = saved.lastSeenAt === null ? 0 : (Date.now() - saved.lastSeenAt) / 1000;
-  const offline = elapsed > 0 ? calculateOffline(elapsed, game.getOfflineInput()) : null;
+  const offline = calculateOffline(offlineElapsedSeconds(saved.lastSeenAt), game.getOfflineInput());
   if (offline && (offline.bitsCleared > 0 || offline.cyclesEarned > 0)) {
     game.applyOffline(offline);
     gameStarted = true;
@@ -184,7 +199,7 @@ ui.bindTitleScreen(continueGame, newGame);
 ui.bindOffline(() => {
   game.finishOffline();
   game.resume();
-  game.start();
+  startGame();
   refresh();
   save();
 });
@@ -202,10 +217,17 @@ ui.updateTemporaryPiercing(game.getTemporaryPiercingItem(), game.state.autoBuyPi
 ui.openTitleScreen(saved !== null, record);
 
 // Save often, and also when the player leaves or hides the page.
-setInterval(save, SAVE.intervalMs);
-window.addEventListener('pagehide', save);
+setInterval(() => save(), SAVE.intervalMs);
+// pagehide keeps the old mark: a reload after time away must not erase it.
+window.addEventListener('pagehide', () => save(false));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) save();
+  if (document.hidden) {
+    // Mark the exact moment the tab was hidden. Hidden autosaves keep it.
+    save(true);
+    return;
+  }
+  // Coming back to a running game shows the offline summary without a reload.
+  if (!game.paused) showOfflineIfDue();
 });
 
 // Handy for testing in the browser console. Not included in production builds.

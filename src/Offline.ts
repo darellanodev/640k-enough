@@ -117,6 +117,12 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
   };
 }
 
+// Seconds since the page was last seen. A missing or bad mark means zero.
+export function offlineElapsedSeconds(lastSeenAt: number | null, now = Date.now()): number {
+  if (lastSeenAt === null || !Number.isFinite(lastSeenAt) || !Number.isFinite(now)) return 0;
+  return Math.max(0, (now - lastSeenAt) / 1000);
+}
+
 export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(total / 3600);

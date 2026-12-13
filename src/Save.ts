@@ -52,14 +52,24 @@ export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPi
 // so leaving the page does not erase the offline time.
 let lastVisibleAt: number | null = null;
 
-export function writeSave(data: SaveData): void {
+// markSeen refreshes the timestamp. Hidden autosaves pass false so they keep
+// the moment the tab was hidden and the offline time is not lost.
+export function writeSave(data: SaveData, markSeen = isDocumentVisible()): void {
   try {
-    const visible = typeof document === 'undefined' || document.visibilityState === 'visible';
-    if (visible) lastVisibleAt = Date.now();
+    if (markSeen) lastVisibleAt = Date.now();
     localStorage.setItem(SAVE.key, JSON.stringify({ format: SAVE.format, lastSeenAt: lastVisibleAt, ...data }));
   } catch {
     // The game still works without saving.
   }
+}
+
+// The last moment the player was present. Used to measure offline time.
+export function getLastSeenAt(): number | null {
+  return lastVisibleAt;
+}
+
+function isDocumentVisible(): boolean {
+  return typeof document === 'undefined' || document.visibilityState === 'visible';
 }
 
 // Returns the saved game, or null if there is none or it is damaged.

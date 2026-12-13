@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BITS_PER_SECTOR, RECORD, SAVE, UPGRADES } from '../src/config.js';
+import { BITS_PER_SECTOR, RECORD, SAVE, TOTAL_BITS, UPGRADES } from '../src/config.js';
+import { calculateOffline, offlineElapsedSeconds } from '../src/Offline.js';
 import {
   readSave,
   readRecord,
@@ -374,6 +375,44 @@ describe('offline timestamp', () => {
     globalThis.document = { visibilityState: 'hidden' } as unknown as Document;
     writeSave(saveData());
     expect(readSave()?.lastSeenAt).toBe(visible);
+
+    globalThis.document = originalDocument;
+  });
+
+  it('marks the hide moment when the caller asks for it', () => {
+    const originalDocument = globalThis.document;
+    globalThis.document = { visibilityState: 'hidden' } as unknown as Document;
+    const before = Date.now();
+    writeSave(saveData(), true);
+    const marked = readSave()?.lastSeenAt;
+    expect(marked).not.toBeNull();
+    expect(marked).toBeGreaterThanOrEqual(before);
+    globalThis.document = originalDocument;
+  });
+
+  it('turns a save from 90 seconds ago into an offline result', () => {
+    const originalDocument = globalThis.document;
+    globalThis.document = { visibilityState: 'visible' } as unknown as Document;
+    writeSave(saveData());
+
+    const stored = JSON.parse(localStorage.getItem(SAVE.key) ?? '{}') as Record<string, unknown>;
+    stored.lastSeenAt = Date.now() - 90_000;
+    localStorage.setItem(SAVE.key, JSON.stringify(stored));
+
+    const loaded = readSave();
+    expect(loaded).not.toBeNull();
+    if (!loaded) return;
+
+    const elapsed = offlineElapsedSeconds(loaded.lastSeenAt);
+    const result = calculateOffline(elapsed, {
+      sector: loaded.sector,
+      remainingBits: loaded.bits.split('').filter((bit) => bit !== '.').length,
+      bitsLeft: TOTAL_BITS,
+      pulses: [{ type: 'normal', speed: 420, damage: 1, radius: 6 }],
+    });
+    expect(elapsed).toBeGreaterThanOrEqual(90);
+    expect(result).not.toBeNull();
+    expect(result && (result.bitsCleared > 0 || result.cyclesEarned > 0)).toBe(true);
 
     globalThis.document = originalDocument;
   });

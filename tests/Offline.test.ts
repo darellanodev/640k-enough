@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOffline, formatDuration } from '../src/Offline.js';
+import { calculateOffline, formatDuration, offlineElapsedSeconds } from '../src/Offline.js';
 import type { OfflineInput, OfflinePulse } from '../src/Offline.js';
 import { BITS_PER_SECTOR, OFFLINE, TOTAL_BITS, TOTAL_SECTORS } from '../src/config.js';
 
@@ -91,5 +91,27 @@ describe('formatDuration', () => {
     expect(formatDuration(30)).toBe('30s');
     expect(formatDuration(45 * 60)).toBe('45m');
     expect(formatDuration(2 * 3600 + 15 * 60)).toBe('2h 15m');
+  });
+});
+
+describe('offlineElapsedSeconds', () => {
+  it('measures time since the saved mark', () => {
+    const now = 1_700_000_100_000;
+    expect(offlineElapsedSeconds(now - 90_000, now)).toBe(90);
+    expect(offlineElapsedSeconds(now + 60_000, now)).toBe(0);
+  });
+
+  it('returns zero for old saves and bad marks', () => {
+    expect(offlineElapsedSeconds(null)).toBe(0);
+    expect(offlineElapsedSeconds(Number.NaN)).toBe(0);
+    expect(offlineElapsedSeconds(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+
+  it('turns a 90 second absence into a summary', () => {
+    const elapsed = offlineElapsedSeconds(1_700_000_000_000, 1_700_000_090_000);
+    const result = calculateOffline(elapsed, input());
+    expect(elapsed).toBe(90);
+    expect(result).not.toBeNull();
+    expect(result && (result.bitsCleared > 0 || result.cyclesEarned > 0)).toBe(true);
   });
 });
