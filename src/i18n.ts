@@ -199,6 +199,14 @@ const en = {
     cancel: 'CANCEL',
     confirm: 'REBOOT',
   },
+  debug: {
+    title: 'DEBUG TOOLS',
+    cycles: '+100K CPU CYCLES',
+    clearCell: 'CLEAR CELL',
+    bank: '+64 KB (1,024 SECTORS)',
+    offline: 'SIMULATE 10M OFFLINE',
+    chips: '+10 BIOS CHIPS',
+  },
 };
 
 export type Messages = typeof en;
@@ -397,6 +405,14 @@ const es: Messages = {
     newMultiplier: 'NUEVO BONUS DE CICLOS',
     cancel: 'CANCELAR',
     confirm: 'REINICIAR',
+  },
+  debug: {
+    title: 'HERRAMIENTAS DEBUG',
+    cycles: '+100K CICLOS DE CPU',
+    clearCell: 'COMPLETAR CELDA',
+    bank: '+64 KB (1.024 SECTORES)',
+    offline: 'SIMULAR 10M SIN CONEXIÓN',
+    chips: '+10 BIOS CHIPS',
   },
 };
 

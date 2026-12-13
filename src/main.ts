@@ -6,7 +6,7 @@ import { Sound } from './Sound.js';
 import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord, getLastSeenAt } from './Save.js';
 import type { BestRecord } from './Save.js';
 import { calculateOffline, offlineElapsedSeconds } from './Offline.js';
-import { SAVE } from './config.js';
+import { SAVE, DEBUG, DEBUG_MODE } from './config.js';
 import { detectLocale, setLocale } from './i18n.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -238,6 +238,41 @@ ui.bindOffline(() => {
   refresh();
   save();
 });
+// Debug tools exist only when DEBUG_MODE is on.
+if (DEBUG_MODE) {
+  ui.bindDebug({
+    onCycles: () => {
+      game.addDebugCycles();
+      refresh();
+      save();
+    },
+    onClearCell: () => {
+      game.clearCellNow();
+      refresh();
+      save();
+    },
+    onAdvanceBank: () => {
+      game.advanceDebugBank();
+      refresh();
+      save();
+    },
+    onPrestigePoints: () => {
+      prestige.addPoints(DEBUG.prestigePoints);
+      game.setPrestige(prestige.points, prestige.rebootCount);
+      refresh();
+      save();
+    },
+    onOffline: () => {
+      if (!gameStarted || game.offlinePending || game.state.finished) return;
+      const offline = calculateOffline(DEBUG.offlineSeconds, game.getOfflineInput());
+      if (!offline || (offline.bitsCleared <= 0 && offline.cyclesEarned <= 0)) return;
+      game.applyOffline(offline);
+      game.pause();
+      refresh();
+      ui.openOffline(offline);
+    },
+  });
+}
 ui.onTipClosed = (id) => {
   closedTips.add(id);
   save();

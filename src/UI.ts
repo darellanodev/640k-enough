@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
+  DEBUG_MODE,
   MAP,
   PRESTIGE,
   RESET_CONFIRM_MS,
@@ -147,6 +148,18 @@ export class UI {
   prestigeReboots = byId('prestige-reboots');
   prestigeMultiplier = byId('prestige-multiplier');
   rebootButton = byId<HTMLButtonElement>('reboot-button');
+  // Debug section fields stay null when DEBUG_MODE is off.
+  debugTitle: HTMLElement | null = null;
+  debugCyclesButton: HTMLButtonElement | null = null;
+  debugClearCellButton: HTMLButtonElement | null = null;
+  debugBankButton: HTMLButtonElement | null = null;
+  debugOfflineButton: HTMLButtonElement | null = null;
+  debugChipsButton: HTMLButtonElement | null = null;
+  onDebugCycles: (() => void) | null = null;
+  onDebugClearCell: (() => void) | null = null;
+  onDebugAdvanceBank: (() => void) | null = null;
+  onDebugOffline: (() => void) | null = null;
+  onDebugPrestigePoints: (() => void) | null = null;
   lastPrestigeState: HudState | null = null;
   lastPrestigePreview: PrestigePreview | null = null;
   shopList = byId('shop-list');
@@ -184,6 +197,7 @@ export class UI {
 
   constructor() {
     this.bindTabs();
+    if (DEBUG_MODE) this.createDebugTools();
   }
 
   bindTabs(): void {
@@ -268,6 +282,7 @@ export class UI {
       this.introText.textContent = '';
       this.intro.start();
     }
+    this.renderDebugTexts();
     if (this.lastPrestigeState) this.renderPrestige(this.lastPrestigeState);
     if (this.lastPrestigePreview && this.rebootDialog.open) this.fillRebootDialog(this.lastPrestigePreview);
   }
@@ -540,6 +555,66 @@ export class UI {
     this.prestigeReboots.textContent = formatNumber(state.rebootCount);
     this.prestigeMultiplier.textContent = formatBonus(state.prestigeMultiplier);
     this.rebootButton.disabled = locked;
+  }
+
+  // Create the Debug Tools section at the end of the System tab.
+  // Only called when DEBUG_MODE is on, so nothing exists in the DOM when off.
+  createDebugTools(): void {
+    const panel = byId('system-panel');
+    const section = document.createElement('section');
+    section.id = 'debug-tools';
+    section.className = 'debug-tools';
+    const title = document.createElement('h3');
+    title.id = 'debug-title';
+    title.className = 'debug-title';
+    this.debugTitle = title;
+    section.append(title);
+    const makeButton = (id: string): HTMLButtonElement => {
+      const button = document.createElement('button');
+      button.id = id;
+      button.type = 'button';
+      button.className = 'debug-button';
+      section.append(button);
+      return button;
+    };
+    this.debugCyclesButton = makeButton('debug-cycles');
+    this.debugClearCellButton = makeButton('debug-clear-cell');
+    this.debugBankButton = makeButton('debug-bank');
+    this.debugOfflineButton = makeButton('debug-offline');
+    this.debugChipsButton = makeButton('debug-chips');
+    panel.append(section);
+    this.renderDebugTexts();
+  }
+
+  renderDebugTexts(): void {
+    if (!this.debugTitle) return;
+    const text = messages().debug;
+    this.debugTitle.textContent = text.title;
+    if (this.debugCyclesButton) this.debugCyclesButton.textContent = text.cycles;
+    if (this.debugClearCellButton) this.debugClearCellButton.textContent = text.clearCell;
+    if (this.debugBankButton) this.debugBankButton.textContent = text.bank;
+    if (this.debugOfflineButton) this.debugOfflineButton.textContent = text.offline;
+    if (this.debugChipsButton) this.debugChipsButton.textContent = text.chips;
+  }
+
+  // Wire the Debug Tools buttons to main. No-op when the section does not exist.
+  bindDebug(callbacks: {
+    onCycles: () => void;
+    onClearCell: () => void;
+    onAdvanceBank: () => void;
+    onOffline: () => void;
+    onPrestigePoints: () => void;
+  }): void {
+    this.onDebugCycles = callbacks.onCycles;
+    this.onDebugClearCell = callbacks.onClearCell;
+    this.onDebugAdvanceBank = callbacks.onAdvanceBank;
+    this.onDebugOffline = callbacks.onOffline;
+    this.onDebugPrestigePoints = callbacks.onPrestigePoints;
+    this.debugCyclesButton?.addEventListener('click', () => this.onDebugCycles?.());
+    this.debugClearCellButton?.addEventListener('click', () => this.onDebugClearCell?.());
+    this.debugBankButton?.addEventListener('click', () => this.onDebugAdvanceBank?.());
+    this.debugOfflineButton?.addEventListener('click', () => this.onDebugOffline?.());
+    this.debugChipsButton?.addEventListener('click', () => this.onDebugPrestigePoints?.());
   }
 
   setTitleRecord(record: BestRecord | null): void {

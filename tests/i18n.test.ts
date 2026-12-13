@@ -34,6 +34,23 @@ describe('translation catalog', () => {
     expect(messages().shop.tab).toBe('Shop');
   });
 
+  it('has debug tools strings in both languages', () => {
+    setLocale('en');
+    expect(messages().debug.title).toBe('DEBUG TOOLS');
+    expect(messages().debug.cycles).toBe('+100K CPU CYCLES');
+    expect(messages().debug.clearCell).toBe('CLEAR CELL');
+    expect(messages().debug.bank).toBe('+64 KB (1,024 SECTORS)');
+    expect(messages().debug.offline).toBe('SIMULATE 10M OFFLINE');
+    expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
+    setLocale('es');
+    expect(messages().debug.title).toBe('HERRAMIENTAS DEBUG');
+    expect(messages().debug.cycles).toBe('+100K CICLOS DE CPU');
+    expect(messages().debug.clearCell).toBe('COMPLETAR CELDA');
+    expect(messages().debug.bank).toBe('+64 KB (1.024 SECTORES)');
+    expect(messages().debug.offline).toBe('SIMULAR 10M SIN CONEXIÓN');
+    expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
+  });
+
   it('uses short sidebar tab labels in both languages', () => {
     setLocale('en');
     expect(messages().shop.tab).toBe('Shop');

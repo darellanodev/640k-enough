@@ -121,6 +121,14 @@ Rules that follow from the pillars:
   language change never touches progress or mute. The best record may store the
   location as `bestBank`/`bestChip`/`bestCell` numbers and keeps the old
   `bestLocation` string as a fallback.
+- Debug tools (0.23.1): `DEBUG_MODE` in `config.ts` gates a Debug Tools
+  section that `UI.ts` creates dynamically at the end of `#system-panel`
+  (nullable refs, never `byId`, no static markup in `index.html`). When the
+  flag is off the section is absent from the DOM, `bindDebug` is not wired
+  in `main.ts`, and the `Game` debug methods return at once. The +10 chips
+  action goes through `Prestige.addPoints` plus `Game.setPrestige`, so the
+  save and the multiplier stay in sync. DEBUG_MODE is true in the repo for
+  testing; set it to false before release.
 
 ### Pulse types
 

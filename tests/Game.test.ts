@@ -363,3 +363,72 @@ describe('prestige', () => {
     expect(game.cycleMultiplier).toBe(1);
   });
 });
+
+describe('Game debug tools', () => {
+  it('addDebugCycles adds exactly 100K with no multiplier, carry or achievements', () => {
+    const game = makeGame();
+    game.state.cycles = 0;
+    game.setPrestige(10, 0);
+    game.cycleCarry = 0.5;
+    const earnedBefore = game.achievements.stats.cyclesEarned;
+
+    game.addDebugCycles();
+
+    expect(game.state.cycles).toBe(100_000);
+    expect(game.cycleCarry).toBe(0.5);
+    expect(game.achievements.stats.cyclesEarned).toBe(earnedBefore);
+  });
+
+  it('clearCellNow clears the Cell and advances through the normal path', () => {
+    const game = makeGame();
+
+    game.clearCellNow();
+
+    expect(game.state.sector).toBe(2);
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS - BITS_PER_SECTOR);
+    expect(game.grid.remaining).toBe(BITS_PER_SECTOR);
+    expect(game.achievements.stats.sectorsCleared).toBe(1);
+  });
+
+  it('advanceDebugBank jumps silently by 1024 sectors and unlocks Prestige', () => {
+    const game = makeGame();
+    game.state.cycles = 50;
+    game.cycleCarry = 0.25;
+    const statsBefore = { ...game.achievements.stats };
+
+    game.advanceDebugBank();
+
+    expect(game.state.sector).toBe(1025);
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS - 1024 * BITS_PER_SECTOR);
+    expect(game.getState().prestigeUnlocked).toBe(true);
+    expect(game.state.cycles).toBe(50);
+    expect(game.cycleCarry).toBe(0.25);
+    expect(game.achievements.stats).toEqual(statsBefore);
+  });
+
+  it('advanceDebugBank clamps to a finished game near the end', () => {
+    const game = makeGame();
+    game.state.sector = TOTAL_SECTORS - 5;
+
+    game.advanceDebugBank();
+
+    expect(game.state.finished).toBe(true);
+    expect(game.state.sector).toBe(TOTAL_SECTORS);
+    expect(game.state.bitsLeft).toBe(0);
+    expect(game.grid.remaining).toBe(0);
+  });
+
+  it('ignores every debug action when the game is finished', () => {
+    const game = makeGame();
+    game.state.finished = true;
+    game.state.cycles = 7;
+    game.state.sector = 3;
+
+    game.addDebugCycles();
+    game.clearCellNow();
+    game.advanceDebugBank();
+
+    expect(game.state.cycles).toBe(7);
+    expect(game.state.sector).toBe(3);
+  });
+});

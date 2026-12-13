@@ -183,6 +183,18 @@ npm run preview    # serve the production build
 
 ## Changelog
 
+### 0.23.1
+
+- Debug tools for testing: a small **Debug Tools** section at the end of the
+  System tab with five buttons (+100K CPU Cycles, Clear Cell, +64 KB,
+  Simulate 10m Offline and +10 BIOS Chips). It speeds up checks of late-game
+  paths such as the Prestige unlock and offline progress.
+- The section only exists while `DEBUG_MODE` is on in `src/config.ts` (on in
+  this repo). With the flag off it is not created in the DOM and the debug
+  actions do nothing. Set `DEBUG_MODE` to false before any public release.
+- This is internal testing tooling: the save format stays 12 and normal play
+  is unchanged. No balance changes.
+
 ### 0.23.0
 
 - Prestige system: the new **System** tab (the sidebar now has three tabs: Shop,

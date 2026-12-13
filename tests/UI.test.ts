@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { HudState } from '../src/types.js';
 
 class FakeClassList {
@@ -333,5 +333,74 @@ describe('UI prestige panel and reboot dialog', () => {
     expect(ui.rebootDialog.open).toBe(false);
     expect(confirms).toBe(1);
     expect(cancels).toBe(2);
+  });
+});
+
+describe('UI debug tools', () => {
+  it('creates the section and reports button clicks when DEBUG_MODE is on', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      bindDebug: (callbacks: {
+        onCycles: () => void;
+        onClearCell: () => void;
+        onAdvanceBank: () => void;
+        onOffline: () => void;
+        onPrestigePoints: () => void;
+      }) => void;
+      debugTitle: FakeElement | null;
+      debugCyclesButton: FakeElement | null;
+      debugClearCellButton: FakeElement | null;
+      debugBankButton: FakeElement | null;
+      debugOfflineButton: FakeElement | null;
+      debugChipsButton: FakeElement | null;
+    };
+
+    expect(ui.debugTitle?.textContent).toBe('DEBUG TOOLS');
+
+    const calls = { cycles: 0, clearCell: 0, bank: 0, offline: 0, chips: 0 };
+    ui.bindDebug({
+      onCycles: () => { calls.cycles++; },
+      onClearCell: () => { calls.clearCell++; },
+      onAdvanceBank: () => { calls.bank++; },
+      onOffline: () => { calls.offline++; },
+      onPrestigePoints: () => { calls.chips++; },
+    });
+
+    ui.debugCyclesButton?.dispatch('click');
+    ui.debugClearCellButton?.dispatch('click');
+    ui.debugBankButton?.dispatch('click');
+    ui.debugOfflineButton?.dispatch('click');
+    ui.debugChipsButton?.dispatch('click');
+
+    expect(calls).toEqual({ cycles: 1, clearCell: 1, bank: 1, offline: 1, chips: 1 });
+  });
+
+  it('creates nothing when DEBUG_MODE is off', async () => {
+    vi.resetModules();
+    vi.doMock('../src/config.js', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('../src/config.js')>();
+      return { ...actual, DEBUG_MODE: false };
+    });
+    try {
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        debugTitle: FakeElement | null;
+        debugCyclesButton: FakeElement | null;
+        debugClearCellButton: FakeElement | null;
+        debugBankButton: FakeElement | null;
+        debugOfflineButton: FakeElement | null;
+        debugChipsButton: FakeElement | null;
+      };
+
+      expect(ui.debugTitle).toBeNull();
+      expect(ui.debugCyclesButton).toBeNull();
+      expect(ui.debugClearCellButton).toBeNull();
+      expect(ui.debugBankButton).toBeNull();
+      expect(ui.debugOfflineButton).toBeNull();
+      expect(ui.debugChipsButton).toBeNull();
+    } finally {
+      vi.doUnmock('../src/config.js');
+      vi.resetModules();
+    }
   });
 });

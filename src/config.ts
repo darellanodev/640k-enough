@@ -322,6 +322,16 @@ export const PRESTIGE = {
   bonusPerPoint: 0.04, // +4% CPU Cycles per BIOS Chip
 };
 
+// Debug tools for testing. Set DEBUG_MODE to false before release.
+export const DEBUG_MODE = true;
+
+export const DEBUG = {
+  cycles: 100_000,
+  sectors: 1_024,
+  offlineSeconds: 600,
+  prestigePoints: 10,
+};
+
 export const SAVE = {
   key: '640k-enough-save',
   format: 12, // Increase if the shape of the saved data changes.

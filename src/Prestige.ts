@@ -58,6 +58,12 @@ export class Prestige {
     this.rebootCount = Math.max(0, Math.floor(rebootCount));
   }
 
+  addPoints(amount: number): void {
+    const gain = Math.max(0, Math.floor(amount));
+    if (!Number.isFinite(gain)) return;
+    this.points += gain;
+  }
+
   reboot(progress: PrestigeProgress, target: PrestigeRebootTarget): number {
     const gain = this.pendingChips(progress);
     if (gain <= 0) return 0;

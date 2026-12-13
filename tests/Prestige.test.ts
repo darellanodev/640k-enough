@@ -76,4 +76,21 @@ describe('Prestige', () => {
     expect(preview.multiplier).toBe(1.2); // 1 + 5 * 0.04
     expect(preview.nextMultiplier).toBe(1.6); // 1 + 15 * 0.04
   });
+
+  it('should add debug points with addPoints', () => {
+    const prestige = new Prestige();
+    prestige.load(5, 1);
+
+    prestige.addPoints(10);
+    expect(prestige.points).toBe(15);
+    expect(prestige.multiplier).toBeCloseTo(1.6);
+
+    prestige.addPoints(2.9);
+    expect(prestige.points).toBe(17);
+
+    prestige.addPoints(-3);
+    prestige.addPoints(Number.NaN);
+    prestige.addPoints(Number.POSITIVE_INFINITY);
+    expect(prestige.points).toBe(17);
+  });
 });

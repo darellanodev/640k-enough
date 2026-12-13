@@ -28,6 +28,8 @@ import {
   TEMPORARY_UPGRADES,
   MAP,
   PRESTIGE,
+  DEBUG,
+  DEBUG_MODE,
 } from './config.js';
 import type { AchievementDefinition, SoundName, TipId } from './config.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
@@ -570,6 +572,48 @@ export class Game {
       this.piercingPurchasedThisSector = 0;
     }
     this.checkTips();
+    this.stateChanged = true;
+  }
+
+  // Debug only: add cycles directly, with no multiplier or achievements.
+  addDebugCycles(): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    this.state.cycles += DEBUG.cycles;
+    this.stateChanged = true;
+  }
+
+  // Debug only: clear the current Cell and advance through the normal path.
+  clearCellNow(): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    const left = this.grid.remaining;
+    this.state.bitsLeft = Math.max(0, this.state.bitsLeft - left);
+    this.grid.forceClear(left);
+    this.completeCell();
+    this.advanceSector();
+  }
+
+  // Debug only: jump forward silently, with no rewards or achievements.
+  advanceDebugBank(): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    const startSector = this.state.sector;
+    const target = startSector + DEBUG.sectors;
+    if (target > TOTAL_SECTORS) {
+      this.state.sector = TOTAL_SECTORS;
+      this.state.bitsLeft = 0;
+      this.state.finished = true;
+      this.grid.generate(TOTAL_SECTORS);
+      this.grid.forceClear(this.grid.remaining);
+    } else {
+      this.state.sector = target;
+      this.state.bitsLeft = TOTAL_BITS - (target - 1) * BITS_PER_SECTOR;
+      this.grid.generate(target);
+    }
+    this.pendingAdvance = false;
+    if (this.state.sector !== startSector) {
+      this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
+      this.pulses.forEach((pulse) => pulse.reset());
+      this.piercingPurchasedThisSector = 0;
+    }
     this.stateChanged = true;
   }
 
