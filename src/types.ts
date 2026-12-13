@@ -60,4 +60,9 @@ export interface HudState extends GameState {
   bank: number;
   chip: number;
   cell: number;
+  prestigePoints: number;
+  rebootCount: number;
+  prestigeMultiplier: number;
+  pendingChips: number;
+  prestigeUnlocked: boolean;
 }

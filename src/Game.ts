@@ -27,6 +27,7 @@ import {
   UPGRADES,
   TEMPORARY_UPGRADES,
   MAP,
+  PRESTIGE,
 } from './config.js';
 import type { AchievementDefinition, SoundName, TipId } from './config.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
@@ -71,6 +72,10 @@ export class Game {
   loading = false;
   needsLegacyReconcile = false;
   offlinePending = false;
+  cycleCarry = 0;
+  cycleMultiplier = 1;
+  prestigePoints = 0;
+  rebootCount = 0;
   pendingAdvance = false;
   paused = false;
   tipsFired = new Set<TipId>();
@@ -150,13 +155,16 @@ export class Game {
 
   // Count a destroyed block, its counters and its reward.
   collect(block: BitBlock, bonus = 0): void {
-    const reward = block.reward + bonus;
-    this.effects.burst(block, reward);
+    const baseReward = block.reward + bonus;
+    const exact = baseReward * this.cycleMultiplier + this.cycleCarry;
+    const credited = Math.floor(exact);
+    this.cycleCarry = exact - credited;
+    this.effects.burst(block, credited);
     this.onSound(block.value === 1 ? 'one' : 'zero');
     this.state.bitsLeft--;
-    this.state.cycles += reward;
+    this.state.cycles += credited;
     this.achievements.recordBits();
-    this.achievements.recordCycles(reward);
+    this.achievements.recordCycles(credited);
     this.stateChanged = true;
     this.checkAchievements();
   }
@@ -285,6 +293,15 @@ export class Game {
       bank,
       chip,
       cell,
+      prestigePoints: this.prestigePoints,
+      rebootCount: this.rebootCount,
+      prestigeMultiplier: this.cycleMultiplier,
+      pendingChips:
+        this.state.sector > PRESTIGE.unlockSector || Math.floor(ramKb) >= PRESTIGE.unlockRamKb
+          ? Math.floor(Math.sqrt(Math.floor(ramKb)))
+          : 0,
+      prestigeUnlocked:
+        this.state.sector > PRESTIGE.unlockSector || Math.floor(ramKb) >= PRESTIGE.unlockRamKb,
     };
   }
 
@@ -296,6 +313,8 @@ export class Game {
       achievements: this.achievements.serialize(),
       autoBuyPiercing: this.autoBuyPiercing,
       piercingUnlocked: this.piercingUnlocked,
+      prestigePoints: this.prestigePoints,
+      rebootCount: this.rebootCount,
     };
   }
 
@@ -311,6 +330,7 @@ export class Game {
       remainingBits: this.grid.remaining,
       bitsLeft: this.state.bitsLeft,
       pulses,
+      cycleMultiplier: this.cycleMultiplier,
     };
   }
 
@@ -361,7 +381,47 @@ export class Game {
     this.stateChanged = true;
   }
 
-  load({ sector, cycles, bits, health, maxHealth, shields, achievements, autoBuyPiercing, piercingUnlocked, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked' | 'needsRegeneration'>): void {
+  // Restore permanent prestige data. The multiplier is active before any
+  // offline estimate, and no achievement check runs while loading.
+  setPrestige(points: number, rebootCount: number): void {
+    this.prestigePoints = Math.max(0, Math.floor(points));
+    this.rebootCount = Math.max(0, Math.floor(rebootCount));
+    this.cycleMultiplier = 1 + this.prestigePoints * PRESTIGE.bonusPerPoint;
+    this.cycleCarry = 0;
+    this.stateChanged = true;
+  }
+
+  // Start a fresh run after a reboot. Achievements stay untouched.
+  resetRun(cycleMultiplier: number): void {
+    this.state.sector = 1;
+    this.state.cycles = INITIAL_STATE.cycles;
+    this.state.bitsLeft = TOTAL_BITS;
+    this.state.finished = false;
+    this.autoBuyPiercing = false;
+    this.state.autoBuyPiercing = false;
+    this.pendingAdvance = false;
+    this.grid.generate(1);
+    this.pulseStats = {
+      normal: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
+      explosive: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
+      piercing: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
+    };
+    this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
+    for (const pulse of this.pulses) this.applyPulseStats(pulse);
+    this.clickSize = 0;
+    this.clickBonus = 0;
+    this.upgradeLevels = UPGRADES.map(() => 0);
+    this.piercingUnlocked = false;
+    this.piercingPurchasedThisSector = 0;
+    this.cycleMultiplier = Number.isFinite(cycleMultiplier) && cycleMultiplier > 0 ? cycleMultiplier : 1;
+    this.cycleCarry = 0;
+    this.effects.clear();
+    this.paused = false;
+    this.lastTime = null;
+    this.stateChanged = true;
+  }
+
+  load({ sector, cycles, bits, health, maxHealth, shields, achievements, autoBuyPiercing, piercingUnlocked, prestigePoints, rebootCount, needsRegeneration }: Pick<LoadedSave, 'sector' | 'cycles' | 'bits' | 'health' | 'maxHealth' | 'shields' | 'achievements' | 'autoBuyPiercing' | 'piercingUnlocked' | 'prestigePoints' | 'rebootCount' | 'needsRegeneration'>): void {
     this.loading = true;
     this.needsLegacyReconcile = !achievements;
     this.grid.generate(sector);
@@ -374,6 +434,7 @@ export class Game {
     this.state.autoBuyPiercing = this.autoBuyPiercing;
     this.piercingUnlocked = piercingUnlocked === true;
     this.piercingPurchasedThisSector = 0;
+    this.setPrestige(prestigePoints ?? 0, rebootCount ?? 0);
     // Bits left comes from the sector and the grid, so they always agree.
     const destroyed = BITS_PER_SECTOR - this.grid.remaining;
     this.state.bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - destroyed;

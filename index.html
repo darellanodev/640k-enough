@@ -62,7 +62,8 @@
       <aside class="shop">
         <div class="tabs" role="tablist" aria-label="Sidebar" data-i18n-aria="achievements.sidebarAria">
           <button type="button" class="tab" id="shop-tab" role="tab" aria-selected="true" aria-controls="shop-panel" data-i18n="shop.tab">Shop</button>
-          <button type="button" class="tab" id="achievements-tab" role="tab" aria-selected="false" aria-controls="achievements-panel" tabindex="-1" data-i18n="achievements.tab">Achievements</button>
+          <button type="button" class="tab" id="achievements-tab" role="tab" aria-selected="false" aria-controls="achievements-panel" tabindex="-1" data-i18n="achievements.tab">Awards</button>
+          <button type="button" class="tab" id="system-tab" role="tab" aria-selected="false" aria-controls="system-panel" tabindex="-1" data-i18n="prestige.tab">System</button>
         </div>
 
         <section id="shop-panel" role="tabpanel" aria-labelledby="shop-tab">
@@ -93,6 +94,39 @@
           <h2 data-i18n="achievements.title">Achievements</h2>
           <p class="shop-note" data-i18n="achievements.note">Unlocked achievements pay CPU Cycles automatically.</p>
           <div id="achievement-list" class="achievement-list"></div>
+        </section>
+
+        <section id="system-panel" role="tabpanel" aria-labelledby="system-tab" hidden>
+          <h2 data-i18n="prestige.title">System</h2>
+          <p class="shop-note" data-i18n="prestige.note">Reboot this run to earn BIOS Chips. Each chip adds +4% CPU Cycles forever.</p>
+          <div id="prestige-locked-block">
+            <p class="prestige-locked-text" id="prestige-locked" data-i18n="prestige.locked">Locked. Clear Bank 00 (64 KB) to unlock Reboot.</p>
+            <div class="prestige-progress-row">
+              <span id="prestige-progress-text" class="prestige-progress-text">0 / 64 KB</span>
+            </div>
+            <div class="cell-progress prestige-progress">
+              <div id="prestige-progress-fill" class="cell-progress-fill"></div>
+            </div>
+          </div>
+          <div id="prestige-values" hidden>
+            <div class="prestige-row">
+              <span class="prestige-label" data-i18n="prestige.pending">BIOS CHIPS NOW</span>
+              <span class="prestige-value" id="prestige-pending">0</span>
+            </div>
+            <div class="prestige-row">
+              <span class="prestige-label" data-i18n="prestige.chips">BIOS CHIPS</span>
+              <span class="prestige-value" id="prestige-chips">0</span>
+            </div>
+            <div class="prestige-row">
+              <span class="prestige-label" data-i18n="prestige.reboots">REBOOTS</span>
+              <span class="prestige-value" id="prestige-reboots">0</span>
+            </div>
+            <div class="prestige-row">
+              <span class="prestige-label" data-i18n="prestige.multiplier">CYCLE BONUS</span>
+              <span class="prestige-value" id="prestige-multiplier">+0%</span>
+            </div>
+          </div>
+          <button type="button" id="reboot-button" class="reboot-button" data-i18n="prestige.reboot" disabled>REBOOT</button>
         </section>
       </aside>
     </main>
@@ -187,6 +221,44 @@
           </div>
         </div>
         <button type="button" id="offline-collect" class="offline-collect" data-i18n="offline.collect">COLLECT</button>
+      </div>
+    </dialog>
+
+    <dialog id="reboot-dialog" class="reboot" aria-labelledby="reboot-title">
+      <div class="reboot-panel">
+        <h2 id="reboot-title" class="reboot-title" data-i18n="prestige.dialogTitle">REBOOT SYSTEM?</h2>
+        <p class="reboot-heading" data-i18n="prestige.resetsHeading">The run resets:</p>
+        <ul class="reboot-list">
+          <li data-i18n="prestige.resetSector">Back to sector 1</li>
+          <li data-i18n="prestige.resetCycles">CPU Cycles to 0</li>
+          <li data-i18n="prestige.resetShop">All shop upgrades to level 0</li>
+          <li data-i18n="prestige.resetTemporary">Temporary and blast pulses removed</li>
+          <li data-i18n="prestige.resetPiercing">Piercing locked, auto-buy off</li>
+        </ul>
+        <p class="reboot-heading" data-i18n="prestige.keepHeading">You keep:</p>
+        <ul class="reboot-list reboot-keep">
+          <li data-i18n="prestige.keepChips">BIOS Chips and your cycle bonus</li>
+          <li data-i18n="prestige.keepAchievements">Achievements and counters</li>
+          <li data-i18n="prestige.keepBest">Best record, tips and settings</li>
+        </ul>
+        <div class="reboot-stats">
+          <div class="reboot-stat">
+            <span class="reboot-label" data-i18n="prestige.earnNow">CHIPS EARNED NOW</span>
+            <span id="reboot-earn" class="reboot-value">0</span>
+          </div>
+          <div class="reboot-stat">
+            <span class="reboot-label" data-i18n="prestige.total">TOTAL CHIPS</span>
+            <span id="reboot-total" class="reboot-value">0</span>
+          </div>
+          <div class="reboot-stat">
+            <span class="reboot-label" data-i18n="prestige.newMultiplier">NEW CYCLE BONUS</span>
+            <span id="reboot-multiplier" class="reboot-value">+0%</span>
+          </div>
+        </div>
+        <div class="reboot-actions">
+          <button type="button" id="reboot-cancel" class="reboot-cancel" data-i18n="prestige.cancel">CANCEL</button>
+          <button type="button" id="reboot-confirm" class="reboot-confirm" data-i18n="prestige.confirm">REBOOT</button>
+        </div>
       </div>
     </dialog>
 

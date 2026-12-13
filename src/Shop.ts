@@ -115,6 +115,16 @@ export class Shop {
     this.game.setUpgradeLevels(this.levels);
   }
 
+  // Back to level zero for a reboot. Typed stats return to their base values;
+  // extra pulses are discarded by the game reset, never added here.
+  reset(): void {
+    for (const upgrade of UPGRADES) this.levels[upgrade.id] = 0;
+    this.game.clickSize = 0;
+    this.game.clickBonus = 0;
+    for (const upgrade of UPGRADES) this.applyTypedUpgrade(upgrade.id);
+    this.game.setUpgradeLevels(this.levels);
+  }
+
   // Total cycles spent on upgrades for this save.
   getTotalSpent(): number {
     let total = 0;

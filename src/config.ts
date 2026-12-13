@@ -315,9 +315,16 @@ export const MAP = {
   cellRows: 24,
 };
 
+// Prestige: restart the memory run for permanent BIOS Chips.
+export const PRESTIGE = {
+  unlockSector: 1024, // Complete Bank 00
+  unlockRamKb: 64,
+  bonusPerPoint: 0.04, // +4% CPU Cycles per BIOS Chip
+};
+
 export const SAVE = {
   key: '640k-enough-save',
-  format: 11, // Increase if the shape of the saved data changes.
+  format: 12, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

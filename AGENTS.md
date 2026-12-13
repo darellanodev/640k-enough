@@ -74,6 +74,7 @@ Rules that follow from the pillars:
 | `src/Sound.ts` | Sound effects made with the Web Audio API |
 | `src/Effects.ts` | Particles and floating numbers (pooled) |
 | `src/Shop.ts` | Upgrade logic and scalable pricing |
+| `src/Prestige.ts` | BIOS Chips, reboot count, cycle bonus and reboot preview (no DOM) |
 | `src/Achievements.ts` | Achievement progress, counters and unlocks (no DOM) |
 | `src/UI.ts` | All HTML updates |
 | `src/Save.ts` | The only file that uses `localStorage` |
@@ -91,6 +92,13 @@ Rules that follow from the pillars:
   map canvases and passes them to `MemoryMap.ts`.
 - `Game.ts` reports state through a callback. It never imports `UI.ts`.
 - `Shop.ts` has no DOM or canvas code.
+- `Prestige.ts` has no DOM or canvas code. It owns BIOS Chips and the reboot
+  count, and reboots through a small target interface (`resetRun` on Game,
+  `resetShop` on Shop); it never imports `Game.ts`.
+- The prestige cycle bonus (`1 + prestigePoints * bonusPerPoint`) multiplies bit
+  rewards (including click bonuses) through the integer-safe carry in
+  `Game.collect`, and offline cycles through `OfflineInput.cycleMultiplier`.
+  Achievement rewards are never multiplied.
 - `main.ts` may listen to page events (`pagehide`, `visibilitychange`) to save.
 - If the saved data shape changes, update `SAVE.format` and handle old saves,
   so players do not lose progress. Format 2 (0.8.0) adds `health` and `maxHealth`
@@ -102,9 +110,12 @@ Rules that follow from the pillars:
   Format 11 (0.22.0) adds `lastSeenAt`: it is marked when the tab hides and on
   visible saves, while `pagehide` keeps the old value so a reload does not erase
   offline time.
+  Format 12 (0.23.0) adds `prestigePoints` and `rebootCount` (non-negative
+  integers). Formats 1-11 load prestige as 0/0, and format 12 saves with invalid
+  prestige values are rejected.
   Formats 1-10 load with no offline time until their next save. All formats are
   still accepted.
-  Formats 1-4 migrate by regenerating the current Cell; formats 5-11 keep their grid.
+  Formats 1-4 migrate by regenerating the current Cell; formats 5-12 keep their grid.
 - The chosen language is stored by `Save.ts` under the dedicated `LOCALE.key`
   (`640k-enough-locale`), separate from the save and the sound settings key, so a
   language change never touches progress or mute. The best record may store the

@@ -52,6 +52,14 @@ export class Effects {
   nextPin = 0;
   nextPlate = 0;
 
+  // Turns every pool item off. Used when a run restarts.
+  clear(): void {
+    for (const particle of this.particles) particle.life = 0;
+    for (const number of this.numbers) number.life = 0;
+    for (const pin of this.pins) pin.life = 0;
+    for (const plate of this.plates) plate.life = 0;
+  }
+
   // Called when a block is destroyed. When a pool is full, the oldest is reused.
   burst(block: BitBlock, reward: number): void {
     const x = block.x + block.width / 2;

@@ -70,6 +70,32 @@ describe('calculateOffline', () => {
     expect(result.cyclesEarned).toBeGreaterThan(0);
   });
 
+  it('multiplies earned cycles with the prestige multiplier, bits unchanged', () => {
+    const base = calculateOffline(3600, input());
+    const boosted = calculateOffline(3600, input({ cycleMultiplier: 2 }));
+    expect(base).not.toBeNull();
+    expect(boosted).not.toBeNull();
+    if (!base || !boosted) return;
+
+    expect(boosted.cyclesEarned).toBe(Math.floor(base.cyclesEarned * 2));
+    expect(boosted.bitsCleared).toBe(base.bitsCleared);
+    expect(boosted.sectorsCleared).toBe(base.sectorsCleared);
+    expect(boosted.finalSector).toBe(base.finalSector);
+  });
+
+  it('treats absent or invalid multipliers as 1', () => {
+    const base = calculateOffline(3600, input());
+    expect(base).not.toBeNull();
+    if (!base) return;
+
+    for (const cycleMultiplier of [undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = calculateOffline(3600, input({ cycleMultiplier }));
+      expect(result).not.toBeNull();
+      if (!result) continue;
+      expect(result.cyclesEarned).toBe(base.cyclesEarned);
+    }
+  });
+
   it('charges only the health left in the current sector', () => {
     const sector = 100;
     const remainingBits = 100;

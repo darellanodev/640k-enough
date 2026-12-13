@@ -52,7 +52,7 @@ starting point of this game.
 - **Shields** are steel plates over a rectangle of bits. They block pulses,
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
-- Use the two tabs on the right (below the game on small screens). **Shop** sells
+- Use the three tabs on the right (below the game on small screens). **Shop** sells
   upgrades in groups: **General** (Extra Pulse, Blast Pulse, Click Size and Click
   Bonus), per pulse type (**Normal**, **Blast**, **Piercing**) with independent
   **Damage**, **Speed** and **Size** upgrades, and **Temporaries**. The **Blast**
@@ -66,6 +66,15 @@ starting point of this game.
   breaks a 3 x 3 area.
 - **Achievements** shows 19 goals in four groups. Each one pays CPU Cycles once
   when completed and shows a short notice on screen.
+- **System** unlocks **Reboot** after you clear Bank 00 (64 KB). Rebooting starts a
+  fresh run from sector 1 and earns BIOS Chips for the memory cleared this run:
+  the square root of the cleared KB (8 chips at 64 KB, 25 at 640 KB). Each chip
+  adds a permanent +4% CPU Cycles bonus, including click bonuses and offline
+  progress (achievement rewards stay fixed). Reboot keeps your BIOS Chips, cycle
+  bonus, reboot count, achievements, best record, closed tips and settings, but
+  resets the sector, CPU Cycles, shop upgrades, click bonuses and Piercing, and
+  removes temporary and Blast pulses. A confirmation dialog pauses the game and
+  lists what resets and what you keep before you confirm.
 - Click the **Location** card in the HUD to open the **640K RAM Map**. It starts
   with the whole System, and you can zoom into Banks, Chips and Cells. Right-click
   or use the breadcrumbs to zoom out. Gameplay pauses while the map is open; click
@@ -129,11 +138,12 @@ npm run preview    # serve the production build
     ├── data/         # Intro portrait JSON and bit patterns
     ├── assets/fonts/ # Bundled pixel font
     ├── Shop.ts       # Upgrade data and pricing
+    ├── Prestige.ts   # BIOS Chips, cycle bonus and reboot (no DOM)
     ├── Achievements.ts # Achievement progress, unlocks and stats
     ├── Save.ts       # Save and load with localStorage
     ├── Offline.ts    # Offline progress estimate (no DOM)
     ├── Sound.ts      # Sound effects made with the Web Audio API
-    ├── UI.ts         # HTML updates (HUD, tabs, shop and achievements)
+    ├── UI.ts         # HTML updates (HUD, tabs, shop, achievements and System)
     └── style.css     # Dark mode styles
 ```
 
@@ -167,10 +177,31 @@ npm run preview    # serve the production build
 | **0.20.0** (done) | Progressive shop unlocking: Blast and Piercing groups appear with their first pulse |
 | **0.21.0** (done) | Economy rebalance: capped upgrades span the whole run, Extra Pulse reachable at level 49 |
 | **0.22.0** (done) | Offline progress: estimated bits, sectors and CPU Cycles after a break |
-| 0.23.0 | Prestige system ("Reboot"), statistics and settings |
+| **0.23.0** (done) | Prestige system: "Reboot" for BIOS Chips and a permanent cycle bonus |
+| 0.24.0 | Statistics and settings |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.23.0
+
+- Prestige system: the new **System** tab (the sidebar now has three tabs: Shop,
+  Awards and System) unlocks **Reboot** after Bank 00 (64 KB) is cleared.
+- Rebooting earns BIOS Chips equal to the square root of the KB cleared this run
+  (8 at 64 KB, 25 at 640 KB) and restarts the run from sector 1 with the base
+  pulse. Each chip adds a permanent +4% CPU Cycles bonus to bit rewards (click
+  bonuses included) and to offline progress; integer-safe carry keeps the
+  balance whole, and achievement rewards stay fixed.
+- Reboot keeps BIOS Chips, the reboot count, achievements and counters, the best
+  record, closed tips, the intro flag, language and sound setting. It resets
+  sector, CPU Cycles, shop levels, click bonuses, Piercing and Auto-buy, and
+  discards temporary and Blast pulses.
+- A native confirmation dialog lists what resets and what you keep, shows the
+  chips earned now and the new total and bonus, and pauses the game while open.
+  Cancel or Escape closes it with no changes; Reboot resumes play at once.
+- Save format is now 12 and stores `prestigePoints` and `rebootCount`. Saves
+  from formats 1 to 11 still load with 0 chips and 0 reboots, and an invalid
+  format 12 save is rejected. NEW GAME also clears the prestige data.
 
 ### 0.22.1
 

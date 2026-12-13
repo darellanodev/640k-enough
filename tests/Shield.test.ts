@@ -88,6 +88,8 @@ function saveData(overrides: Record<string, unknown> = {}): Record<string, unkno
     maxHealth: '1'.repeat(BITS_PER_SECTOR),
     autoBuyPiercing: false,
     piercingUnlocked: false,
+    prestigePoints: 0,
+    rebootCount: 0,
     levels: {},
     ...overrides,
   };

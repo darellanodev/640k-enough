@@ -142,3 +142,51 @@ describe('Shop progressive unlocking', () => {
     expect(game.spend).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Shop.reset', () => {
+  it('zeroes every level, clears click bonuses and restores base pulse stats', () => {
+    const game = {
+      state: { cycles: 0, pulses: 1 },
+      spend: vi.fn(() => true),
+      addPulse: vi.fn(),
+      setPulseSpeed: vi.fn(),
+      setPulseDamage: vi.fn(),
+      setPulseRadius: vi.fn(),
+      setUpgradeLevels: vi.fn(),
+      clickSize: 0,
+      clickBonus: 0,
+      piercingUnlocked: false,
+    } as unknown as ShopGame & {
+      setPulseDamage: ReturnType<typeof vi.fn>;
+      setPulseSpeed: ReturnType<typeof vi.fn>;
+      setPulseRadius: ReturnType<typeof vi.fn>;
+      setUpgradeLevels: ReturnType<typeof vi.fn>;
+      addPulse: ReturnType<typeof vi.fn>;
+    };
+    const shop = new Shop(game);
+
+    shop.load({
+      extraPulse: 2,
+      explosivePulse: 1,
+      clickSize: 3,
+      clickBonus: 4,
+      normalPulseDamage: 2,
+      normalPulseSpeed: 1,
+      normalPulseSize: 5,
+    });
+    game.clickSize = 9;
+    game.clickBonus = 7;
+    vi.clearAllMocks();
+
+    shop.reset();
+
+    for (const upgrade of UPGRADES) expect(shop.levels[upgrade.id]).toBe(0);
+    expect(game.clickSize).toBe(0);
+    expect(game.clickBonus).toBe(0);
+    expect(game.setUpgradeLevels).toHaveBeenCalledWith(shop.levels);
+    expect(game.setPulseDamage).toHaveBeenCalledWith('normal', PULSE.damage);
+    expect(game.setPulseSpeed).toHaveBeenCalledWith('normal', PULSE.speed);
+    expect(game.setPulseRadius).toHaveBeenCalledWith('normal', PULSE.radius);
+    expect(game.addPulse).not.toHaveBeenCalled();
+  });
+});

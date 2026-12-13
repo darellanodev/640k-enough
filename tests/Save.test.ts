@@ -215,7 +215,7 @@ describe('save migration', () => {
   it('drops junk entries from stored tips', () => {
     localStorage.setItem(
       SAVE.key,
-      JSON.stringify({ format: SAVE.format, autoBuyPiercing: false, piercingUnlocked: false, tips: ['bits', 42, null, 'map'], ...storedSave() }),
+      JSON.stringify({ format: SAVE.format, autoBuyPiercing: false, piercingUnlocked: false, prestigePoints: 0, rebootCount: 0, tips: ['bits', 42, null, 'map'], ...storedSave() }),
     );
 
     const save = readSave();
@@ -316,12 +316,87 @@ function saveData(overrides: Partial<SaveData> = {}): SaveData {
     },
     autoBuyPiercing: false,
     piercingUnlocked: false,
+    prestigePoints: 0,
+    rebootCount: 0,
     levels: {},
     introSeen: false,
     tips: [],
     ...overrides,
   };
 }
+
+describe('prestige save', () => {
+  it('loads zero chips and reboots from a format 11 save', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 11,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        ...storedSave(),
+      }),
+    );
+
+    const save = readSave();
+    expect(save?.prestigePoints).toBe(0);
+    expect(save?.rebootCount).toBe(0);
+  });
+
+  it('round-trips chips and reboots in a format 12 save', () => {
+    writeSave(saveData({ prestigePoints: 8, rebootCount: 2 }));
+
+    const save = readSave();
+    expect(save?.format).toBe(12);
+    expect(save?.prestigePoints).toBe(8);
+    expect(save?.rebootCount).toBe(2);
+  });
+
+  it('rejects a format 12 save with a negative chip count', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 12,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        prestigePoints: -1,
+        rebootCount: 0,
+        ...storedSave(),
+      }),
+    );
+
+    expect(readSave()).toBeNull();
+  });
+
+  it('rejects a format 12 save with a fractional reboot count', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 12,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        prestigePoints: 8,
+        rebootCount: 1.5,
+        ...storedSave(),
+      }),
+    );
+
+    expect(readSave()).toBeNull();
+  });
+
+  it('rejects a format 12 save without prestige fields', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 12,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        ...storedSave(),
+      }),
+    );
+
+    expect(readSave()).toBeNull();
+  });
+});
 
 describe('offline timestamp', () => {
   it('reads a format 11 timestamp', () => {

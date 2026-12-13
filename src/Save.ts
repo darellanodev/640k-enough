@@ -16,6 +16,8 @@ export interface GameSave extends GridSave {
   achievements: AchievementData;
   autoBuyPiercing: boolean;
   piercingUnlocked: boolean;
+  prestigePoints: number;
+  rebootCount: number;
 }
 
 // What is written: the game, the shop levels, the intro flag and closed tips.
@@ -36,6 +38,8 @@ interface StoredSave {
   autoBuyPiercing?: boolean;
   piercingUnlocked?: boolean;
   lastSeenAt?: number | null;
+  prestigePoints?: number;
+  rebootCount?: number;
   levels: Record<string, number>;
 }
 
@@ -46,6 +50,8 @@ export interface LoadedSave extends Omit<StoredSave, 'achievements' | 'autoBuyPi
   autoBuyPiercing: boolean;
   piercingUnlocked: boolean;
   lastSeenAt: number | null;
+  prestigePoints: number;
+  rebootCount: number;
 }
 
 // The last moment the page was visible. Hidden autosaves keep this value,
@@ -91,6 +97,8 @@ export function readSave(): LoadedSave | null {
       autoBuyPiercing: migrated.autoBuyPiercing === true,
       piercingUnlocked: derivePiercingUnlocked(migrated),
       lastSeenAt,
+      prestigePoints: derivePrestigePoints(migrated),
+      rebootCount: deriveRebootCount(migrated),
     };
   } catch {
     return null;
@@ -261,6 +269,18 @@ function migrateTemporaryPiercing(data: StoredSave): StoredSave {
   };
 }
 
+function derivePrestigePoints(data: StoredSave): number {
+  return data.format >= 12 && typeof data.prestigePoints === 'number'
+    ? data.prestigePoints
+    : 0;
+}
+
+function deriveRebootCount(data: StoredSave): number {
+  return data.format >= 12 && typeof data.rebootCount === 'number'
+    ? data.rebootCount
+    : 0;
+}
+
 function derivePiercingUnlocked(data: StoredSave): boolean {
   if (data.format >= 10) return data.piercingUnlocked === true;
   const levels = data.levels;
@@ -316,7 +336,7 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||
@@ -324,6 +344,8 @@ function isValid(data: unknown): data is StoredSave {
   const hasHealth = format >= 2 ? (isHealthString(saved.health) && isHealthString(saved.maxHealth)) : true;
   const autoBuyValid = format < 9 || typeof saved.autoBuyPiercing === 'boolean';
   const piercingValid = format < 10 || typeof saved.piercingUnlocked === 'boolean';
+  const prestigeValid =
+    format < 12 || (isCount(saved.prestigePoints) && isCount(saved.rebootCount));
   const levels = saved.levels;
   return (
     shieldsValid &&
@@ -335,6 +357,7 @@ function isValid(data: unknown): data is StoredSave {
     hasHealth &&
     autoBuyValid &&
     piercingValid &&
+    prestigeValid &&
     typeof levels === 'object' &&
     levels !== null &&
     Object.values(levels).every(isCount)

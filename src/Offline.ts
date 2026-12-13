@@ -24,6 +24,7 @@ export interface OfflineInput {
   remainingBits: number;
   bitsLeft: number;
   pulses: OfflinePulse[];
+  cycleMultiplier?: number;
 }
 
 export interface OfflineResult {
@@ -102,6 +103,10 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
 
   const finalSector = Math.min(sector, TOTAL_SECTORS);
   const finished = bitsLeft <= 0;
+  const multiplier =
+    typeof input.cycleMultiplier === 'number' && Number.isFinite(input.cycleMultiplier) && input.cycleMultiplier > 0
+      ? input.cycleMultiplier
+      : 1;
 
   return {
     elapsedSeconds,
@@ -109,7 +114,7 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
     capped,
     bitsCleared,
     sectorsCleared,
-    cyclesEarned,
+    cyclesEarned: Math.floor(cyclesEarned * multiplier),
     finalSector: finished ? TOTAL_SECTORS : finalSector,
     bitsLeft: Math.max(0, bitsLeft),
     partialBits,

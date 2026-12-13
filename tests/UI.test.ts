@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { HudState } from '../src/types.js';
 
 class FakeClassList {
   private values = new Set<string>();
@@ -99,6 +100,10 @@ function makeDocument() {
     'sound-button', 'sound-icon-muted', 'sound-icon-unmuted',
     'map-icon', 'reset-button', 'title-screen-continue', 'title-screen-new',
     'offline', 'offline-elapsed', 'offline-bits', 'offline-sectors', 'offline-cycles', 'offline-collect',
+    'system-tab', 'system-panel', 'prestige-locked-block', 'prestige-locked', 'prestige-progress-text',
+    'prestige-progress-fill', 'prestige-values', 'prestige-pending', 'prestige-chips', 'prestige-reboots',
+    'prestige-multiplier', 'reboot-button', 'reboot-dialog', 'reboot-title', 'reboot-earn', 'reboot-total',
+    'reboot-multiplier', 'reboot-cancel', 'reboot-confirm',
   ]) byId(id);
 
   byId('autobuy-piercing').tagName = 'INPUT';
@@ -109,7 +114,7 @@ function makeDocument() {
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_ns: string, tag: string) => new FakeElement(tag),
     querySelectorAll: (selector: string) => {
-      if (selector === '[role="tab"]') return [byId('shop-tab'), byId('achievements-tab')];
+      if (selector === '[role="tab"]') return [byId('shop-tab'), byId('achievements-tab'), byId('system-tab')];
       return [];
     },
     activeElement: null as unknown,
@@ -188,5 +193,145 @@ describe('UI offline summary', () => {
     ui.offlineCollect.dispatch('click');
     expect(ui.offlineDialog.open).toBe(false);
     expect(collected).toBe(true);
+  });
+});
+
+function hudState(overrides: Partial<HudState> = {}): HudState {
+  return {
+    bitsLeft: 100,
+    sector: 1,
+    cycles: 0,
+    finished: false,
+    autoBuyPiercing: false,
+    chipPercentText: '0%',
+    chipPercent: 0,
+    bankPercentText: '0%',
+    bankPercent: 0,
+    locationPath: 'B00 > C00 > CELL 00',
+    locationIndex: '1 / 10240',
+    ramCleared: '0 / 640 KB',
+    ramKb: 0,
+    bank: 0,
+    chip: 0,
+    cell: 0,
+    prestigePoints: 0,
+    rebootCount: 0,
+    prestigeMultiplier: 1,
+    pendingChips: 0,
+    prestigeUnlocked: false,
+    ...overrides,
+  };
+}
+
+describe('UI prestige panel and reboot dialog', () => {
+  it('shows locked state with progress and a disabled Reboot button', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      update: (state: HudState) => void;
+      prestigeLockedBlock: FakeElement;
+      prestigeValues: FakeElement;
+      prestigeProgressText: FakeElement;
+      rebootButton: FakeElement;
+    };
+
+    ui.update(hudState({ ramKb: 32 }));
+
+    expect(ui.rebootButton.disabled).toBe(true);
+    expect(ui.prestigeLockedBlock.hidden).toBe(false);
+    expect(ui.prestigeValues.hidden).toBe(true);
+    expect(ui.prestigeProgressText.textContent).toContain('32 / 64');
+  });
+
+  it('shows chips, reboots, bonus and an enabled Reboot button when unlocked', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      update: (state: HudState) => void;
+      prestigeLockedBlock: FakeElement;
+      prestigeValues: FakeElement;
+      prestigePending: FakeElement;
+      prestigeChips: FakeElement;
+      prestigeReboots: FakeElement;
+      prestigeMultiplier: FakeElement;
+      rebootButton: FakeElement;
+    };
+
+    ui.update(hudState({
+      ramKb: 64,
+      prestigeUnlocked: true,
+      prestigePoints: 8,
+      rebootCount: 1,
+      prestigeMultiplier: 1.32,
+      pendingChips: 8,
+    }));
+
+    expect(ui.rebootButton.disabled).toBe(false);
+    expect(ui.prestigeLockedBlock.hidden).toBe(true);
+    expect(ui.prestigeValues.hidden).toBe(false);
+    expect(ui.prestigePending.textContent).toBe('8');
+    expect(ui.prestigeChips.textContent).toBe('8');
+    expect(ui.prestigeReboots.textContent).toBe('1');
+    expect(ui.prestigeMultiplier.textContent).toBe('+32%');
+  });
+
+  it('fills the dialog and reports confirm, cancel and Escape as cancel', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      bindPrestige: (callbacks: { onRequest: () => void; onConfirm: () => void; onCancel: () => void }) => void;
+      openRebootDialog: (preview: unknown) => void;
+      rebootDialog: FakeElement;
+      rebootEarn: FakeElement;
+      rebootTotal: FakeElement;
+      rebootMultiplier: FakeElement;
+      rebootCancel: FakeElement;
+      rebootConfirm: FakeElement;
+      rebootButton: FakeElement;
+    };
+
+    let requests = 0;
+    let confirms = 0;
+    let cancels = 0;
+    ui.bindPrestige({
+      onRequest: () => { requests++; },
+      onConfirm: () => { confirms++; },
+      onCancel: () => { cancels++; },
+    });
+
+    ui.rebootButton.dispatch('click');
+    expect(requests).toBe(1);
+
+    const preview = {
+      unlocked: true,
+      pendingChips: 8,
+      totalPoints: 16,
+      rebootCount: 1,
+      multiplier: 1.32,
+      nextMultiplier: 1.64,
+    };
+
+    ui.openRebootDialog(preview);
+    expect(ui.rebootDialog.open).toBe(true);
+    expect(ui.rebootEarn.textContent).toBe('8');
+    expect(ui.rebootTotal.textContent).toBe('16');
+    expect(ui.rebootMultiplier.textContent).toBe('+64%');
+
+    ui.rebootConfirm.dispatch('click');
+    expect(ui.rebootDialog.open).toBe(false);
+    expect(confirms).toBe(1);
+    expect(cancels).toBe(0);
+
+    ui.openRebootDialog(preview);
+    ui.rebootCancel.dispatch('click');
+    expect(ui.rebootDialog.open).toBe(false);
+    expect(confirms).toBe(1);
+    expect(cancels).toBe(1);
+
+    // The browser fires 'cancel' then 'close' on Escape. The UI treats the
+    // native close as a cancel, so simulating that pair must cancel too.
+    ui.openRebootDialog(preview);
+    ui.rebootDialog.dispatch('cancel');
+    ui.rebootDialog.close();
+    expect(ui.rebootDialog.open).toBe(false);
+    expect(confirms).toBe(1);
+    expect(cancels).toBe(2);
   });
 });

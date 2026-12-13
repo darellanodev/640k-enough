@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../src/Game.js';
-import { ACHIEVEMENTS, BITS_PER_SECTOR, TOTAL_BITS, TOTAL_SECTORS, UPGRADES } from '../src/config.js';
+import {
+  ACHIEVEMENTS,
+  BITS_PER_SECTOR,
+  INITIAL_STATE,
+  TOTAL_BITS,
+  TOTAL_SECTORS,
+  UPGRADES,
+} from '../src/config.js';
 import type { OfflineResult } from '../src/Offline.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
@@ -282,5 +289,77 @@ describe('offline progress', () => {
     expect(input.sector).toBe(1);
     expect(input.remainingBits).toBe(BITS_PER_SECTOR);
     expect(input.pulses.every((pulse) => pulse.type === 'normal' || pulse.type === 'explosive')).toBe(true);
+  });
+});
+
+describe('prestige', () => {
+  it('applies the cycle multiplier from setPrestige and passes it to offline input', () => {
+    const game = makeGame();
+    game.setPrestige(8, 1);
+
+    expect(game.prestigePoints).toBe(8);
+    expect(game.rebootCount).toBe(1);
+    expect(game.cycleMultiplier).toBeCloseTo(1.32);
+    expect(game.cycleCarry).toBe(0);
+    expect(game.getOfflineInput().cycleMultiplier).toBeCloseTo(1.32);
+  });
+
+  it('shows prestige values in the HUD state', () => {
+    const game = makeGame();
+    game.setPrestige(8, 1);
+    const hud = game.getState();
+
+    expect(hud.prestigePoints).toBe(8);
+    expect(hud.rebootCount).toBe(1);
+    expect(hud.prestigeMultiplier).toBeCloseTo(1.32);
+    expect(hud.prestigeUnlocked).toBe(false);
+    expect(hud.pendingChips).toBe(0);
+  });
+
+  it('resetRun cleans the run, keeps achievements and applies the new multiplier', () => {
+    const game = makeGame();
+    fund(game);
+    game.addPulse('normal');
+    game.addPulse('explosive');
+    game.buyTemporaryPiercing();
+    game.piercingUnlocked = true;
+    game.setAutoBuyPiercing(true);
+    game.clickSize = 2;
+    game.clickBonus = 3;
+    game.upgradeLevels = UPGRADES.map(() => 4);
+    game.state.sector = 500;
+    game.achievements.completed.add('firstBit');
+    game.achievements.stats.bitsCleared = 123;
+    game.achievements.stats.cyclesEarned = 456;
+    const completedBefore = new Set(game.achievements.completed);
+
+    game.resetRun(1.32);
+
+    expect(game.state.sector).toBe(1);
+    expect(game.state.cycles).toBe(INITIAL_STATE.cycles);
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS);
+    expect(game.state.finished).toBe(false);
+    expect(game.state.autoBuyPiercing).toBe(false);
+    expect(game.autoBuyPiercing).toBe(false);
+    expect(game.pulses).toHaveLength(INITIAL_STATE.pulses);
+    expect(game.pulses.every((pulse) => pulse.type === 'normal' && !pulse.temporary)).toBe(true);
+    expect(game.upgradeLevels).toEqual(UPGRADES.map(() => 0));
+    expect(game.clickSize).toBe(0);
+    expect(game.clickBonus).toBe(0);
+    expect(game.piercingUnlocked).toBe(false);
+    expect(game.piercingPurchasedThisSector).toBe(0);
+    expect(game.cycleMultiplier).toBeCloseTo(1.32);
+    expect(game.cycleCarry).toBe(0);
+    expect(game.achievements.completed).toEqual(completedBefore);
+    expect(game.achievements.stats.bitsCleared).toBe(123);
+    expect(game.achievements.stats.cyclesEarned).toBe(456);
+  });
+
+  it('resetRun with an invalid multiplier falls back to 1', () => {
+    const game = makeGame();
+    game.resetRun(Number.NaN);
+    expect(game.cycleMultiplier).toBe(1);
+    game.resetRun(0);
+    expect(game.cycleMultiplier).toBe(1);
   });
 });

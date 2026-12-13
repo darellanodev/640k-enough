@@ -312,7 +312,7 @@ strong {
 
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
   margin-top: 4px;
 }
@@ -334,6 +334,65 @@ strong {
 
 [role='tabpanel'][hidden] {
   display: none;
+}
+
+.prestige-locked-text {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.prestige-progress-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+
+.prestige-progress-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.prestige-progress {
+  margin-bottom: 10px;
+}
+
+.prestige-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.prestige-label {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.prestige-value {
+  color: var(--cyan);
+  font-size: 20px;
+  text-align: right;
+}
+
+#prestige-values[hidden],
+#prestige-locked-block[hidden] {
+  display: none;
+}
+
+.reboot-button {
+  width: 100%;
+  margin-top: 12px;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.reboot-button:disabled {
+  color: var(--muted);
+  border-color: var(--border);
 }
 
 .achievement-list {
@@ -1148,6 +1207,139 @@ button.map-card:focus-visible,
 }
 
 .offline-collect:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+/* The reboot dialog follows the same full-screen dialog pattern as offline. */
+.reboot {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+}
+
+.reboot[open] {
+  display: grid;
+  place-items: center;
+}
+
+.reboot::backdrop {
+  background: rgba(7, 10, 14, 0.78);
+}
+
+.reboot-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 480px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 24px;
+  background: var(--panel);
+  border: 3px solid var(--border);
+  box-shadow: 6px 6px 0 var(--shadow);
+}
+
+.reboot-title {
+  margin-bottom: 14px;
+  color: var(--danger);
+  font-size: 28px;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 var(--shadow);
+}
+
+.reboot-heading {
+  margin: 8px 0 4px;
+  color: var(--accent);
+  font-size: 16px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.reboot-list {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.reboot-keep {
+  color: var(--text);
+}
+
+.reboot-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+
+.reboot-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.reboot-label {
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.reboot-value {
+  color: var(--cyan);
+  font-size: 28px;
+}
+
+.reboot-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.reboot-cancel,
+.reboot-confirm {
+  flex: 1;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 22px;
+  letter-spacing: 1px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.reboot-cancel {
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.reboot-confirm {
+  color: var(--danger);
+  background: rgba(232, 131, 124, 0.12);
+  border: 2px solid var(--danger);
+}
+
+.reboot-cancel:hover,
+.reboot-cancel:focus-visible,
+.reboot-confirm:hover,
+.reboot-confirm:focus-visible {
+  border-color: var(--text);
+}
+
+.reboot-cancel:active,
+.reboot-confirm:active {
   transform: translate(3px, 3px);
   box-shadow: none;
 }

@@ -1,5 +1,6 @@
 import { Game } from './Game.js';
 import { Shop } from './Shop.js';
+import { Prestige } from './Prestige.js';
 import { UI } from './UI.js';
 import { Sound } from './Sound.js';
 import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord, getLastSeenAt } from './Save.js';
@@ -36,6 +37,9 @@ const game = new Game(
   },
 );
 const shop = new Shop(game);
+const prestige = new Prestige();
+prestige.load(saved?.prestigePoints ?? 0, saved?.rebootCount ?? 0);
+game.setPrestige(prestige.points, prestige.rebootCount);
 let savingEnabled = true;
 let introSeen = false;
 let gameStarted = false;
@@ -47,7 +51,7 @@ record = readRecord();
 function save(markSeen?: boolean) {
   // Never store a run before the player has chosen to start or resume one.
   if (!savingEnabled || !gameStarted) return;
-  writeSave({ ...game.getSaveData(), levels: shop.levels, introSeen, tips: [...closedTips] }, markSeen);
+  writeSave({ ...game.getSaveData(), prestigePoints: prestige.points, rebootCount: prestige.rebootCount, levels: shop.levels, introSeen, tips: [...closedTips] }, markSeen);
   saveRecord();
 }
 
@@ -94,6 +98,8 @@ function showOfflineIfDue(): boolean {
 function continueGame(): void {
   if (!saved) return;
   game.load(saved);
+  prestige.load(saved.prestigePoints, saved.rebootCount);
+  game.setPrestige(prestige.points, prestige.rebootCount);
   shop.load(saved.levels);
   game.reconcileAchievements(shop.levels, shop.getTotalSpent());
   introSeen = saved.introSeen === true;
@@ -120,6 +126,8 @@ function newGame(): void {
   deleteSave();
   closedTips.clear();
   introSeen = false;
+  prestige.load(0, 0);
+  game.setPrestige(0, 0);
   game.piercingUnlocked = false;
   ui.closeTitleScreen();
   ui.openIntro(true);
@@ -196,6 +204,33 @@ ui.bindIntro(
   () => sound.playVoice(),
 );
 ui.bindTitleScreen(continueGame, newGame);
+ui.bindPrestige({
+  onRequest: () => {
+    const state = game.getState();
+    game.pause();
+    ui.openRebootDialog(prestige.getPreview({ sector: state.sector, ramKb: state.ramKb }));
+  },
+  onConfirm: () => {
+    const state = game.getState();
+    prestige.reboot(
+      { sector: state.sector, ramKb: state.ramKb },
+      {
+        resetRun: (multiplier) => {
+          game.setPrestige(prestige.points, prestige.rebootCount);
+          game.resetRun(multiplier);
+        },
+        resetShop: () => shop.reset(),
+      },
+    );
+    ui.closeRebootDialog();
+    refresh();
+    save();
+    if (loopStarted) startGame();
+  },
+  onCancel: () => {
+    if (gameStarted) game.resume();
+  },
+});
 ui.bindOffline(() => {
   game.finishOffline();
   game.resume();

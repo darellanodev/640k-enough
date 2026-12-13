@@ -141,7 +141,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 4.4 Tabs
 
-- Container: `.tabs` 2-column grid, `gap: 6px`.
+- Container: `.tabs` 3-column grid (Shop / Awards / System labels), `gap: 6px`.
 - Roles/states: `role="tablist/tab/tabpanel"`, `aria-selected`, `aria-controls`, `hidden` on inactive panel.
 - Visual: inactive = muted; active = accent border/text.
 
@@ -201,6 +201,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 4.11 Offline Summary Modal
 
 - Native `<dialog class="offline">`, opened after CONTINUE GAME when the run earned offline progress, or on returning to a visible tab while the game is running. It fills the viewport as a transparent grid and centers `.offline-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented, so the only way out is COLLECT.
+- Native `<dialog class="reboot">` for the Prestige **Reboot** confirmation, opened from the System tab. It fills the viewport as a transparent grid and centers `.reboot-panel`; backdrop `rgba(7, 10, 14, 0.78)`. The game pauses while open. It lists what resets and what you keep, plus chips earned now, total chips and the new cycle bonus. Escape closes it like Cancel (native close), and only the REBOOT button confirms.
+- System panel (prestige): inside the sidebar tabs. Locked: muted text and a progress bar toward 64 KB, Reboot button disabled. Unlocked: rows for chips now, total chips, reboots and cycle bonus in `--cyan`, and the danger-styled REBOOT button enabled.
 - Panel: `width: min(92vw, 480px)`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
 - Header: accent uppercase kicker (`SYSTEM LOG`) and a `28px` accent title with `3px 3px 0` text shadow.
 - Elapsed row: inner card (`--bg` bg, 2 px border); muted uppercase label plus cyan `formatDuration` value such as `2h 15m`. When the 8 hour cap is reached, append `· max time reached` after the value.

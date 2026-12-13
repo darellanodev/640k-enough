@@ -2,6 +2,7 @@ import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
   MAP,
+  PRESTIGE,
   RESET_CONFIRM_MS,
   TITLE,
   TOTAL_BITS,
@@ -25,8 +26,12 @@ import { formatDuration } from './Offline.js';
 import type { OfflineResult } from './Offline.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
 import type { Locale } from './i18n.js';
+import type { PrestigePreview } from './Prestige.js';
 
 const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+// The cycle bonus of a multiplier, as a signed whole percent like "+32%".
+const formatBonus = (multiplier: number): string => `+${Math.round((multiplier - 1) * 100)}%`;
 
 // Read a dotted key from a messages object. Returns null when the path is missing.
 function lookup(source: unknown, path: string): string | null {
@@ -123,6 +128,27 @@ export class UI {
   offlineCycles = byId('offline-cycles');
   offlineCollect = byId<HTMLButtonElement>('offline-collect');
   onOfflineCollect: (() => void) | null = null;
+  rebootDialog = byId<HTMLDialogElement>('reboot-dialog');
+  rebootEarn = byId('reboot-earn');
+  rebootTotal = byId('reboot-total');
+  rebootMultiplier = byId('reboot-multiplier');
+  rebootCancel = byId<HTMLButtonElement>('reboot-cancel');
+  rebootConfirm = byId<HTMLButtonElement>('reboot-confirm');
+  rebootConfirmed = false;
+  onPrestigeRequest: (() => void) | null = null;
+  onPrestigeConfirm: (() => void) | null = null;
+  onPrestigeCancel: (() => void) | null = null;
+  prestigeLockedBlock = byId('prestige-locked-block');
+  prestigeProgressText = byId('prestige-progress-text');
+  prestigeProgressFill = byId('prestige-progress-fill');
+  prestigeValues = byId('prestige-values');
+  prestigePending = byId('prestige-pending');
+  prestigeChips = byId('prestige-chips');
+  prestigeReboots = byId('prestige-reboots');
+  prestigeMultiplier = byId('prestige-multiplier');
+  rebootButton = byId<HTMLButtonElement>('reboot-button');
+  lastPrestigeState: HudState | null = null;
+  lastPrestigePreview: PrestigePreview | null = null;
   shopList = byId('shop-list');
   shopButtons = new Map<UpgradeId, ShopRow>();
   temporaryButton = byId<HTMLButtonElement>('buy-temporary-piercing');
@@ -242,6 +268,8 @@ export class UI {
       this.introText.textContent = '';
       this.intro.start();
     }
+    if (this.lastPrestigeState) this.renderPrestige(this.lastPrestigeState);
+    if (this.lastPrestigePreview && this.rebootDialog.open) this.fillRebootDialog(this.lastPrestigePreview);
   }
 
   // Re-translate the tip currently on screen (if any) without closing it.
@@ -449,6 +477,69 @@ export class UI {
 
   closeOffline(): void {
     if (this.offlineDialog.open) this.offlineDialog.close();
+  }
+
+  // The Reboot button asks main to open the confirmation dialog.
+  // Confirm and Cancel (and Escape, which closes natively) resolve it.
+  bindPrestige(callbacks: {
+    onRequest: () => void;
+    onConfirm: () => void;
+    onCancel: () => void;
+  }): void {
+    this.onPrestigeRequest = callbacks.onRequest;
+    this.onPrestigeConfirm = callbacks.onConfirm;
+    this.onPrestigeCancel = callbacks.onCancel;
+    this.rebootButton.addEventListener('click', () => this.onPrestigeRequest?.());
+    this.rebootCancel.addEventListener('click', () => {
+      this.rebootConfirmed = false;
+      this.rebootDialog.close();
+    });
+    this.rebootConfirm.addEventListener('click', () => {
+      this.rebootConfirmed = true;
+      this.rebootDialog.close();
+    });
+    // Escape closes the dialog like a cancel. Do not prevent it.
+    this.rebootDialog.addEventListener('close', () => {
+      if (this.rebootConfirmed) this.onPrestigeConfirm?.();
+      else this.onPrestigeCancel?.();
+      this.rebootConfirmed = false;
+    });
+  }
+
+  openRebootDialog(preview: PrestigePreview): void {
+    this.lastPrestigePreview = preview;
+    this.fillRebootDialog(preview);
+    if (this.rebootDialog.open) return;
+    this.rebootConfirmed = false;
+    this.rebootDialog.showModal();
+    this.rebootCancel.focus();
+  }
+
+  fillRebootDialog(preview: PrestigePreview): void {
+    this.rebootEarn.textContent = formatNumber(preview.pendingChips);
+    this.rebootTotal.textContent = formatNumber(preview.totalPoints);
+    this.rebootMultiplier.textContent = formatBonus(preview.nextMultiplier);
+  }
+
+  closeRebootDialog(): void {
+    if (this.rebootDialog.open) this.rebootDialog.close();
+  }
+
+  renderPrestige(state: HudState): void {
+    const locked = !state.prestigeUnlocked;
+    this.prestigeLockedBlock.hidden = !locked;
+    this.prestigeValues.hidden = locked;
+    const percent = Math.min(100, Math.max(0, (state.ramKb / PRESTIGE.unlockRamKb) * 100));
+    this.prestigeProgressFill.style.width = `${percent}%`;
+    this.prestigeProgressText.textContent = interpolate(messages().prestige.progress, {
+      ram: formatNumber(Math.floor(state.ramKb)),
+      total: formatNumber(PRESTIGE.unlockRamKb),
+    });
+    this.prestigePending.textContent = formatNumber(state.pendingChips);
+    this.prestigeChips.textContent = formatNumber(state.prestigePoints);
+    this.prestigeReboots.textContent = formatNumber(state.rebootCount);
+    this.prestigeMultiplier.textContent = formatBonus(state.prestigeMultiplier);
+    this.rebootButton.disabled = locked;
   }
 
   setTitleRecord(record: BestRecord | null): void {
@@ -680,6 +771,8 @@ export class UI {
     this.locationIndex.textContent = state.locationIndex;
     this.ramCleared.textContent = state.ramCleared;
     this.cycles.textContent = formatNumber(state.cycles);
+    this.lastPrestigeState = state;
+    this.renderPrestige(state);
   }
 
   bindTemporaryPiercing(onBuy: () => void, onAutoBuy: (enabled: boolean) => void): void {

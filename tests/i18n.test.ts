@@ -33,6 +33,17 @@ describe('translation catalog', () => {
     setLocale('en');
     expect(messages().shop.tab).toBe('Shop');
   });
+
+  it('uses short sidebar tab labels in both languages', () => {
+    setLocale('en');
+    expect(messages().shop.tab).toBe('Shop');
+    expect(messages().achievements.tab).toBe('Awards');
+    expect(messages().prestige.tab).toBe('System');
+    setLocale('es');
+    expect(messages().shop.tab).toBe('Tienda');
+    expect(messages().achievements.tab).toBe('Logros');
+    expect(messages().prestige.tab).toBe('Sistema');
+  });
 });
 
 describe('interpolate', () => {
