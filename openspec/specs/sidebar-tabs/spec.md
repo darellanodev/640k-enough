@@ -2,28 +2,29 @@
 
 ## Purpose
 
-Define the right sidebar's Shop and Achievements tabs, their accessible tab semantics, the achievements list, the temporary unlock toast, and usability on small screens.
+Define the right sidebar's Shop, Awards and System tabs, their accessible tab semantics, the achievements list, the temporary unlock toast, and usability on small screens.
 
 ## Requirements
 
-### Requirement: Right sidebar exposes Shop and Achievements tabs
-The right sidebar SHALL present exactly two tabs whose labels come from the active locale (English `Shop` and `Achievements`, Spanish `Tienda` and `Logros`), and it SHALL show only the panel for the selected tab.
+### Requirement: Right sidebar exposes Shop, Awards and System tabs
+The right sidebar SHALL present exactly three tabs whose labels come from the active locale (English `Shop`, `Awards` and `System`, Spanish `Tienda`, `Logros` and `Sistema`), and it SHALL show only the panel for the selected tab.
 
 #### Scenario: Default tab on load
 - **WHEN** the page loads
 - **THEN** the Shop tab is selected and the Shop panel is visible
-- **AND** the Achievements panel is hidden
+- **AND** the Awards and System panels are hidden
 
 #### Scenario: Switching between tabs
-- **WHEN** the player selects the Achievements tab
-- **THEN** the Achievements panel becomes visible
-- **AND** the Shop panel becomes hidden
+- **WHEN** the player selects the Awards tab
+- **THEN** the Awards panel becomes visible
+- **AND** the Shop and System panels become hidden
+- **AND** selecting the System tab shows the System panel
 - **AND** selecting the Shop tab restores the Shop panel
 
 #### Scenario: Tab labels follow the active locale
 - **WHEN** the active locale is Spanish
-- **THEN** the two tabs are labeled `Tienda` and `Logros`
-- **AND** switching back to English restores `Shop` and `Achievements`
+- **THEN** the three tabs are labeled `Tienda`, `Logros` and `Sistema`
+- **AND** switching back to English restores `Shop`, `Awards` and `System`
 
 ### Requirement: Tabs use accessible tab semantics
 The tab controls and their panels MUST use accessible tab semantics and MUST be operable from the keyboard.
@@ -37,7 +38,7 @@ The tab controls and their panels MUST use accessible tab semantics and MUST be 
 
 #### Scenario: Keyboard navigation
 - **WHEN** a tab has focus
-- **THEN** `ArrowLeft` and `ArrowRight` move selection between the two tabs
+- **THEN** `ArrowLeft` and `ArrowRight` move selection between the three tabs
 - **AND** `Home` selects the first tab and `End` selects the last tab
 - **AND** selecting a tab moves focus to the selected tab
 
