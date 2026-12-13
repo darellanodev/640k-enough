@@ -1,0 +1,83 @@
+# debug-mode Specification
+
+## Purpose
+TBD - created by archiving change debug-mode. Update Purpose after archive.
+## Requirements
+### Requirement: DEBUG_MODE flag gates all debug tooling
+The game SHALL have a single boolean flag `DEBUG_MODE` in `src/config.ts` (starting as `true` in the repo, with a comment to set it to `false` before release) and a `DEBUG` values object with `cycles: 100_000`, `sectors: 1_024`, `offlineSeconds: 600` and `prestigePoints: 10`. When `DEBUG_MODE` is `false`, the Debug Tools section MUST NOT exist in the DOM and no debug action SHALL be reachable or executed from the UI. Normal play SHALL be identical with the flag on or off.
+
+#### Scenario: Flag off leaves no debug DOM
+- **WHEN** the game loads with `DEBUG_MODE = false`
+- **THEN** no element with a `debug-` id exists in the document and the System tab shows only the Prestige content
+- **AND** clicking is impossible because the buttons were never created
+
+#### Scenario: Flag on shows Debug Tools at the end of the System tab
+- **WHEN** the game loads with `DEBUG_MODE = true`
+- **THEN** a visually separated "Debug Tools" section with 5 full-width buttons appears after the Reboot button in the System tab
+- **AND** the button texts come from `src/i18n.ts` in EN and ES and follow language changes
+
+### Requirement: +100K Cycles adds cycles directly
+With `DEBUG_MODE` on, the cycles button SHALL add exactly `DEBUG.cycles` (100,000) CPU Cycles to the current balance, without the Prestige multiplier, without the fractional carry and without counting as earned cycles for achievements.
+
+#### Scenario: Balance increases by exactly 100,000
+- **WHEN** the player clicks "+100K Cycles" with any balance, multiplier and carry
+- **THEN** the balance increases by exactly 100,000
+- **AND** achievement cycle counters are unchanged
+- **AND** the new balance is shown by the HUD and saved by the normal save flow
+
+### Requirement: Clear Cell completes the current Cell
+With `DEBUG_MODE` on, the clear-cell button SHALL destroy all remaining bits of the current Cell and run the normal sector-advance path, moving to the next sector. When the game is finished it SHALL do nothing.
+
+#### Scenario: Current Cell clears and sector advances
+- **WHEN** the player clicks "Clear Cell" mid-game
+- **THEN** the current sector is complete and the game advances to the next sector with a fresh Cell
+- **AND** temporary pulses are removed as in a normal sector advance
+
+#### Scenario: Finished game ignores Clear Cell
+- **WHEN** the game is finished and the player clicks "Clear Cell"
+- **THEN** the sector, bits and finished state do not change
+
+### Requirement: +64 KB silently advances one Bank
+With `DEBUG_MODE` on, the bank button SHALL advance `DEBUG.sectors` (1,024) completed sectors from the current sector, clamped at the end of the game, without granting cycle rewards and without recording bits, sectors or cycles for achievements. From sector 1 it SHALL land on sector 1025 with 64 KB cleared, unlocking Prestige. If the jump would complete or pass the last sector, the game SHALL become finished with 0 bits left. Temporary pulses SHALL be removed when the sector changes.
+
+#### Scenario: One Bank jump unlocks Prestige
+- **WHEN** the player at sector 1 clicks "+64 KB"
+- **THEN** the sector becomes 1025 and bits left decrease by 1,024 × 512
+- **AND** Prestige is unlocked (64 KB cleared)
+- **AND** cycles, achievement counters and the fractional carry are unchanged
+
+#### Scenario: Jump near the end clamps to finished
+- **WHEN** the player clicks "+64 KB" with fewer than 1,024 sectors remaining
+- **THEN** the game becomes finished with 0 bits left at the last sector
+- **AND** no cycles or achievement rewards are granted
+
+### Requirement: Simulate 10m Offline reuses the real offline flow
+With `DEBUG_MODE` on, the offline button SHALL run the offline calculation as if `DEBUG.offlineSeconds` (600) seconds passed, using the same permanent-pulse input as real offline progress. On a valid result it SHALL apply the progress silently, pause the game and open the existing offline modal, so COLLECT resumes, toasts achievements and saves exactly like a real offline return. If the calculation returns null or no progress, it SHALL do nothing (no modal, no pause). While the modal is open or the game is already paused by it, the button SHALL NOT start a second simulation.
+
+#### Scenario: Simulated offline opens the modal
+- **WHEN** the player clicks "Simulate 10m Offline" and progress is possible
+- **THEN** sectors/bits/cycles advance as in a real 10-minute offline return
+- **AND** the offline modal opens showing the simulated elapsed time and gains, with the game paused
+- **AND** COLLECT closes the modal, resumes play and saves
+
+#### Scenario: No progress means no modal
+- **WHEN** the player clicks "Simulate 10m Offline" and the calculation yields null (e.g. no permanent pulses or finished game)
+- **THEN** nothing changes: no modal opens and the game keeps running
+
+### Requirement: +10 BIOS Chips updates Prestige, Game and save together
+With `DEBUG_MODE` on, the chips button SHALL add `DEBUG.prestigePoints` (10) BIOS Chips through the `Prestige` owner, then sync `Game` (points and multiplier `1 + points × 0.04`) and save, so the permanent multiplier and the next reload agree.
+
+#### Scenario: Chips and multiplier increase together
+- **WHEN** the player clicks "+10 BIOS Chips" with 0 chips
+- **THEN** `Prestige.points` becomes 10 and the game multiplier becomes 1.4
+- **AND** the System tab shows 10 chips and +40%
+- **AND** after saving and reloading, chips and multiplier are still 10 and 1.4
+
+### Requirement: No save-format or normal-play behavior change
+Debug actions SHALL modify only normal game state and persist through the usual save flow. `SAVE.format` SHALL stay 12, and no balance, combat, prestige-formula or offline rule SHALL change.
+
+#### Scenario: Saves stay compatible
+- **WHEN** any debug action runs and the game saves
+- **THEN** the save keeps format 12 with the same fields
+- **AND** the same save loads unchanged in a build with `DEBUG_MODE = false`
+
