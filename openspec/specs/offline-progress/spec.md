@@ -1,0 +1,96 @@
+# offline-progress
+
+## Purpose
+
+Resume a saved run with a deterministic estimate of the bits, sectors and CPU
+Cycles earned while the page was closed, and show the result in a blocking
+summary before play continues.
+
+## Requirements
+
+### Requirement: Offline time tracking
+The save SHALL store `lastSeenAt` as a millisecond timestamp and SHALL increase the save format to 11. While the page is visible, each save SHALL refresh `lastSeenAt`; while the page is hidden, saves SHALL keep the previous value so background autosaves do not erase offline time. Saves from formats 1-10, or saves without a valid timestamp, SHALL load with no offline gain.
+
+#### Scenario: Visible save refreshes the timestamp
+- **WHEN** the game saves while the page is visible
+- **THEN** the stored `lastSeenAt` is the current time
+
+#### Scenario: Hidden save keeps the timestamp
+- **WHEN** the game saves because the page becomes hidden or is unloading
+- **THEN** the stored `lastSeenAt` keeps the last visible time
+
+#### Scenario: Old save without a timestamp
+- **WHEN** a format 1-10 save is loaded
+- **THEN** the run loads normally and no offline progress is granted
+
+#### Scenario: Short absence
+- **WHEN** the elapsed time since `lastSeenAt` is below `OFFLINE.minSeconds`
+- **THEN** no offline progress is calculated and no summary modal is shown
+
+### Requirement: Offline calculation
+The system SHALL calculate offline progress with a pure, deterministic model that uses only permanent normal and explosive pulses, their current speed, damage and radius, and the sector health rules. The model SHALL apply `OFFLINE.efficiency`, SHALL stop adding time at `OFFLINE.maxHours`, and SHALL NOT depend on clicks, temporary pulses or piercing pulses.
+
+#### Scenario: Normal absence
+- **WHEN** the elapsed time is between `OFFLINE.minSeconds` and `OFFLINE.maxHours`
+- **THEN** the result reports the elapsed time, the bits and sectors earned, and the CPU Cycles earned
+
+#### Scenario: Long absence reaches the cap
+- **WHEN** the elapsed time exceeds `OFFLINE.maxHours`
+- **THEN** the result uses only `OFFLINE.maxHours` of progress and marks itself as capped
+
+#### Scenario: Partial current sector
+- **WHEN** the saved sector still has living bits
+- **THEN** the calculation charges only the remaining health of that sector before moving to later sectors
+
+#### Scenario: Armor and shields add time
+- **WHEN** the sector range has protected bits or shield plates
+- **THEN** the calculated cost includes their extra health and pin time, while the earned Cycles still follow the normal bit rewards
+
+### Requirement: Offline application
+Applying an offline result SHALL advance the run through Cells, Chips and Banks, destroy the requested bits in scan order, add the earned CPU Cycles, and clamp progress at `TOTAL_BITS` and sector 10,240. It SHALL NOT play sounds, spawn effects, call sector auto-buy, spend CPU Cycles on temporary pulses, or depend on `autoBuyPiercing`.
+
+#### Scenario: Partial sector bits
+- **WHEN** an offline result destroys fewer bits than the current sector has left
+- **THEN** the first living bits in scan order are destroyed and the run stays in the same sector
+
+#### Scenario: Full sector advancement
+- **WHEN** an offline result clears the current sector
+- **THEN** the next sector starts and its bits are applied before any later sector
+
+#### Scenario: Final cap
+- **WHEN** an offline result would pass the last bit of the game
+- **THEN** the run ends at 640 KB and sector 10,240 with no extra Cycles or bits
+
+#### Scenario: Auto-buy does not spend offline
+- **WHEN** `autoBuyPiercing` is enabled and offline progress is applied
+- **THEN** no temporary Piercing Pulse is bought and no CPU Cycles are spent
+
+### Requirement: Offline achievements
+Offline progress SHALL record bit, sector and Cycle statistics, and SHALL reconcile achievements without showing toasts while the summary modal is open. Newly earned achievements SHALL appear as toasts after the player confirms the summary.
+
+#### Scenario: Achievements unlock after collecting
+- **WHEN** offline progress reaches an achievement threshold and the player activates COLLECT
+- **THEN** the achievement is unlocked and its toast is shown
+
+#### Scenario: No toasts before collecting
+- **WHEN** offline progress unlocks achievements while the summary modal is visible
+- **THEN** no achievement toast is shown until COLLECT
+
+### Requirement: Offline summary modal
+After CONTINUE GAME, when there is valid offline progress, the game SHALL show a blocking pixel-art modal that follows the design system and keeps the title screen closed. The modal SHALL show the elapsed time (with a note when the cap was reached), the bits cleared, the sectors cleared, the CPU Cycles earned, and one COLLECT button. Escape SHALL NOT close the modal, and gameplay SHALL stay paused until COLLECT.
+
+#### Scenario: Summary is shown
+- **WHEN** CONTINUE GAME loads a run with valid offline progress
+- **THEN** the title screen closes, the offline modal opens, gameplay is paused, and the numbers match the applied result
+
+#### Scenario: Cap note
+- **WHEN** the offline result reached `OFFLINE.maxHours`
+- **THEN** the modal shows the elapsed time with the localized maximum-time note
+
+#### Scenario: Collect resumes play
+- **WHEN** the player activates COLLECT
+- **THEN** the modal closes, gameplay resumes from the updated state, achievement toasts may appear, and the run is saved
+
+#### Scenario: Escape is ignored
+- **WHEN** the player presses Escape while the offline modal is open
+- **THEN** the modal stays open
