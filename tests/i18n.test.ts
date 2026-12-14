@@ -42,6 +42,7 @@ describe('translation catalog', () => {
     expect(messages().debug.bank).toBe('+64 KB (1,024 SECTORS)');
     expect(messages().debug.offline).toBe('SIMULATE 10M OFFLINE');
     expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
+    expect(messages().debug.mode).toBe('DEBUG MODE');
     setLocale('es');
     expect(messages().debug.title).toBe('HERRAMIENTAS DEBUG');
     expect(messages().debug.cycles).toBe('+100K CICLOS DE CPU');
@@ -49,6 +50,18 @@ describe('translation catalog', () => {
     expect(messages().debug.bank).toBe('+64 KB (1.024 SECTORES)');
     expect(messages().debug.offline).toBe('SIMULAR 10M SIN CONEXIÓN');
     expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
+    expect(messages().debug.mode).toBe('MODO DEBUG');
+  });
+
+  it('has help modal strings in both languages', () => {
+    setLocale('en');
+    expect(messages().help.title).toBe('How to Play');
+    expect(messages().help.close).toBe('CLOSE');
+    expect(messages().help.objectiveTitle).toBe('OBJECTIVE');
+    setLocale('es');
+    expect(messages().help.title).toBe('Cómo jugar');
+    expect(messages().help.close).toBe('CERRAR');
+    expect(messages().help.progressTitle).toBe('SIN CONEXIÓN Y REBOOT');
   });
 
   it('uses short sidebar tab labels in both languages', () => {

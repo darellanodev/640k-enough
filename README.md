@@ -41,6 +41,11 @@ starting point of this game.
 - On launch, the title screen offers **CONTINUE GAME** (only when a save exists)
   or **NEW GAME**. It also shows your best record, which is kept even after a
   new game. Gameplay stays paused until you choose.
+- Use the compact **?** button in the title bar to open **Help**, a quick summary
+  of the objective, bits, shields, pulses, offline progress and Reboot. It pauses
+  the game while open; close it with **CLOSE** or Escape. The System Intro still
+  opens automatically on **NEW GAME** and the first run, and there is no replay
+  button.
 - One pulse (an electric ball) bounces on its own and breaks bits.
 - Click (or tap) a bit to break it yourself.
 - A `1` gives 3 CPU Cycles. A `0` gives 1 CPU Cycle.
@@ -178,10 +183,31 @@ npm run preview    # serve the production build
 | **0.21.0** (done) | Economy rebalance: capped upgrades span the whole run, Extra Pulse reachable at level 49 |
 | **0.22.0** (done) | Offline progress: estimated bits, sectors and CPU Cycles after a break |
 | **0.23.0** (done) | Prestige system: "Reboot" for BIOS Chips and a permanent cycle bonus |
-| 0.24.0 | Statistics and settings |
+| **0.23.1** (done) | Debug tools for testing late-game paths, gated by `DEBUG_MODE` |
+| **0.24.0** (done) | Help modal, persistent DEBUG MODE banner and always-visible prestige stats |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.24.0
+
+- The INTRO button in the title bar is replaced by a compact **?** button that
+  opens a new **Help** modal. It summarizes the objective (640 KB across 10,240
+  sectors), bits and protected bits, shields and Pins, Normal/Blast/Piercing
+  pulses and manual clicks, offline progress and Reboot, and points to the
+  Location card and the achievement list.
+- Help pauses the game while open and resumes only if the game was running.
+  **CLOSE** or Escape closes it. The System Intro still opens automatically on
+  the first run and on **NEW GAME**, and the old manual replay is removed.
+- The System tab now always shows BIOS Chips, Reboots and the Cycle Bonus, even
+  before Bank 00 (64 KB). The locked block keeps the progress bar and the
+  disabled Reboot button next to those rows. The Spanish Reboot label is now
+  **REBOOT DEL SISTEMA**.
+- With `DEBUG_MODE` on in `src/config.ts`, a persistent yellow **DEBUG MODE**
+  banner stays at the top of the screen, above open dialogs, so a test build is
+  easy to spot. With the flag off, the banner is not created in the DOM.
+- All new text is in English and Spanish, follows the active language at once,
+  and the save format stays 12. No balance changes.
 
 ### 0.23.1
 

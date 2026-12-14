@@ -34,6 +34,28 @@ body {
   padding: 16px;
 }
 
+/* Keep page content clear of the fixed debug banner. */
+body.debug-mode {
+  padding-top: 44px;
+}
+
+.debug-banner {
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--bg);
+  background: var(--star);
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
 h1,
 h2,
 strong {
@@ -78,7 +100,7 @@ strong {
 }
 
 .sound-button,
-.intro-button,
+.help-button,
 .lang-button {
   padding: 0 8px;
   font: inherit;
@@ -90,14 +112,14 @@ strong {
 
 .sound-button:hover,
 .sound-button:focus-visible,
-.intro-button:hover,
-.intro-button:focus-visible,
+.help-button:hover,
+.help-button:focus-visible,
 .lang-button:hover,
 .lang-button:focus-visible {
   border-color: var(--accent);
 }
 
-.intro-button {
+.help-button {
   color: var(--muted);
 }
 
@@ -700,6 +722,97 @@ strong {
 }
 
 .intro-start:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.help {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+}
+
+.help[open] {
+  display: grid;
+  place-items: center;
+}
+
+.help::backdrop {
+  background: rgba(7, 10, 14, 0.78);
+}
+
+.help-panel {
+  width: min(92vw, 560px);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 16px;
+  color: var(--text);
+  background: var(--panel);
+  border: 3px solid var(--border);
+  box-shadow: 6px 6px 0 var(--shadow);
+  font: inherit;
+}
+
+.help-title {
+  color: var(--accent);
+  font-size: 24px;
+}
+
+.help-block {
+  margin-top: 12px;
+}
+
+.help-block h3 {
+  color: var(--cyan);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 2px;
+}
+
+.help-block p,
+.help-extra {
+  margin-top: 4px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.help-extra {
+  margin-top: 14px;
+  padding-top: 10px;
+  color: var(--muted);
+  border-top: 2px solid var(--border);
+}
+
+.help-close {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 22px;
+  color: var(--accent);
+  background: var(--bg);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.help-close:hover,
+.help-close:focus-visible {
+  border-color: var(--accent);
+}
+
+.help-close:active {
   transform: translate(3px, 3px);
   box-shadow: none;
 }

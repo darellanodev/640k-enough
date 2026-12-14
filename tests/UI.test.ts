@@ -90,7 +90,8 @@ function makeDocument() {
     'chip-progress', 'chip-progress-fill', 'bank-progress', 'bank-progress-fill',
     'location-path', 'location-index', 'ram-cleared', 'cycles',
     'map-open', 'map-dialog', 'map-close', 'map-title', 'map-breadcrumb', 'map-grid',
-    'intro', 'intro-button', 'intro-start', 'intro-avatar', 'intro-text',
+    'intro', 'intro-start', 'intro-avatar', 'intro-text',
+    'help', 'help-button', 'help-close',
     'title-screen', 'title-continue', 'title-new', 'title-record-ram', 'title-record-location',
     'title-logo', 'title-github', 'title-creator',
     'shop-list', 'buy-temporary-piercing', 'temporary-piercing-name', 'temporary-piercing-description',
@@ -350,6 +351,43 @@ describe('UI prestige panel and reboot dialog', () => {
   });
 });
 
+describe('UI help modal', () => {
+  it('replaces the intro replay with a help button that opens and closes', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      bindHelp: (onOpen: () => void, onClose: () => void) => void;
+      helpButton: FakeElement | null;
+      helpDialog: FakeElement | null;
+      helpClose: FakeElement | null;
+      introButton?: unknown;
+    };
+
+    let opens = 0;
+    let closes = 0;
+    ui.bindHelp(() => { opens++; }, () => { closes++; });
+
+    expect(ui.helpButton).not.toBeNull();
+    expect(ui.helpDialog).not.toBeNull();
+    expect(ui.introButton).toBeUndefined();
+    expect(ui.helpDialog?.open).toBe(false);
+
+    ui.helpButton?.dispatch('click');
+    expect(ui.helpDialog?.open).toBe(true);
+    expect(opens).toBe(1);
+
+    ui.helpClose?.dispatch('click');
+    expect(ui.helpDialog?.open).toBe(false);
+    expect(closes).toBe(1);
+
+    // Escape closes a native dialog and fires its close event.
+    ui.helpButton?.dispatch('click');
+    ui.helpDialog?.close();
+    expect(ui.helpDialog?.open).toBe(false);
+    expect(closes).toBe(2);
+    expect(opens).toBe(2);
+  });
+});
+
 describe('UI debug tools', () => {
   it('creates the section and reports button clicks when DEBUG_MODE is on', async () => {
     const { UI } = await import('../src/UI.js');
@@ -367,9 +405,13 @@ describe('UI debug tools', () => {
       debugBankButton: FakeElement | null;
       debugOfflineButton: FakeElement | null;
       debugChipsButton: FakeElement | null;
+      debugBanner: FakeElement | null;
     };
 
     expect(ui.debugTitle?.textContent).toBe('DEBUG TOOLS');
+    expect(ui.debugBanner?.textContent).toBe('DEBUG MODE');
+    expect(ui.debugBanner?.getAttribute('role')).toBe('note');
+    expect(ui.debugBanner?.getAttribute('popover')).toBe('manual');
 
     const calls = { cycles: 0, clearCell: 0, bank: 0, offline: 0, chips: 0 };
     ui.bindDebug({
@@ -395,6 +437,8 @@ describe('UI debug tools', () => {
       const actual = await importOriginal<typeof import('../src/config.js')>();
       return { ...actual, DEBUG_MODE: false };
     });
+    const previous = (globalThis as unknown as { document: unknown }).document;
+    (globalThis as unknown as { document: unknown }).document = makeDocument();
     try {
       const { UI } = await import('../src/UI.js');
       const ui = new UI() as unknown as {
@@ -404,7 +448,9 @@ describe('UI debug tools', () => {
         debugBankButton: FakeElement | null;
         debugOfflineButton: FakeElement | null;
         debugChipsButton: FakeElement | null;
+        debugBanner: FakeElement | null;
       };
+      const body = (globalThis as unknown as { document: { body: FakeElement } }).document.body;
 
       expect(ui.debugTitle).toBeNull();
       expect(ui.debugCyclesButton).toBeNull();
@@ -412,7 +458,11 @@ describe('UI debug tools', () => {
       expect(ui.debugBankButton).toBeNull();
       expect(ui.debugOfflineButton).toBeNull();
       expect(ui.debugChipsButton).toBeNull();
+      expect(ui.debugBanner).toBeNull();
+      expect(body.children.length).toBe(0);
+      expect(body.classList.contains('debug-mode')).toBe(false);
     } finally {
+      (globalThis as unknown as { document: unknown }).document = previous;
       vi.doUnmock('../src/config.js');
       vi.resetModules();
     }

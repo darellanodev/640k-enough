@@ -13,7 +13,7 @@
         <h1 data-i18n="meta.title">640K Enough</h1>
         <p data-i18n="header.tagline">"640K ought to be enough for anybody." Free every bit.</p>
         <span id="version" class="version"></span>
-        <button type="button" id="intro-button" class="intro-button" aria-label="Open intro" data-i18n="header.intro" data-i18n-aria="header.openIntro">INTRO</button>
+        <button type="button" id="help-button" class="help-button" aria-label="Open help" data-i18n-aria="help.openAria">?</button>
         <button type="button" id="sound-button" class="sound-button"></button>
         <div class="language-selector" role="group" aria-label="Language" data-i18n-aria="language.group">
           <button type="button" class="lang-button" data-locale="en" aria-pressed="true" aria-label="Switch to English" data-i18n-aria="language.enAria" data-i18n="language.en">EN</button>
@@ -139,6 +139,30 @@
           <p id="intro-text" class="intro-text" aria-live="polite"></p>
         </div>
         <button type="button" id="intro-start" class="intro-start" data-i18n="intro.start">START SYSTEM</button>
+      </div>
+    </dialog>
+
+    <dialog id="help" class="help" aria-labelledby="help-title">
+      <div class="help-panel">
+        <h2 id="help-title" class="help-title" data-i18n="help.title">How to Play</h2>
+        <div class="help-block">
+          <h3 data-i18n="help.objectiveTitle">OBJECTIVE</h3>
+          <p data-i18n="help.objective">Clear all 640 KB of memory across 10,240 sectors.</p>
+        </div>
+        <div class="help-block">
+          <h3 data-i18n="help.bitsTitle">BITS</h3>
+          <p data-i18n="help.bits">Click bits to break them. '0' pays 1 CPU Cycle and '1' pays 3. Protected bits have armor and need several hits. Shields block pulses: break their Pins to drop the plate.</p>
+        </div>
+        <div class="help-block">
+          <h3 data-i18n="help.pulsesTitle">PULSES</h3>
+          <p data-i18n="help.pulses">Your pulses bounce on their own. Buy more in the Shop. Blast pulses hit a 3x3 area, and temporary Piercing pulses pass through bits. You can also click bits yourself.</p>
+        </div>
+        <div class="help-block">
+          <h3 data-i18n="help.progressTitle">OFFLINE &amp; REBOOT</h3>
+          <p data-i18n="help.progress">Progress continues while you are away. Clear 64 KB to Reboot and earn BIOS Chips: each one adds +4% CPU Cycles forever.</p>
+        </div>
+        <p class="help-extra" data-i18n="help.extras">The LOCATION card opens the 640K RAM Map. Achievements live in the sidebar.</p>
+        <button type="button" id="help-close" class="help-close" data-i18n="help.close">CLOSE</button>
       </div>
     </dialog>
 

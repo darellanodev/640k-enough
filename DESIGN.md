@@ -125,7 +125,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Active/pressed (enabled):** `transform: translate(3px, 3px); box-shadow: none;` (button moves into its shadow).
 - **Disabled:** `opacity: 0.55; cursor: default;` no hover movement.
 - **Sound button:** compact panel button (`padding 0 8px`, 2 px border), same accent hover/focus.
-- **Language selector:** compact `EN | ES` group (`.language-selector`, `role="group"`) next to the Sound and INTRO buttons, and mirrored inside the title screen. Two `EN`/`ES` buttons use the same compact panel style as the Sound button (`padding 0 8px`, 2 px border) with `4px` gap. The active button uses accent text and border (`aria-pressed="true"`); inactive stays muted. Keep the pressed state exposed for screen readers.
+- **Help button:** compact panel button showing `?`, same style as the Sound button, with the accessible name from `help.openAria`. It opens the Help modal (4.12).
+- **Language selector:** compact `EN | ES` group (`.language-selector`, `role="group"`) next to the Sound and Help buttons, and mirrored inside the title screen. Two `EN`/`ES` buttons use the same compact panel style as the Sound button (`padding 0 8px`, 2 px border) with `4px` gap. The active button uses accent text and border (`aria-pressed="true"`); inactive stays muted. Keep the pressed state exposed for screen readers.
 - **Reset button:** single-column centered. Confirm state adds `.confirm` (`--danger` text and border).
 - **Location card button:** looks like content, not a framed button; full-width transparent button, hover/focus turns path to `#7DE6BF`, focus shows `1px solid #10B981` outline with offset.
 - **Tab buttons:** 2 px border, no shadow, muted text; selected tab uses accent text/border and panel background.
@@ -170,7 +171,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 4.8 Intro Modal
 
-- Native `<dialog class="intro">`, opened before the first game and from the `INTRO` button.
+- Native `<dialog class="intro">`, opened automatically before the first game and on **NEW GAME**. There is no replay button in the title bar.
 - Centering: the dialog fills the viewport as a transparent grid and centers `.intro-panel` both ways.
 - Panel: `width: min(92vw, 560px)`, panel bg, 3 px border, `6px 6px 0` shadow; backdrop `rgba(7, 10, 14, 0.78)`.
 - Body: 16x16 portrait canvas shown at 128x128 CSS pixels (`image-rendering: pixelated`, smoothing off) beside the dialogue text. On narrow screens the text goes below the portrait.
@@ -202,13 +203,27 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 - Native `<dialog class="offline">`, opened after CONTINUE GAME when the run earned offline progress, or on returning to a visible tab while the game is running. It fills the viewport as a transparent grid and centers `.offline-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented, so the only way out is COLLECT.
 - Native `<dialog class="reboot">` for the Prestige **Reboot** confirmation, opened from the System tab. It fills the viewport as a transparent grid and centers `.reboot-panel`; backdrop `rgba(7, 10, 14, 0.78)`. The game pauses while open. It lists what resets and what you keep, plus chips earned now, total chips and the new cycle bonus. Escape closes it like Cancel (native close), and only the REBOOT button confirms.
-- System panel (prestige): inside the sidebar tabs. Locked: muted text and a progress bar toward 64 KB, Reboot button disabled. Unlocked: rows for chips now, total chips, reboots and cycle bonus in `--cyan`, and the danger-styled REBOOT button enabled.
+- System panel (prestige): inside the sidebar tabs. The current BIOS Chips, reboot count and cycle bonus rows are always visible in `--cyan`. Before 64 KB, a muted locked line and a progress bar toward the threshold sit above those rows and the Reboot button stays disabled. After 64 KB, the panel also shows the chips pending from this run and enables the danger-styled REBOOT button.
 - Panel: `width: min(92vw, 480px)`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
 - Header: accent uppercase kicker (`SYSTEM LOG`) and a `28px` accent title with `3px 3px 0` text shadow.
 - Elapsed row: inner card (`--bg` bg, 2 px border); muted uppercase label plus cyan `formatDuration` value such as `2h 15m`. When the 8 hour cap is reached, append `· max time reached` after the value.
 - Stats: three inner rows with the primary value pattern (muted uppercase label + `28px` cyan value) for BITS CLEARED, SECTORS CLEARED and CPU CYCLES EARNED.
 - Action: one full-width COLLECT button in the primary style (accent text and border, `rgba(16, 185, 129, 0.12)` tint, hard `3px 3px 0` shadow, pressed state translates 3 px).
 - Focus moves to COLLECT on open. The modal stays up until the player collects, so gameplay behind it is always paused.
+
+### 4.12 Help Modal
+
+- Native `<dialog class="help">`, opened from the compact `?` button in the title bar. It fills the viewport as a transparent grid and centers `.help-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape closes it like CLOSE.
+- Panel: `width: min(92vw, 560px)`, `max-height: 90vh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
+- Content: a `24px` accent title and four short blocks with cyan uppercase `14px` headings: objective, bits, pulses, and offline/Reboot. A muted extras line with a top border points to the Location card and the achievements, followed by a full-width accent CLOSE button in the standard hard-shadow style.
+- The game pauses while open and resumes on close only if it was running before. Copy is short and scannable, and follows the active language instantly.
+
+### 4.13 Debug Banner
+
+- Shown only while `DEBUG_MODE` is on in `src/config.ts`. With the flag off, no element is created in the DOM.
+- One fixed full-width bar at the top: `--star` background (`#F2CC60`), `--bg` dark bold uppercase text, letter-spacing, centered, `pointer-events: none`.
+- The bar sits in the browser top layer (`popover="manual"`) and is raised again after every modal opens, so it stays visible above dialogs. `body.debug-mode` adds top padding so it never covers the title bar or controls.
+- Label comes from `debug.mode` (`DEBUG MODE` / `MODO DEBUG`) and updates with the active language.
 
 ## 5. Layout and Spacing Rules
 
@@ -223,7 +238,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 5.2 Top Area (Title + HUD)
 
-- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`). A compact `INTRO` button sits next to the Sound button, and the compact `EN | ES` language selector sits between them (see 4.2). The bar must wrap cleanly at narrow widths.
+- Title bar: flex row, baseline aligned, wrap, gap `4px 16px`; version pushed right (`margin-left: auto`). A compact `?` Help button sits next to the Sound button, and the compact `EN | ES` language selector sits between them (see 4.2). The bar must wrap cleanly at narrow widths.
 - HUD: full-width panel, 5 equal columns (`repeat(5, minmax(0, 1fr))`), gap `6px 10px`, padding `8px 10px 10px`.
 - HUD order (left to right, ascending scale): `CURRENT CHIP`, `CURRENT BANK`, `LOCATION`, `RAM CLEARED`, `CPU CYCLES`.
 - HUD stat: vertical stack (`label` over `value`); currency value uses cyan.

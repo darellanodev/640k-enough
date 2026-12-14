@@ -203,6 +203,14 @@ ui.bindIntro(
   },
   () => sound.playVoice(),
 );
+ui.bindHelp(
+  () => {
+    if (gameStarted) game.pause();
+  },
+  () => {
+    if (gameStarted) game.resume();
+  },
+);
 ui.bindTitleScreen(continueGame, newGame);
 ui.bindPrestige({
   onRequest: () => {

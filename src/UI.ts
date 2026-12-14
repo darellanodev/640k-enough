@@ -101,7 +101,6 @@ export class UI {
   onMapOpen: (() => void) | null = null;
   onMapClose: (() => void) | null = null;
   introDialog = byId<HTMLDialogElement>('intro');
-  introButton = byId<HTMLButtonElement>('intro-button');
   introStart = byId<HTMLButtonElement>('intro-start');
   introAvatar = byId<HTMLCanvasElement>('intro-avatar');
   introText = byId('intro-text');
@@ -111,6 +110,12 @@ export class UI {
   onIntroOpen: (() => void) | null = null;
   onIntroStart: (() => void) | null = null;
   onIntroClose: (() => void) | null = null;
+  helpDialog: HTMLDialogElement | null = null;
+  helpButton: HTMLButtonElement | null = null;
+  helpClose: HTMLButtonElement | null = null;
+  onHelpOpen: (() => void) | null = null;
+  onHelpClose: (() => void) | null = null;
+  debugBanner: HTMLElement | null = null;
   titleScreenDialog = byId<HTMLDialogElement>('title-screen');
   titleContinue = byId<HTMLButtonElement>('title-continue');
   titleNew = byId<HTMLButtonElement>('title-new');
@@ -197,7 +202,10 @@ export class UI {
 
   constructor() {
     this.bindTabs();
-    if (DEBUG_MODE) this.createDebugTools();
+    if (DEBUG_MODE) {
+      this.createDebugTools();
+      this.createDebugBanner();
+    }
   }
 
   bindTabs(): void {
@@ -283,6 +291,7 @@ export class UI {
       this.intro.start();
     }
     this.renderDebugTexts();
+    this.renderDebugBannerText();
     if (this.lastPrestigeState) this.renderPrestige(this.lastPrestigeState);
     if (this.lastPrestigePreview && this.rebootDialog.open) this.fillRebootDialog(this.lastPrestigePreview);
   }
@@ -354,8 +363,33 @@ export class UI {
     if (!this.mapData) return;
     this.memoryMap.reset(this.mapData.currentIndex);
     this.memoryMapDialog.showModal();
+    this.raiseDebugBanner();
     this.onMapOpen?.();
     this.renderMap();
+  }
+
+  // The Help modal pauses play while it is open and resumes when it closes.
+  bindHelp(onOpen: () => void, onClose: () => void): void {
+    this.helpDialog = byId<HTMLDialogElement>('help');
+    this.helpButton = byId<HTMLButtonElement>('help-button');
+    this.helpClose = byId<HTMLButtonElement>('help-close');
+    this.onHelpOpen = onOpen;
+    this.onHelpClose = onClose;
+    this.helpButton.addEventListener('click', () => this.openHelp());
+    this.helpClose.addEventListener('click', () => this.closeHelp());
+    this.helpDialog.addEventListener('close', () => this.onHelpClose?.());
+  }
+
+  openHelp(): void {
+    if (!this.helpDialog || this.helpDialog.open) return;
+    this.helpDialog.showModal();
+    this.raiseDebugBanner();
+    this.helpClose?.focus();
+    this.onHelpOpen?.();
+  }
+
+  closeHelp(): void {
+    if (this.helpDialog?.open) this.helpDialog.close();
   }
 
   // The intro uses its own canvas and animation frame. UI only owns the dialog.
@@ -376,7 +410,6 @@ export class UI {
       reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
 
-    this.introButton.addEventListener('click', () => this.openIntro(false));
     this.introStart.addEventListener('click', () => {
       this.introAccepted = true;
       this.introDialog.close();
@@ -406,6 +439,7 @@ export class UI {
     this.introText.textContent = '';
     this.intro?.start();
     this.introDialog.showModal();
+    this.raiseDebugBanner();
     this.introStart.focus();
     this.onIntroOpen?.();
   }
@@ -463,6 +497,7 @@ export class UI {
     this.setTitleRecord(record);
     if (this.titleScreenDialog.open) return;
     this.titleScreenDialog.showModal();
+    this.raiseDebugBanner();
     (hasSave ? this.titleContinue : this.titleNew).focus();
   }
 
@@ -487,6 +522,7 @@ export class UI {
     this.offlineCycles.textContent = formatNumber(result.cyclesEarned);
     if (this.offlineDialog.open) return;
     this.offlineDialog.showModal();
+    this.raiseDebugBanner();
     this.offlineCollect.focus();
   }
 
@@ -527,6 +563,7 @@ export class UI {
     if (this.rebootDialog.open) return;
     this.rebootConfirmed = false;
     this.rebootDialog.showModal();
+    this.raiseDebugBanner();
     this.rebootCancel.focus();
   }
 
@@ -584,6 +621,32 @@ export class UI {
     this.debugChipsButton = makeButton('debug-chips');
     panel.append(section);
     this.renderDebugTexts();
+  }
+
+  // One banner element for the whole session, only created while DEBUG_MODE is on.
+  createDebugBanner(): void {
+    const banner = document.createElement('div');
+    banner.id = 'debug-banner';
+    banner.className = 'debug-banner';
+    banner.setAttribute('role', 'note');
+    banner.setAttribute('popover', 'manual');
+    this.debugBanner = banner;
+    document.body.append(banner);
+    document.body.classList.toggle('debug-mode', true);
+    this.renderDebugBannerText();
+    this.raiseDebugBanner();
+  }
+
+  renderDebugBannerText(): void {
+    if (this.debugBanner) this.debugBanner.textContent = messages().debug.mode;
+  }
+
+  // Dialogs enter the browser top layer, so re-show the popover after them.
+  raiseDebugBanner(): void {
+    const banner = this.debugBanner;
+    if (!banner || typeof banner.showPopover !== 'function') return;
+    if (banner.matches(':popover-open')) banner.hidePopover();
+    banner.showPopover();
   }
 
   renderDebugTexts(): void {
