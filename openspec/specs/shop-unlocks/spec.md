@@ -2,51 +2,109 @@
 
 ## Purpose
 
-Define when Shop groups become visible and purchasable, so advanced pulse groups unlock only after the player first buys that pulse type, while keeping unlock state consistent across saves.
+Define when nested Shop pulse sub-upgrades become visible and purchasable, so each pulse type's Damage, Speed and Size upgrades unlock only after the player first buys that pulse type (nested directly below its purchase), while keeping unlock state consistent across saves.
 
 ## Requirements
 
 ### Requirement: Groups unlock progressively
-The Shop SHALL keep the General and Normal groups visible from the start and SHALL hide the Blast and Piercing groups until their pulse types are first bought.
+The Shop SHALL always show the three main pulse purchases (Extra Pulse,
+Blast Pulse and the temporary Piercing Pulse) and the Manual Click
+upgrades (Click Size, Click Bonus). Each pulse type's Damage, Speed and
+Size upgrades SHALL be nested directly below that pulse's purchase and
+SHALL stay hidden until the pulse type is unlocked:
 
-#### Scenario: New game shows only General and Normal
+- Normal sub-upgrades appear when at least one normal pulse has been
+  bought (`extraPulse` level 1 or more).
+- Blast sub-upgrades appear when the Blast Pulse has been bought
+  (`explosivePulse` level 1 or more) and stay visible for the rest of the
+  run.
+- Piercing sub-upgrades appear when a temporary Piercing Pulse is first
+  bought (directly or by Auto-buy) and stay visible for the rest of the
+  run, even after the current Cell is cleared.
+
+#### Scenario: New game shows only main purchases and Manual Click
 - **WHEN** a new game starts
-- **THEN** the General and Normal groups are visible
-- **AND** the Blast and Piercing groups are hidden
+- **THEN** the Shop shows Extra Pulse, Blast Pulse, the temporary
+  Piercing Pulse, Click Size and Click Bonus
+- **AND** the Normal, Blast and Piercing Damage/Speed/Size upgrades are
+  hidden
 
-#### Scenario: Buying a Blast Pulse unlocks Blast
-- **WHEN** the player buys their first Blast Pulse (`explosivePulse` reaches level 1)
-- **THEN** the Blast group becomes visible
-- **AND** it stays visible for the rest of the run
+#### Scenario: Buying an Extra Pulse reveals Normal upgrades nested below it
+- **WHEN** the player buys the first Extra Pulse (`extraPulse` level 1)
+- **THEN** Normal Damage, Normal Speed and Normal Size appear directly
+  below the Extra Pulse purchase
 
-#### Scenario: Buying a temporary Piercing Pulse unlocks Piercing
-- **WHEN** the player buys their first temporary Piercing Pulse
-- **THEN** the Piercing group becomes visible
-- **AND** it stays visible for the rest of the run, including after the temporary pulse is removed when the Cell is cleared
-- **AND** this also applies when the temporary pulse is bought by auto-buy
+#### Scenario: Buying a Blast Pulse unlocks Blast upgrades below it
+- **WHEN** the player buys the Blast Pulse (`explosivePulse` level 1)
+- **THEN** Blast Damage, Blast Speed and Blast Size appear directly below
+  the Blast Pulse purchase
+- **AND** they stay visible for the rest of the run
+
+#### Scenario: Buying a temporary Piercing Pulse unlocks Piercing upgrades below it
+- **WHEN** the player buys a temporary Piercing Pulse for the first time
+  (directly or with Auto-buy enabled)
+- **THEN** Piercing Damage, Piercing Speed and Piercing Size appear
+  directly below the temporary Piercing Pulse purchase
+- **AND** they stay visible for the rest of the run, even after the
+  current Cell is cleared
 
 ### Requirement: Locked groups cannot be bought
-While a group is locked, no upgrade in that group SHALL be purchased by any path, whether the player clicks it or the purchase is programmatic.
+No upgrade whose pulse type is locked SHALL be purchasable through any
+path (direct purchase, Auto-buy or loaded state), and attempting to buy
+one SHALL NOT spend Cycles or change any level.
 
 #### Scenario: Direct purchase is blocked
-- **WHEN** a purchase is attempted for an upgrade whose group is locked
-- **THEN** the purchase fails without spending Cycles or changing levels
+- **WHEN** a purchase is attempted for an upgrade of a locked pulse type
+- **THEN** no Cycles are spent and no level changes
+
+#### Scenario: Normal upgrades are blocked before the first Extra Pulse
+- **WHEN** a purchase is attempted for Normal Damage, Normal Speed or
+  Normal Size while no normal pulse has been bought and all three
+  Normal upgrade levels are 0
+- **THEN** no Cycles are spent and no level changes
 
 #### Scenario: Unlocked groups buy normally
-- **WHEN** a purchase is attempted for an upgrade whose group is unlocked
-- **THEN** it follows the existing Shop purchase flow
+- **WHEN** the pulse type is unlocked and the player can afford the
+  upgrade and it is below its maximum level
+- **THEN** the purchase succeeds exactly as before this change
 
 ### Requirement: Unlock state persists
-The Piercing unlock SHALL be saved and restored across sessions. The Blast unlock SHALL be restored from the saved Blast Pulse level.
+Unlock state SHALL survive save and reload. Piercing unlock state SHALL
+be saved and restored as today. Each pulse type SHALL also be treated as
+unlocked when loaded levels show prior investment in its sub-upgrades,
+even if the matching pulse purchase level is 0 or, for Piercing, the
+saved unlock flag is false. This covers old saves (including saves
+before format 10, where Piercing unlock state is derived from Piercing
+sub-upgrade levels or Auto-buy being enabled).
 
 #### Scenario: Piercing stays unlocked after reload
-- **WHEN** the Piercing group is unlocked and the game is saved and reloaded
-- **THEN** the Piercing group is still visible
+- **WHEN** the game is saved after buying a temporary Piercing Pulse and
+  then reloaded
+- **THEN** the Piercing sub-upgrades are visible below the temporary
+  Piercing Pulse purchase
 
 #### Scenario: Old saves with Piercing investment are treated as unlocked
-- **WHEN** a save from an earlier format has `piercingPulseDamage`, `piercingPulseSpeed` or `piercingPulseSize` above 0, or has `autoBuyPiercing` enabled
-- **THEN** the save loads with the Piercing group unlocked
+- **WHEN** an old save loads with any Piercing sub-upgrade level above 0,
+  or with Auto-buy for Piercing enabled and no saved unlock flag
+- **THEN** the Piercing sub-upgrades are visible below the temporary
+  Piercing Pulse purchase
+
+#### Scenario: Old saves with Normal investment are treated as unlocked
+- **WHEN** a save loads with any of Normal Damage, Normal Speed or Normal
+  Size above level 0 while `extraPulse` level is 0
+- **THEN** the Normal sub-upgrades are visible below the Extra Pulse
+  purchase and prior progress is not hidden
+
+#### Scenario: Old saves with Blast investment are treated as unlocked
+- **WHEN** a save loads with any Blast sub-upgrade level above 0 while
+  `explosivePulse` level is 0
+- **THEN** the Blast sub-upgrades are visible below the Blast Pulse
+  purchase and prior progress is not hidden
 
 #### Scenario: Other groups follow saved levels
-- **WHEN** a save has `explosivePulse` at level 1 or more
-- **THEN** the Blast group is visible after loading
+- **WHEN** a save loads with `explosivePulse` level 1 or more
+- **THEN** the Blast sub-upgrades are visible below the Blast Pulse
+  purchase
+- **WHEN** a save loads with `extraPulse` level 1 or more
+- **THEN** the Normal sub-upgrades are visible below the Extra Pulse
+  purchase

@@ -43,23 +43,54 @@ The tab controls and their panels MUST use accessible tab semantics and MUST be 
 - **AND** selecting a tab moves focus to the selected tab
 
 ### Requirement: Shop tab keeps the existing upgrade experience
-The Shop tab SHALL render the existing upgrade list with each upgrade's name, description, price, level, and disabled state, and it SHALL show only upgrades whose group is unlocked. When a group is locked, both its group heading and its rows SHALL be hidden.
+The Shop tab SHALL render the upgrade list with each item's name,
+description, price and level, and SHALL disable unaffordable or maxed
+items. The list SHALL be organized in three sections, in this order:
+Permanent Pulses, Temporary Pulses and Manual Click. Permanent Pulses
+shows the Extra Pulse purchase with its Normal Damage/Speed/Size nested
+directly below it, then the Blast Pulse purchase with its Blast
+Damage/Speed/Size nested directly below it. Temporary Pulses shows the
+temporary Piercing Pulse purchase (with its Auto-buy toggle) with its
+Piercing Damage/Speed/Size nested directly below it. Manual Click shows
+Click Size and Click Bonus last. Nested sub-upgrades SHALL be visually
+indented with a vertical guide so their pulse is clear at a glance. A
+pixel-art pulse icon SHALL appear before the text of only the three main
+pulse purchases (Extra Pulse, Blast Pulse and temporary Piercing Pulse);
+no icon SHALL appear on sub-upgrades or Manual Click items. Locked
+sub-upgrades and their nested rows SHALL NOT be listed. The old
+General/Normal/Blast/Piercing group headings SHALL NOT appear.
 
-#### Scenario: Rendering shop upgrades
-- **WHEN** the Shop tab is visible
-- **THEN** every upgrade returned by the Shop is listed
-- **AND** each item shows its price in CPU Cycles and its current level
-- **AND** items that are unaffordable or maxed are disabled
-- **AND** upgrades in a locked group are not listed and their group heading is not shown
+#### Scenario: Rendering shop upgrades nested by pulse type
+- **WHEN** the Shop tab is rendered
+- **THEN** every returned upgrade is listed in its section with its price
+  in CPU Cycles and its current level
+- **AND** Normal sub-upgrades sit directly below Extra Pulse, Blast
+  sub-upgrades directly below Blast Pulse, and Piercing sub-upgrades
+  directly below the temporary Piercing Pulse purchase
+- **AND** Click Size and Click Bonus are listed last, under Manual Click
+- **AND** unaffordable and maxed items are disabled
 
-#### Scenario: Newly unlocked group appears
-- **WHEN** a purchase unlocks the Blast or Piercing group
-- **THEN** the Shop shows that group's heading and rows without reloading the page
+#### Scenario: Pulse icons only on the three main pulse purchases
+- **WHEN** the Shop tab is rendered
+- **THEN** the Extra Pulse, Blast Pulse and temporary Piercing Pulse
+  buttons each show a pixel-art pulse icon before their text
+- **AND** no sub-upgrade or Manual Click item shows a pulse icon
+
+#### Scenario: Locked sub-upgrades are not rendered
+- **WHEN** a pulse type is locked
+- **THEN** its Damage/Speed/Size upgrades are not listed anywhere in the
+  Shop tab
+
+#### Scenario: Newly unlocked pulse type appears nested without reload
+- **WHEN** the player buys the first pulse of a type (Extra Pulse, Blast
+  Pulse, or a temporary Piercing Pulse directly or by Auto-buy)
+- **THEN** that type's sub-upgrades appear nested directly below its
+  purchase without reloading the page
 
 #### Scenario: Buying an upgrade
-- **WHEN** the player activates an affordable upgrade button
-- **THEN** the purchase is attempted through the existing Shop flow
-- **AND** the refreshed price, level, and disabled state are shown
+- **WHEN** the player buys an available upgrade through the Shop flow
+- **THEN** the purchase succeeds and the listed price, level and disabled
+  state refresh without replacing the buttons being clicked
 
 ### Requirement: Achievements tab lists achievements by category
 The Achievements tab SHALL show a vertical grouped list of every achievement, grouped by its category and showing its status and reward. Category headings, achievement names, descriptions, and status labels SHALL use the active locale.
