@@ -48,7 +48,7 @@ The Help modal SHALL present short, scannable instructions covering the objectiv
 #### Scenario: Core rules are listed
 
 - **WHEN** the Help modal is open
-- **THEN** it states that the goal is to clear 640 KB in 10,240 sectors
+- **THEN** it states that the goal is to clear 640 KB in 10,240 cells
 - **AND** it explains `0` bits, `1` bits, protected bits and breaking shield Pins
 - **AND** it describes Normal, Blast and Piercing pulses and manual clicks
 - **AND** it mentions offline progress and the permanent Reboot multiplier

@@ -33,8 +33,8 @@ starting point of this game.
 | Item | Value |
 | --- | --- |
 | Total bits | 640 x 1024 x 8 = 5,242,880 |
-| Bits per sector | 512 active bits, placed on a 32 x 24 pattern (64 bytes) |
-| Sectors | 10,240 |
+| Bits per Cell | 512 active bits, placed on a 32 x 24 pattern (64 bytes) |
+| Cells | 10,240 |
 
 ## How to play
 
@@ -51,9 +51,9 @@ starting point of this game.
 - A `1` gives 3 CPU Cycles. A `0` gives 1 CPU Cycle.
 - Each Cell uses one of 10 cyclic visual bit patterns on a 32 x 24 grid.
   Only the 512 active bits count; empty pattern holes have no bit and let pulses pass.
-- From sector 3, some bits are **protected**. They have a steel frame and one pip
+- From Cell 3, some bits are **protected**. They have a steel frame and one pip
   for each hit they can still take. They pay more: reward x their health.
-  Deeper sectors have more of them, and tougher ones (up to 6 hits).
+  Deeper Cells have more of them, and tougher ones (up to 6 hits).
 - **Shields** are steel plates over a rectangle of bits. They block pulses,
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
@@ -68,19 +68,19 @@ starting point of this game.
   stay visible for the rest of the run once unlocked. Upgrade prices stretch
   across the whole run: the first minutes stay cheap
   and fast, while finishing every capped upgrade takes tens of millions of CPU
-  Cycles spread over thousands of sectors. A temporary
+  Cycles spread over thousands of Cells. A temporary
   **Piercing Pulse** lasts until the current Cell is cleared: buy up to three per
   Cell, or turn on **Auto-buy** to buy one when each new Cell starts. Blast still
   breaks a 3 x 3 area.
 - **Achievements** shows 19 goals in four groups. Each one pays CPU Cycles once
   when completed and shows a short notice on screen.
 - **System** unlocks **Reboot** after you clear Bank 00 (64 KB). Rebooting starts a
-  fresh run from sector 1 and earns BIOS Chips for the memory cleared this run:
+  fresh run from Cell 1 and earns BIOS Chips for the memory cleared this run:
   the square root of the cleared KB (8 chips at 64 KB, 25 at 640 KB). Each chip
   adds a permanent +4% CPU Cycles bonus, including click bonuses and offline
   progress (achievement rewards stay fixed). Reboot keeps your BIOS Chips, cycle
   bonus, reboot count, achievements, best record, closed tips and settings, but
-  resets the sector, CPU Cycles, shop upgrades, click bonuses and Piercing, and
+  resets the Cell, CPU Cycles, shop upgrades, click bonuses and Piercing, and
   removes temporary and Blast pulses. A confirmation dialog pauses the game and
   lists what resets and what you keep before you confirm.
 - Click the **Location** card in the HUD to open the **640K RAM Map**. It starts
@@ -90,7 +90,7 @@ starting point of this game.
 - Protected bits slow down special pulses: a Blast Pulse only explodes when
   the first bit breaks, and a Piercing Pulse hits each bit once per pass.
   Clicks always do 1 damage.
-- Clear all 512 active bits to move to the next sector.
+- Clear all 512 active bits to move to the next Cell.
 - The game is saved in your browser (`localStorage`) every 5 seconds, after each
   purchase and when you leave the page, with the last moment the page was
   visible. Pulses restart from the bottom.
@@ -134,7 +134,7 @@ npm run preview    # serve the production build
     ├── i18n.ts       # English/Spanish translations and locale formatting
     ├── types.ts      # Types shared by several modules
     ├── env.d.ts      # Global declarations (version, dev console)
-    ├── Game.ts       # Main loop, state, sectors, input
+    ├── Game.ts       # Main loop, state, Cells, input
     ├── Grid.ts       # The 32x24 pattern grid, 512 active bits and collision search
     ├── BitBlock.ts   # One bit
     ├── Shield.ts     # Shield plate, Pins and their state
@@ -159,7 +159,7 @@ npm run preview    # serve the production build
 
 | Version | Content |
 | --- | --- |
-| **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, sector progression |
+| **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, Cell progression |
 | **0.2.0** (done) | Shop: buy extra balls and ball speed |
 | **0.3.0** (done) | Save and load with `localStorage`, reset button |
 | **0.4.0** (done) | Click upgrades and visual feedback (particles, floating numbers) |
@@ -184,16 +184,29 @@ npm run preview    # serve the production build
 | **0.19.1** (done) | Fix Temporaries Auto-buy toggle not updating or persisting |
 | **0.20.0** (done) | Progressive shop unlocking: Blast and Piercing groups appear with their first pulse |
 | **0.21.0** (done) | Economy rebalance: capped upgrades span the whole run, Extra Pulse reachable at level 49 |
-| **0.22.0** (done) | Offline progress: estimated bits, sectors and CPU Cycles after a break |
+| **0.22.0** (done) | Offline progress: estimated bits, Cells and CPU Cycles after a break |
 | **0.23.0** (done) | Prestige system: "Reboot" for BIOS Chips and a permanent cycle bonus |
 | **0.23.1** (done) | Debug tools for testing late-game paths, gated by `DEBUG_MODE` |
 | **0.24.0** (done) | Help modal, persistent DEBUG MODE banner and always-visible prestige stats |
 | **0.24.1** (done) | Remove redundant panel headers in the sidebar |
 | **0.25.0** (done) | Nested Shop structure by pulse type: permanent, temporary and manual sections with pulse icons |
 | **0.25.1** (done) | Unified Shop section title style (Temporary Pulses matches Permanent Pulses) |
+| **0.25.2** (done) | Unify terminology: Cell/Cells replaces sector/sectors in UI and docs |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.25.2
+
+- Terminology unified: every player-visible text now says **Cell/Cells**
+  (EN) and **celda/celdas** (ES) instead of the old sector/sector wording,
+  matching the memory hierarchy Bit > Cell > Chip > Bank > System shown in
+  the HUD. This covers the canvas aria-label, the Help objective, the
+  furthest Cell title, the offline Cells cleared label, the prestige
+  "Back to Cell 1" label, the debug +64 KB button, the tips and the shop
+  text in both languages, plus the `index.html` fallbacks and this document
+  (`README.md` and `DESIGN.md`). Internal identifiers and saved games are
+  unchanged: save format stays 12 and no internal `sector` key was renamed.
 
 ### 0.25.1
 
@@ -222,7 +235,7 @@ npm run preview    # serve the production build
 
 - The INTRO button in the title bar is replaced by a compact **?** button that
   opens a new **Help** modal. It summarizes the objective (640 KB across 10,240
-  sectors), bits and protected bits, shields and Pins, Normal/Blast/Piercing
+  Cells), bits and protected bits, shields and Pins, Normal/Blast/Piercing
   pulses and manual clicks, offline progress and Reboot, and points to the
   Location card and the achievement list.
 - Help pauses the game while open and resumes only if the game was running.
@@ -255,13 +268,13 @@ npm run preview    # serve the production build
 - Prestige system: the new **System** tab (the sidebar now has three tabs: Shop,
   Awards and System) unlocks **Reboot** after Bank 00 (64 KB) is cleared.
 - Rebooting earns BIOS Chips equal to the square root of the KB cleared this run
-  (8 at 64 KB, 25 at 640 KB) and restarts the run from sector 1 with the base
+  (8 at 64 KB, 25 at 640 KB) and restarts the run from Cell 1 with the base
   pulse. Each chip adds a permanent +4% CPU Cycles bonus to bit rewards (click
   bonuses included) and to offline progress; integer-safe carry keeps the
   balance whole, and achievement rewards stay fixed.
 - Reboot keeps BIOS Chips, the reboot count, achievements and counters, the best
   record, closed tips, the intro flag, language and sound setting. It resets
-  sector, CPU Cycles, shop levels, click bonuses, Piercing and Auto-buy, and
+  Cell, CPU Cycles, shop levels, click bonuses, Piercing and Auto-buy, and
   discards temporary and Blast pulses.
 - A native confirmation dialog lists what resets and what you keep, shows the
   chips earned now and the new total and bonus, and pauses the game while open.
@@ -282,13 +295,13 @@ npm run preview    # serve the production build
 ### 0.22.0
 
 - Offline progress: after at least 1 minute away, **CONTINUE GAME** estimates the
-  bits and sectors cleared while the page was closed, adds the CPU Cycles earned
+  bits and Cells cleared while the page was closed, adds the CPU Cycles earned
   and shows a blocking summary modal. Collect it to start playing.
 - The estimate uses only permanent Normal and Blast pulses, their current speed,
-  damage and size, plus the sector health rules. Temporary and Piercing pulses,
+  damage and size, plus the Cell health rules. Temporary and Piercing pulses,
   clicks and shield gameplay do not count.
 - Time is capped at 8 hours and pays 65% efficiency. A full 640 KB run stops at
-  the last sector. All values live in the `OFFLINE` block of `config.ts`.
+  the last Cell. All values live in the `OFFLINE` block of `config.ts`.
 - Achievements from offline progress stay silent until the player collects the
   summary, then unlock with their usual toasts and rewards.
 - The save format is now 11 and stores `lastSeenAt`, refreshed only while the
@@ -311,7 +324,7 @@ npm run preview    # serve the production build
   higher first price (1200) as a mid-to-late goal. Normal and Blast Damage stay
   unlimited.
 - The temporary Piercing Pulse now costs 1000 CPU Cycles (growth 1.35, up to
-  three per Cell), so it stays a real decision in mid and late sectors.
+  three per Cell), so it stays a real decision in mid and late Cells.
 - No save format change: saves from formats 1 to 10 still load, with saved
   levels clamped to the new caps when needed.
 
@@ -462,9 +475,9 @@ npm run preview    # serve the production build
 
 - Bit patterns: each Cell now uses one of 10 cyclic visual patterns on a 32 x 24 grid.
 - Only the 512 active bits (`#`) are playable and counted. Empty pattern holes (`.`) are not bits and let pulses pass.
-- Shields are placed only on valid active-bit rectangles; a sector can have no shield when no valid area exists.
+- Shields are placed only on valid active-bit rectangles; a Cell can have no shield when no valid area exists.
 - The 640K RAM Map renders the 32 x 24 Cell view and distinguishes holes from destroyed active bits.
-- Save format 5 stores active-bit order for patterned Cells. Formats 1-4 load and migrate safely by keeping sector/cycles/levels/achievements and regenerating the current Cell.
+- Save format 5 stores active-bit order for patterned Cells. Formats 1-4 load and migrate safely by keeping Cell/cycles/levels/achievements and regenerating the current Cell.
 
 ### 0.11.0
 
@@ -475,18 +488,18 @@ npm run preview    # serve the production build
   with a blinking `YOU ARE HERE` marker at every level.
 - Gameplay pauses while the map is open. Clicking the active Cell returns to play;
   completed and future Cells are informational only.
-- No save format change. The map is built from the current sector and Cell bits.
+- No save format change. The map is built from the current Cell bits.
 
 ### 0.10.0
 
-- Shields: from the first sector, a steel plate can cover a rectangle of bits.
+- Shields: from the first Cell, a steel plate can cover a rectangle of bits.
   Pulses, clicks and blasts cannot damage the bits under it.
 - Every pulse hit or click knocks off the nearest Pin. When the last Pin is gone,
   the plate is loose and the next hit drops it. A falling plate stops blocking
   immediately, so the exposed bits can be hit in the same pulse movement.
 - Pins and plates fall with gravity, a slight rotation and a fade out.
 - New `pin` and `plate` sounds made with the Web Audio API.
-- The first sector always has a Shield; later sectors have a 70% chance of one.
+- The first Cell always has a Shield; later Cells have a 70% chance of one.
 - Save format 4 stores Shields. Formats 1 to 3 still load without Shields.
 - Roadmap: Offline progress moved to 0.11.0.
 
@@ -505,7 +518,7 @@ npm run preview    # serve the production build
 
 ### 0.8.0
 
-- Protected bits: from sector 3, some bits have 2 to 6 health. They have a steel
+- Protected bits: from Cell 3, some bits have 2 to 6 health. They have a steel
   frame, one pip per hit left, a short sound when hit but not broken, and pay
   reward x health.
 - New upgrade: Pulse Damage (+1 damage per level, 9 levels). It works for all
@@ -526,7 +539,7 @@ npm run preview    # serve the production build
 ### 0.6.0
 
 - Sound effects generated by code: wall bounce, broken `0` and `1`, purchase
-  and cleared sector.
+  and cleared Cell.
 - Sound On/Off button, remembered between visits.
 
 ### 0.5.0
@@ -558,7 +571,7 @@ npm run preview    # serve the production build
 
 ### 0.3.0
 
-- Automatic save and load of sector, bits, CPU Cycles and shop levels.
+- Automatic save and load of Cell, bits, CPU Cycles and shop levels.
 - Reset button with a second click to confirm.
 
 ### 0.2.0
@@ -571,6 +584,6 @@ npm run preview    # serve the production build
 - Vite project with vanilla JavaScript and HTML5 Canvas.
 - 32 x 16 grid of random bits in dark mode.
 - One bouncing ball and manual click damage.
-- HUD with bits left, percentage cleared, sector and CPU Cycles.
-- Automatic sector progression and final "cleared" screen.
+- HUD with bits left, percentage cleared, Cell and CPU Cycles.
+- Automatic Cell progression and final "cleared" screen.
 - Upgrade panel preview (locked).

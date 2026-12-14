@@ -55,7 +55,7 @@
 
       <section class="screen">
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
-        <canvas id="game-canvas" aria-label="Memory sector. Click a bit to break it." data-i18n-aria="canvas.sectorAria"></canvas>
+        <canvas id="game-canvas" aria-label="Memory Cell. Click a bit to break it." data-i18n-aria="canvas.sectorAria"></canvas>
         <div id="tip-container" class="tip-container" aria-live="polite"></div>
       </section>
 
@@ -146,7 +146,7 @@
         <h2 id="help-title" class="help-title" data-i18n="help.title">How to Play</h2>
         <div class="help-block">
           <h3 data-i18n="help.objectiveTitle">OBJECTIVE</h3>
-          <p data-i18n="help.objective">Clear all 640 KB of memory across 10,240 sectors.</p>
+          <p data-i18n="help.objective">Clear all 640 KB of memory across 10,240 cells.</p>
         </div>
         <div class="help-block">
           <h3 data-i18n="help.bitsTitle">BITS</h3>
@@ -190,7 +190,7 @@
             <span class="title-record-value" id="title-record-ram">0.0 / 640.0 KB (0.0%)</span>
           </div>
           <div class="title-record-row">
-            <span class="title-record-label" data-i18n="title.furthestSector">FURTHEST SECTOR</span>
+            <span class="title-record-label" data-i18n="title.furthestSector">FURTHEST CELL</span>
             <span class="title-record-value" id="title-record-location">B00 › C00 › CELL 00</span>
           </div>
         </div>
@@ -235,7 +235,7 @@
             <span id="offline-bits" class="offline-value">0</span>
           </div>
           <div class="offline-stat">
-            <span class="offline-label" data-i18n="offline.sectors">SECTORS CLEARED</span>
+            <span class="offline-label" data-i18n="offline.sectors">CELLS CLEARED</span>
             <span id="offline-sectors" class="offline-value">0</span>
           </div>
           <div class="offline-stat">
@@ -252,7 +252,7 @@
         <h2 id="reboot-title" class="reboot-title" data-i18n="prestige.dialogTitle">REBOOT SYSTEM?</h2>
         <p class="reboot-heading" data-i18n="prestige.resetsHeading">The run resets:</p>
         <ul class="reboot-list">
-          <li data-i18n="prestige.resetSector">Back to sector 1</li>
+          <li data-i18n="prestige.resetSector">Back to Cell 1</li>
           <li data-i18n="prestige.resetCycles">CPU Cycles to 0</li>
           <li data-i18n="prestige.resetShop">All shop upgrades to level 0</li>
           <li data-i18n="prestige.resetTemporary">Temporary and blast pulses removed</li>
