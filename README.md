@@ -185,9 +185,14 @@ npm run preview    # serve the production build
 | **0.23.0** (done) | Prestige system: "Reboot" for BIOS Chips and a permanent cycle bonus |
 | **0.23.1** (done) | Debug tools for testing late-game paths, gated by `DEBUG_MODE` |
 | **0.24.0** (done) | Help modal, persistent DEBUG MODE banner and always-visible prestige stats |
+| **0.24.1** (done) | Remove redundant panel headers in the sidebar |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.24.1
+
+- Removed redundant panel headers (**Shop**, **Awards** and **System**) that appeared when switching tabs, as the tab buttons already indicate the active panel.
 
 ### 0.24.0
 
