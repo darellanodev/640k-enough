@@ -320,7 +320,8 @@ strong {
   image-rendering: pixelated;
 }
 
-.shop-section {
+.shop-section,
+.temporaries h3 {
   margin-top: 10px;
   font-size: 20px;
   color: var(--cyan);
@@ -484,7 +485,6 @@ strong {
 .temporaries {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 2px solid var(--border);
 }
 
 .temporaries-head {
@@ -492,12 +492,6 @@ strong {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.temporaries h3 {
-  color: var(--accent);
-  font-size: 20px;
-  font-weight: 400;
 }
 
 .toggle {

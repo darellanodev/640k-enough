@@ -190,9 +190,15 @@ npm run preview    # serve the production build
 | **0.24.0** (done) | Help modal, persistent DEBUG MODE banner and always-visible prestige stats |
 | **0.24.1** (done) | Remove redundant panel headers in the sidebar |
 | **0.25.0** (done) | Nested Shop structure by pulse type: permanent, temporary and manual sections with pulse icons |
+| **0.25.1** (done) | Unified Shop section title style (Temporary Pulses matches Permanent Pulses) |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.25.1
+
+- The **Temporary Pulses** heading now uses the same style as **Permanent Pulses**
+  and **Manual Click**. The separator line above that section was removed.
 
 ### 0.25.0
 
