@@ -76,7 +76,7 @@ The game SHALL provide a compact `EN | ES` language selector that is visible in 
 #### Scenario: Selector is present in both locations
 
 - **WHEN** the interface renders
-- **THEN** the top bar shows the language selector next to the Sound and Intro controls
+- **THEN** the top bar shows the language selector next to the Sound and Help controls
 - **AND** the title screen shows an equivalent language selector while it is open
 
 #### Scenario: Active state is exposed
@@ -147,3 +147,17 @@ The best record SHALL be stored as structured location values and formatted for 
 
 - **WHEN** the best record only contains a previously formatted location string
 - **THEN** that string is shown as a fallback
+
+### Requirement: Help and debug banner copy is localized
+
+All Help modal content, the Help button label, the Reboot labels and the DEBUG MODE banner text SHALL be defined in English and Spanish in the translation catalog and SHALL update immediately when the language changes.
+
+#### Scenario: Help follows language changes
+
+- **WHEN** the player switches language while the Help modal is open
+- **THEN** the Help title, sections and close button use the new language immediately
+
+#### Scenario: Banner follows language changes
+
+- **WHEN** the player switches language while `DEBUG_MODE` is true
+- **THEN** the debug banner shows the new language immediately

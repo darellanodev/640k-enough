@@ -82,12 +82,13 @@ Reboot MUST preserve the total BIOS Chips, reboot count, unlocked achievements a
 
 ### Requirement: System tab explains and confirms Reboot
 
-The sidebar SHALL provide an always-visible System panel. Before Bank 00 it MUST show the locked state and progress toward the threshold. After Bank 00 it MUST show the current BIOS Chips, reboot count, active multiplier and pending chips. The Reboot action MUST open a pixel-art confirmation dialog that lists what resets, what is preserved, the chips earned now, the resulting total and the new multiplier. The dialog MUST offer Cancel and Reboot, MUST pause the game while open, and MUST NOT reboot until the player confirms.
+The sidebar SHALL provide an always-visible System panel. Before Bank 00 it MUST show the locked state, the progress toward the threshold, the current BIOS Chips, the reboot count and the active multiplier. After Bank 00 it MUST show the current BIOS Chips, reboot count, active multiplier and pending chips. The Reboot action MUST open a pixel-art confirmation dialog that lists what resets, what is preserved, the chips earned now, the resulting total and the new multiplier. The dialog MUST offer Cancel and Reboot, MUST pause the game while open, and MUST NOT reboot until the player confirms.
 
 #### Scenario: Locked System panel
 
 - **WHEN** the player opens the System tab before 64 KB
 - **THEN** the panel shows the unlock threshold, current progress and a disabled Reboot button
+- **AND** the BIOS Chips, Reboots and Cycle Bonus rows remain visible with their current values
 
 #### Scenario: Unlocked System panel
 

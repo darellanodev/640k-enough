@@ -104,22 +104,23 @@ For each visible non-space character shown by the typewriter, the system SHALL a
 
 ### Requirement: Start and replay controls
 
-The intro SHALL provide a prominent START SYSTEM button that closes the intro and begins play. A discreet INTRO button in the title bar SHALL reopen the intro at any time.
+The intro SHALL provide a prominent START SYSTEM button that closes the intro and begins play. The intro MUST open automatically for a new game or first run. A manual replay control MUST NOT be present in the title bar.
 
 #### Scenario: Start begins the game
 
 - **WHEN** the player activates START SYSTEM
 - **THEN** the intro closes, `introSeen` is saved as true, and the game starts or resumes
 
-#### Scenario: Replay pauses the game
+#### Scenario: New game shows the intro
 
-- **WHEN** the player activates the title-bar INTRO button during play
-- **THEN** the game pauses and the intro opens
+- **WHEN** the player starts a NEW GAME
+- **THEN** the intro opens before the new run begins
 
-#### Scenario: Closing a replay resumes the game
+#### Scenario: No replay control exists
 
-- **WHEN** the player closes an intro opened from the title bar
-- **THEN** the game resumes without resetting progress
+- **WHEN** the game interface renders
+- **THEN** the title bar has no INTRO replay button
+- **AND** the intro cannot be reopened manually from the title bar
 
 #### Scenario: Escape is protected on first run
 
