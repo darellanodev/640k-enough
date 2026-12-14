@@ -121,6 +121,9 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 4.2 Buttons
 
 - **Base shop/action button:** full width, grid layout (name/price + description/level), `padding: 3px 8px`, inherited font, text `--text`, bg `--bg`, border `2px solid var(--border)`, shadow `3px 3px 0 var(--shadow)`, pointer cursor.
+- **Shop sections:** headings (`.shop-section`) use `20px` `--cyan` with `margin-top: 10px`. Order is Permanent Pulses, Temporary Pulses, then Manual Click last.
+- **Nested sub-upgrades:** rows (`.shop-sub-item`) sit directly below their pulse with `margin-left: 12px`, `padding-left: 8px` and a `2px` `--border` left guide line. No icon on sub-upgrades.
+- **Pulse icons:** only the three main pulse buttons (`.has-pulse-icon`) show a `24px` canvas sprite (`.pulse-icon`, `image-rendering: pixelated`) before the name; those buttons use a `24px 1fr auto` grid so the sprite spans both rows. The icon is decorative (`aria-hidden="true"`).
 - **Hover/focus (enabled):** `border-color: var(--accent)`. Keep visible focus.
 - **Active/pressed (enabled):** `transform: translate(3px, 3px); box-shadow: none;` (button moves into its shadow).
 - **Disabled:** `opacity: 0.55; cursor: default;` no hover movement.

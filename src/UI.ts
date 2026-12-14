@@ -17,11 +17,11 @@ import {
   toGlobalIndex,
 } from './MemoryMap.js';
 import type { AchievementItem } from './Achievements.js';
-import type { AchievementDefinition, TipId, UpgradeGroup, UpgradeId } from './config.js';
+import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
-import type { HudState, MapData, TemporaryPiercingItem } from './types.js';
-import { get2d } from './PixelArt.js';
+import type { HudState, MapData, PulseType, TemporaryPiercingItem } from './types.js';
+import { createPulseSprite, get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
 import { formatDuration } from './Offline.js';
 import type { OfflineResult } from './Offline.js';
@@ -59,7 +59,13 @@ interface ShopRow {
   price: HTMLElement;
 }
 
-const SHOP_GROUPS: UpgradeGroup[] = ['general', 'normal', 'blast', 'piercing'];
+type ShopSection = 'permanent' | 'temporary' | 'manualClick';
+
+// Only the three main pulse purchases carry a pulse icon.
+const PULSE_ICON_TYPE: Partial<Record<UpgradeId, PulseType>> = {
+  extraPulse: 'normal',
+  explosivePulse: 'explosive',
+};
 
 function visibleShopKey(items: ShopItem[]): string {
   return items.map((item) => item.id).join(',');
@@ -168,6 +174,8 @@ export class UI {
   lastPrestigeState: HudState | null = null;
   lastPrestigePreview: PrestigePreview | null = null;
   shopList = byId('shop-list');
+  shopManualList = byId('shop-manual-list');
+  piercingShopList = byId('piercing-shop-list');
   shopButtons = new Map<UpgradeId, ShopRow>();
   temporaryButton = byId<HTMLButtonElement>('buy-temporary-piercing');
   temporaryName = byId('temporary-piercing-name');
@@ -914,6 +922,13 @@ export class UI {
   }
 
   bindTemporaryPiercing(onBuy: () => void, onAutoBuy: (enabled: boolean) => void): void {
+    if (!this.temporaryButton.dataset.pulseIcon) {
+      this.temporaryButton.dataset.pulseIcon = 'yes';
+      const icon = createPulseSprite('piercing');
+      icon.className = 'pulse-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      this.temporaryButton.prepend(icon);
+    }
     this.temporaryButton.addEventListener('click', onBuy);
     this.autoBuyPiercing.addEventListener('change', () => onAutoBuy(this.autoBuyPiercing.checked));
   }
@@ -928,35 +943,62 @@ export class UI {
   }
 
   // Create the buttons once. onBuy(id) is called on click.
+  // Layout: Permanent Pulses in shopList, Piercing subs inside the
+  // Temporaries block, and Manual Click in its own list after it.
   createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void): void {
     this.shopOnBuy = onBuy;
     this.shopVisibleKey = visibleShopKey(items);
     this.shopList.replaceChildren();
+    this.shopManualList.replaceChildren();
+    this.piercingShopList.replaceChildren();
     this.shopButtons.clear();
-    for (const group of SHOP_GROUPS) {
-      const groupItems = items.filter((item) => item.group === group);
-      if (groupItems.length === 0) continue;
-      const heading = document.createElement('li');
-      heading.className = 'shop-group';
-      heading.dataset.group = group;
-      heading.textContent = messages().shop.groups[group];
-      this.shopList.append(heading);
-      for (const item of groupItems) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        const name = createText('strong', messages().upgrades[item.id].name);
-        const description = createText('span', messages().upgrades[item.id].description);
-        const level = createText('span', '', 'level');
-        const price = createText('span', '', 'price');
-        // Two lines: name and price, then description and level.
-        button.append(name, price, description, level);
-        button.addEventListener('click', () => onBuy(item.id));
 
-        const row = document.createElement('li');
-        row.append(button);
-        this.shopList.append(row);
-        this.shopButtons.set(item.id, { button, name, description, level, price });
+    const appendHeading = (list: HTMLElement, section: ShopSection): void => {
+      const heading = document.createElement('li');
+      heading.className = 'shop-section';
+      heading.dataset.section = section;
+      heading.textContent = messages().shop.sections[section];
+      list.append(heading);
+    };
+    const appendRow = (list: HTMLElement, item: ShopItem, nested: boolean): void => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const name = createText('strong', messages().upgrades[item.id].name);
+      const description = createText('span', messages().upgrades[item.id].description);
+      const level = createText('span', '', 'level');
+      const price = createText('span', '', 'price');
+      const iconType = PULSE_ICON_TYPE[item.id];
+      // Two lines: name and price, then description and level.
+      if (iconType) {
+        button.className = 'has-pulse-icon';
+        const icon = createPulseSprite(iconType);
+        icon.className = 'pulse-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        button.prepend(icon);
       }
+      button.append(name, price, description, level);
+      button.addEventListener('click', () => onBuy(item.id));
+
+      const row = document.createElement('li');
+      if (nested) row.className = 'shop-sub-item';
+      row.append(button);
+      list.append(row);
+      this.shopButtons.set(item.id, { button, name, description, level, price });
+    };
+
+    appendHeading(this.shopList, 'permanent');
+    for (const item of items) {
+      if (item.group === 'piercing' || item.id === 'clickSize' || item.id === 'clickBonus') continue;
+      appendRow(this.shopList, item, item.group === 'normal' || item.group === 'blast');
+    }
+    for (const item of items) {
+      if (item.group !== 'piercing') continue;
+      appendRow(this.piercingShopList, item, true);
+    }
+    appendHeading(this.shopManualList, 'manualClick');
+    for (const item of items) {
+      if (item.id !== 'clickSize' && item.id !== 'clickBonus') continue;
+      appendRow(this.shopManualList, item, false);
     }
     this.lastShopItems = items;
     this.updateShop(items);
@@ -985,9 +1027,11 @@ export class UI {
 
   // Refresh the localized shop name and description without recreating buttons.
   updateShopText(items: ShopItem[]): void {
-    for (const heading of this.shopList.querySelectorAll<HTMLElement>('.shop-group')) {
-      const group = heading.dataset.group as UpgradeGroup | undefined;
-      if (group) heading.textContent = messages().shop.groups[group];
+    for (const list of [this.shopList, this.shopManualList]) {
+      for (const heading of list.querySelectorAll<HTMLElement>('.shop-section')) {
+        const section = heading.dataset.section as ShopSection | undefined;
+        if (section) heading.textContent = messages().shop.sections[section];
+      }
     }
     for (const item of items) {
       const row = this.shopButtons.get(item.id);

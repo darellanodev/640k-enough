@@ -101,16 +101,43 @@ describe('Shop per-type upgrades', () => {
 });
 
 describe('Shop progressive unlocking', () => {
-  it('shows only General and Normal on a new game', () => {
+  it('shows only the main pulses and manual click upgrades on a new game', () => {
     const shop = new Shop(makeShopGame());
     const items = shop.getItems();
 
-    expect(items.map((item) => item.id)).toEqual(
-      UPGRADES.filter((upgrade) => upgrade.group === 'general' || upgrade.group === 'normal').map(
-        (upgrade) => upgrade.id,
-      ),
-    );
-    expect(items.every((item) => item.group === 'general' || item.group === 'normal')).toBe(true);
+    expect(items.map((item) => item.id)).toEqual(['extraPulse', 'explosivePulse', 'clickSize', 'clickBonus']);
+  });
+
+  it('unlocks Normal after the first Extra Pulse', () => {
+    const shop = new Shop(makeShopGame());
+    expect(shop.getItems().some((item) => item.group === 'normal')).toBe(false);
+
+    shop.levels.extraPulse = 1;
+
+    expect(shop.getItems().map((item) => item.id)).toEqual([
+      'extraPulse',
+      'normalPulseDamage',
+      'normalPulseSpeed',
+      'normalPulseSize',
+      'explosivePulse',
+      'clickSize',
+      'clickBonus',
+    ]);
+  });
+
+  it('keeps sub-upgrades visible on old saves with levels but no pulse purchase', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+    shop.load({ normalPulseDamage: 2, explosivePulseSpeed: 1, piercingPulseSize: 1 });
+
+    const ids = shop.getItems().map((item) => item.id);
+    expect(ids).toContain('normalPulseDamage');
+    expect(ids).toContain('explosivePulseDamage');
+    expect(ids).toContain('piercingPulseDamage');
+    expect(shop.buy('normalPulseSpeed')).toBe(true);
+    expect(shop.buy('explosivePulseDamage')).toBe(true);
+    expect(shop.buy('piercingPulseDamage')).toBe(true);
+    expect(game.spend).toHaveBeenCalledTimes(3);
   });
 
   it('unlocks Blast after the first Blast Pulse', () => {
@@ -126,8 +153,10 @@ describe('Shop progressive unlocking', () => {
     const game = makeShopGame();
     const shop = new Shop(game);
 
+    expect(shop.buy('normalPulseDamage')).toBe(false);
     expect(shop.buy('explosivePulseDamage')).toBe(false);
     expect(shop.buy('piercingPulseDamage')).toBe(false);
+    expect(shop.levels.normalPulseDamage).toBe(0);
     expect(game.spend).not.toHaveBeenCalled();
     expect(shop.levels.explosivePulseDamage).toBe(0);
     expect(shop.levels.piercingPulseDamage).toBe(0);

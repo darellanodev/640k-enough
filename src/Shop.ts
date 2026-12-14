@@ -40,6 +40,25 @@ const TYPE_BY_GROUP: Partial<Record<UpgradeGroup, PulseType>> = {
   piercing: 'piercing',
 };
 
+// Display order in the shop: each pulse purchase first, its sub-upgrades
+// nested right below it, and the manual click upgrades last. The UPGRADES
+// order in config stays unchanged because load() applies levels in it.
+const DISPLAY_ORDER: readonly UpgradeId[] = [
+  'extraPulse',
+  'normalPulseDamage',
+  'normalPulseSpeed',
+  'normalPulseSize',
+  'explosivePulse',
+  'explosivePulseDamage',
+  'explosivePulseSpeed',
+  'explosivePulseSize',
+  'piercingPulseDamage',
+  'piercingPulseSpeed',
+  'piercingPulseSize',
+  'clickSize',
+  'clickBonus',
+];
+
 // Upgrade logic and pricing. No DOM code here.
 export class Shop {
   game: ShopGame;
@@ -54,11 +73,35 @@ export class Shop {
     return Math.floor(upgrade.basePrice * upgrade.growth ** this.levels[upgrade.id]);
   }
 
-  // General and Normal are always open. Blast opens with the first Blast Pulse
-  // and Piercing with the first temporary Piercing Pulse.
+  // Each per-type group opens with its first pulse. Normal needs an Extra
+  // Pulse, Blast a Blast Pulse and Piercing a temporary Piercing Pulse.
+  // Old saves can hold sub-upgrade levels without the pulse purchase, so
+  // any sub-upgrade level above zero also keeps the group visible.
   isGroupUnlocked(group: UpgradeGroup): boolean {
-    if (group === 'blast') return this.levels.explosivePulse >= 1;
-    if (group === 'piercing') return this.game.piercingUnlocked === true;
+    if (group === 'normal') {
+      return (
+        this.levels.extraPulse >= 1 ||
+        this.levels.normalPulseDamage > 0 ||
+        this.levels.normalPulseSpeed > 0 ||
+        this.levels.normalPulseSize > 0
+      );
+    }
+    if (group === 'blast') {
+      return (
+        this.levels.explosivePulse >= 1 ||
+        this.levels.explosivePulseDamage > 0 ||
+        this.levels.explosivePulseSpeed > 0 ||
+        this.levels.explosivePulseSize > 0
+      );
+    }
+    if (group === 'piercing') {
+      return (
+        this.game.piercingUnlocked === true ||
+        this.levels.piercingPulseDamage > 0 ||
+        this.levels.piercingPulseSpeed > 0 ||
+        this.levels.piercingPulseSize > 0
+      );
+    }
     return true;
   }
 
@@ -139,7 +182,12 @@ export class Shop {
   // What the UI needs to show the list.
   getItems(): ShopItem[] {
     const text = messages().upgrades;
-    return UPGRADES.filter((upgrade) => this.isGroupUnlocked(upgrade.group)).map((upgrade) => {
+    const byId = new Map(UPGRADES.map((upgrade) => [upgrade.id, upgrade]));
+    const visible = DISPLAY_ORDER.flatMap((id) => {
+      const upgrade = byId.get(id);
+      return upgrade && this.isGroupUnlocked(upgrade.group) ? [upgrade] : [];
+    });
+    return visible.map((upgrade) => {
       const level = this.levels[upgrade.id];
       const maxed = level >= upgrade.maxLevel;
       const price = this.getPrice(upgrade);

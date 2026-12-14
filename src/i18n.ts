@@ -47,11 +47,10 @@ const en = {
     resetConfirm: 'Click again to erase all',
     level: 'Lv {level}',
     max: 'MAX',
-    groups: {
-      general: 'General',
-      normal: 'Normal',
-      blast: 'Blast',
-      piercing: 'Piercing',
+    sections: {
+      permanent: 'Permanent Pulses',
+      temporary: 'Temporary Pulses',
+      manualClick: 'Manual Click',
     },
   },
   achievements: {
@@ -107,7 +106,6 @@ const en = {
     piercingPulseSize: { name: 'Piercing Size', description: '+1 piercing pulse size' },
   },
   temporaries: {
-    title: 'Temporaries',
     note: 'Lasts until the current Cell is cleared.',
     autoBuy: 'Auto-buy',
     piercingPulse: { name: 'Piercing Pulse', description: 'One piercing pulse for this Cell' },
@@ -267,11 +265,10 @@ const es: Messages = {
     resetConfirm: 'Haz clic otra vez para borrarlo todo',
     level: 'Nv {level}',
     max: 'MAX',
-    groups: {
-      general: 'General',
-      normal: 'Normal',
-      blast: 'Explosivo',
-      piercing: 'Perforante',
+    sections: {
+      permanent: 'Pulsos permanentes',
+      temporary: 'Pulsos temporales',
+      manualClick: 'Clic manual',
     },
   },
   achievements: {
@@ -327,7 +324,6 @@ const es: Messages = {
     piercingPulseSize: { name: 'Tamaño perforante', description: '+1 de tamaño del pulso perforante' },
   },
   temporaries: {
-    title: 'Temporales',
     note: 'Dura hasta que se libere la Celda actual.',
     autoBuy: 'Auto-comprar',
     piercingPulse: { name: 'Pulso perforante', description: 'Un pulso perforante para esta Celda' },

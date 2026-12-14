@@ -58,12 +58,15 @@ starting point of this game.
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
 - Use the three tabs on the right (below the game on small screens). **Shop** sells
-  upgrades in groups: **General** (Extra Pulse, Blast Pulse, Click Size and Click
-  Bonus), per pulse type (**Normal**, **Blast**, **Piercing**) with independent
-  **Damage**, **Speed** and **Size** upgrades, and **Temporaries**. The **Blast**
-  group appears after you buy your first Blast Pulse, and the **Piercing** group
-  after the first temporary Piercing Pulse; both stay visible for the rest of the
-  run. Upgrade prices stretch across the whole run: the first minutes stay cheap
+  upgrades in three sections. **Permanent Pulses** shows Extra Pulse with its
+  Normal **Damage**, **Speed** and **Size** upgrades nested below, and Blast Pulse
+  with its Blast upgrades nested below; each group of sub-upgrades appears after
+  the first pulse of that type. **Temporary Pulses** shows the Piercing Pulse
+  purchase (with **Auto-buy**) and its Piercing sub-upgrades nested below after
+  the first temporary Piercing Pulse. **Manual Click** comes last with Click Size
+  and Click Bonus. The three main pulse buttons show a pulse icon. Sub-upgrades
+  stay visible for the rest of the run once unlocked. Upgrade prices stretch
+  across the whole run: the first minutes stay cheap
   and fast, while finishing every capped upgrade takes tens of millions of CPU
   Cycles spread over thousands of sectors. A temporary
   **Piercing Pulse** lasts until the current Cell is cleared: buy up to three per
@@ -186,9 +189,24 @@ npm run preview    # serve the production build
 | **0.23.1** (done) | Debug tools for testing late-game paths, gated by `DEBUG_MODE` |
 | **0.24.0** (done) | Help modal, persistent DEBUG MODE banner and always-visible prestige stats |
 | **0.24.1** (done) | Remove redundant panel headers in the sidebar |
+| **0.25.0** (done) | Nested Shop structure by pulse type: permanent, temporary and manual sections with pulse icons |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.25.0
+
+- The Shop is reorganized into three sections in order: **Permanent Pulses**
+  (Extra Pulse with Normal Damage, Speed and Size nested below, then Blast Pulse
+  with Blast Damage, Speed and Size nested below), **Temporary Pulses** (Piercing
+  Pulse with Auto-buy and Piercing sub-upgrades nested below), and **Manual
+  Click** (Click Size and Click Bonus) last. Sub-upgrades appear right under
+  their pulse after the first purchase of that type, with a small indent and
+  guide line.
+- The three main pulse buttons (Extra Pulse, Blast Pulse and the temporary
+  Piercing Pulse) now show a pixel-art pulse icon before their name. Prices,
+  growth, combat and the save format (still format 12) are unchanged. Old saves
+  with sub-upgrade levels but no pulse purchase keep those sub-upgrades visible.
 
 ### 0.24.1
 

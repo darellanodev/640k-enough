@@ -308,6 +308,31 @@ strong {
   cursor: default;
 }
 
+/* Buttons with a pulse icon get a narrow first column for the sprite. */
+.shop button.has-pulse-icon {
+  grid-template-columns: 24px 1fr auto;
+}
+
+.pulse-icon {
+  grid-row: 1 / span 2;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.shop-section {
+  margin-top: 10px;
+  font-size: 20px;
+  color: var(--cyan);
+}
+
+/* Sub-upgrades sit under their pulse with a small indent and guide line. */
+.shop-sub-item {
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border);
+}
+
 .shop button strong {
   font-size: 20px;
   color: var(--accent);

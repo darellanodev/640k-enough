@@ -26,6 +26,12 @@ class FakeElement {
   disabled = false;
   tabIndex = 0;
   className = '';
+  width = 0;
+  height = 0;
+  // Fake canvas 2d context so PixelArt sprites can be created in tests.
+  getContext(): { fillStyle: string; fillRect: () => void } {
+    return { fillStyle: '', fillRect: () => {} };
+  }
   dataset: Record<string, string> = {};
   style: Record<string, string> = {};
   children: FakeElement[] = [];
@@ -54,6 +60,9 @@ class FakeElement {
   }
   append(...nodes: FakeElement[]): void {
     this.children.push(...nodes);
+  }
+  prepend(...nodes: FakeElement[]): void {
+    this.children.unshift(...nodes);
   }
   replaceChildren(...nodes: FakeElement[]): void {
     this.children = [...nodes];
@@ -94,7 +103,7 @@ function makeDocument() {
     'help', 'help-button', 'help-close',
     'title-screen', 'title-continue', 'title-new', 'title-record-ram', 'title-record-location',
     'title-logo', 'title-github', 'title-creator',
-    'shop-list', 'buy-temporary-piercing', 'temporary-piercing-name', 'temporary-piercing-description',
+    'shop-list', 'shop-manual-list', 'piercing-shop-list', 'buy-temporary-piercing', 'temporary-piercing-name', 'temporary-piercing-description',
     'temporary-piercing-price', 'temporary-piercing-count', 'autobuy-piercing', 'version',
     'achievement-list', 'toast-container', 'tip-container',
     'shop-tab', 'achievements-tab', 'shop-panel', 'achievements-panel',
@@ -154,6 +163,111 @@ describe('UI temporary auto-buy toggle', () => {
 
     ui.updateTemporaryPiercing({ name: 'n', description: 'd', price: 10, count: 0, limit: 3, affordable: true, canBuy: true }, autoBuy);
     expect(ui.autoBuyPiercing.checked).toBe(false);
+  });
+});
+
+describe('UI shop sections', () => {
+  beforeAll(() => {
+    (globalThis as unknown as { document: unknown }).document = makeDocument();
+  });
+
+  function shopItem(id: string, group: string) {
+    return {
+      id,
+      group,
+      name: id,
+      description: id,
+      level: 0,
+      maxed: false,
+      price: 10,
+      affordable: true,
+    } as never;
+  }
+
+  function rowNames(list: FakeElement): string[] {
+    return list.children
+      .filter((row) => row.tagName === 'LI' && row.children[0]?.tagName === 'BUTTON')
+      .map((row) => row.children[0].children.find((child) => child.tagName === 'STRONG')?.textContent ?? '');
+  }
+
+  function rowIcons(list: FakeElement): FakeElement[] {
+    return list.children.flatMap((row) =>
+      (row.children[0]?.children ?? []).filter((child) => child.className.includes('pulse-icon')),
+    );
+  }
+
+  it('renders Permanent, Temporary and Manual Click sections in order', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      createShop: (items: never[], onBuy: (id: string) => void) => void;
+      bindTemporaryPiercing: (onBuy: () => void, onAutoBuy: (enabled: boolean) => void) => void;
+      shopList: FakeElement;
+      shopManualList: FakeElement;
+      piercingShopList: FakeElement;
+      temporaryButton: FakeElement;
+    };
+
+    const newGame = [
+      shopItem('extraPulse', 'general'),
+      shopItem('explosivePulse', 'general'),
+      shopItem('clickSize', 'general'),
+      shopItem('clickBonus', 'general'),
+    ];
+    ui.createShop(newGame, () => {});
+
+    const permanentHeading = ui.shopList.children[0];
+    expect(permanentHeading.dataset.section).toBe('permanent');
+    expect(permanentHeading.textContent).toBe('Permanent Pulses');
+    expect(rowNames(ui.shopList)).toEqual(['Extra Pulse', 'Blast Pulse']);
+    expect(ui.piercingShopList.children).toEqual([]);
+    const manualHeading = ui.shopManualList.children[0];
+    expect(manualHeading.dataset.section).toBe('manualClick');
+    expect(manualHeading.textContent).toBe('Manual Click');
+    expect(rowNames(ui.shopManualList)).toEqual(['Click Size', 'Click Bonus']);
+
+    expect(rowIcons(ui.shopList).length).toBe(2);
+    expect(rowIcons(ui.shopList).every((icon) => icon.tagName === 'CANVAS' && icon.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(rowIcons(ui.shopManualList).length).toBe(0);
+
+    const unlocked = [
+      shopItem('extraPulse', 'general'),
+      shopItem('normalPulseDamage', 'normal'),
+      shopItem('normalPulseSpeed', 'normal'),
+      shopItem('normalPulseSize', 'normal'),
+      shopItem('explosivePulse', 'general'),
+      shopItem('explosivePulseDamage', 'blast'),
+      shopItem('explosivePulseSpeed', 'blast'),
+      shopItem('explosivePulseSize', 'blast'),
+      shopItem('piercingPulseDamage', 'piercing'),
+      shopItem('piercingPulseSpeed', 'piercing'),
+      shopItem('piercingPulseSize', 'piercing'),
+      shopItem('clickSize', 'general'),
+      shopItem('clickBonus', 'general'),
+    ];
+    ui.createShop(unlocked, () => {});
+
+    expect(rowNames(ui.shopList)).toEqual([
+      'Extra Pulse',
+      'Normal Damage',
+      'Normal Speed',
+      'Normal Size',
+      'Blast Pulse',
+      'Blast Damage',
+      'Blast Speed',
+      'Blast Size',
+    ]);
+    const nestedRows = ui.shopList.children.filter((row) => row.className.includes('shop-sub-item'));
+    expect(nestedRows.length).toBe(6);
+    expect(rowNames(ui.piercingShopList)).toEqual(['Piercing Damage', 'Piercing Speed', 'Piercing Size']);
+    expect(ui.piercingShopList.children.every((row) => row.className.includes('shop-sub-item'))).toBe(true);
+    expect(rowIcons(ui.shopList).length).toBe(2);
+    expect(rowIcons(ui.piercingShopList).length).toBe(0);
+
+    ui.temporaryButton.children = ui.temporaryButton.children.filter((child) => !child.className.includes('pulse-icon'));
+    delete ui.temporaryButton.dataset.pulseIcon;
+    ui.bindTemporaryPiercing(() => {}, () => {});
+    expect(ui.temporaryButton.children[0].tagName).toBe('CANVAS');
+    expect(ui.temporaryButton.children[0].className).toContain('pulse-icon');
   });
 });
 
