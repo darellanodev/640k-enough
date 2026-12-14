@@ -221,7 +221,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 4.13 Debug Banner
 
 - Shown only while `DEBUG_MODE` is on in `src/config.ts`. With the flag off, no element is created in the DOM.
-- One fixed full-width bar at the top: `--star` background (`#F2CC60`), `--bg` dark bold uppercase text, letter-spacing, centered, `pointer-events: none`.
+- One fixed bar at the top, centered and only as wide as its label: `--star` background
+  (`#F2CC60`), near-black `--shadow` bold uppercase text, letter-spacing, `pointer-events: none`.
 - The bar sits in the browser top layer (`popover="manual"`) and is raised again after every modal opens, so it stays visible above dialogs. `body.debug-mode` adds top padding so it never covers the title bar or controls.
 - Label comes from `debug.mode` (`DEBUG MODE` / `MODO DEBUG`) and updates with the active language.
 

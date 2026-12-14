@@ -36,16 +36,20 @@ body {
 
 /* Keep page content clear of the fixed debug banner. */
 body.debug-mode {
-  padding-top: 44px;
+  padding-top: 32px;
 }
 
 .debug-banner {
   position: fixed;
-  inset: 0 0 auto 0;
-  width: 100%;
-  margin: 0;
-  padding: 4px 8px;
-  color: var(--bg);
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 4px 12px;
+  color: var(--shadow);
   background: var(--star);
   border: 0;
   font: inherit;
