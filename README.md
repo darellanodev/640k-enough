@@ -192,9 +192,20 @@ npm run preview    # serve the production build
 | **0.25.0** (done) | Nested Shop structure by pulse type: permanent, temporary and manual sections with pulse icons |
 | **0.25.1** (done) | Unified Shop section title style (Temporary Pulses matches Permanent Pulses) |
 | **0.25.2** (done) | Unify terminology: Cell/Cells replaces sector/sectors in UI and docs |
+| **0.25.3** (done) | Calibrate offline progress and prevent double counting |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.25.3
+
+- Offline progress now matches active play: a base Normal pulse hits about
+  0.80 times per second. At 0.65 efficiency, 60 s gives about 31 bits (62
+  Cycles) and 600 s gives about 312 bits, less than one complete Cell.
+- Offline progress can no longer be counted twice: saving happens as soon as
+  offline progress is applied, when the player presses COLLECT, and when the
+  page unloads while the summary is still pending. Reloading does not grant
+  the same time again. Save format stays 12.
 
 ### 0.25.2
 

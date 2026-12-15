@@ -491,4 +491,70 @@ describe('offline timestamp', () => {
 
     globalThis.document = originalDocument;
   });
+
+  it('does not grant the same period again after saving a fresh mark', () => {
+    const originalDocument = globalThis.document;
+    globalThis.document = { visibilityState: 'visible' } as unknown as Document;
+    try {
+      writeSave(saveData());
+      const stored = JSON.parse(localStorage.getItem(SAVE.key) ?? '{}') as Record<string, unknown>;
+      stored.lastSeenAt = Date.now() - 90_000;
+      localStorage.setItem(SAVE.key, JSON.stringify(stored));
+
+      const loaded = readSave();
+      expect(loaded).not.toBeNull();
+      if (!loaded) return;
+
+      writeSave(saveData({ cycles: 31 }), true);
+      const reloaded = readSave();
+      expect(reloaded).not.toBeNull();
+      if (!reloaded) return;
+
+      const elapsed = offlineElapsedSeconds(reloaded.lastSeenAt);
+      expect(elapsed).toBeLessThan(1);
+      const result = calculateOffline(elapsed, {
+        sector: reloaded.sector,
+        remainingBits: reloaded.bits.split('').filter((bit) => bit !== '.').length,
+        bitsLeft: TOTAL_BITS,
+        pulses: [{ type: 'normal', speed: 420, damage: 1, radius: 6 }],
+      });
+      expect(result).toBeNull();
+    } finally {
+      globalThis.document = originalDocument;
+    }
+  });
+
+  it('persists a fresh mark when the summary is pending at unload', () => {
+    const originalDocument = globalThis.document;
+    globalThis.document = { visibilityState: 'visible' } as unknown as Document;
+    try {
+      writeSave(saveData());
+      const stored = JSON.parse(localStorage.getItem(SAVE.key) ?? '{}') as Record<string, unknown>;
+      stored.lastSeenAt = Date.now() - 90_000;
+      localStorage.setItem(SAVE.key, JSON.stringify(stored));
+
+      const pending = readSave();
+      expect(pending).not.toBeNull();
+      if (!pending) return;
+
+      globalThis.document = { visibilityState: 'hidden' } as unknown as Document;
+      writeSave(saveData(), true);
+
+      const reloaded = readSave();
+      expect(reloaded).not.toBeNull();
+      if (!reloaded) return;
+
+      const elapsed = offlineElapsedSeconds(reloaded.lastSeenAt);
+      expect(elapsed).toBeLessThan(1);
+      const result = calculateOffline(elapsed, {
+        sector: reloaded.sector,
+        remainingBits: reloaded.bits.split('').filter((bit) => bit !== '.').length,
+        bitsLeft: TOTAL_BITS,
+        pulses: [{ type: 'normal', speed: 420, damage: 1, radius: 6 }],
+      });
+      expect(result).toBeNull();
+    } finally {
+      globalThis.document = originalDocument;
+    }
+  });
 });

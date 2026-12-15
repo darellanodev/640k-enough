@@ -6,6 +6,7 @@ import { Sound } from './Sound.js';
 import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord, getLastSeenAt } from './Save.js';
 import type { BestRecord } from './Save.js';
 import { calculateOffline, offlineElapsedSeconds } from './Offline.js';
+import type { OfflineResult } from './Offline.js';
 import { SAVE, DEBUG, DEBUG_MODE } from './config.js';
 import { detectLocale, setLocale } from './i18n.js';
 
@@ -81,16 +82,23 @@ function startGame(): void {
   }
 }
 
+// Applies offline progress, saves a fresh mark and opens the summary.
+function openOfflineSummary(offline: OfflineResult): void {
+  gameStarted = true;
+  game.applyOffline(offline);
+  game.pause();
+  save(true);
+  refresh();
+  ui.openOffline(offline);
+}
+
 // Applies offline progress and opens the summary. Returns true if it opened.
 function showOfflineIfDue(): boolean {
   if (!gameStarted || game.offlinePending || game.state.finished) return false;
   const elapsed = offlineElapsedSeconds(getLastSeenAt());
   const offline = calculateOffline(elapsed, game.getOfflineInput());
   if (!offline || (offline.bitsCleared <= 0 && offline.cyclesEarned <= 0)) return false;
-  game.applyOffline(offline);
-  game.pause();
-  refresh();
-  ui.openOffline(offline);
+  openOfflineSummary(offline);
   return true;
 }
 
@@ -109,11 +117,7 @@ function continueGame(): void {
 
   const offline = calculateOffline(offlineElapsedSeconds(saved.lastSeenAt), game.getOfflineInput());
   if (offline && (offline.bitsCleared > 0 || offline.cyclesEarned > 0)) {
-    game.applyOffline(offline);
-    gameStarted = true;
-    game.pause();
-    refresh();
-    ui.openOffline(offline);
+    openOfflineSummary(offline);
     return;
   }
 
@@ -244,7 +248,7 @@ ui.bindOffline(() => {
   game.resume();
   startGame();
   refresh();
-  save();
+  save(true);
 });
 // Debug tools exist only when DEBUG_MODE is on.
 if (DEBUG_MODE) {
@@ -274,10 +278,7 @@ if (DEBUG_MODE) {
       if (!gameStarted || game.offlinePending || game.state.finished) return;
       const offline = calculateOffline(DEBUG.offlineSeconds, game.getOfflineInput());
       if (!offline || (offline.bitsCleared <= 0 && offline.cyclesEarned <= 0)) return;
-      game.applyOffline(offline);
-      game.pause();
-      refresh();
-      ui.openOffline(offline);
+      openOfflineSummary(offline);
     },
   });
 }
@@ -296,8 +297,8 @@ ui.openTitleScreen(saved !== null, record);
 
 // Save often, and also when the player leaves or hides the page.
 setInterval(() => save(), SAVE.intervalMs);
-// pagehide keeps the old mark: a reload after time away must not erase it.
-window.addEventListener('pagehide', () => save(false));
+// While a summary is pending, the applied result must keep a fresh mark.
+window.addEventListener('pagehide', () => save(game.offlinePending));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     // Mark the exact moment the tab was hidden. Hidden autosaves keep it.

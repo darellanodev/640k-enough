@@ -344,7 +344,7 @@ export const OFFLINE = {
   minSeconds: 60,
   maxHours: 8,
   efficiency: 0.65,
-  hitSpacing: 24,
+  hitSpacing: 525,
   sizeWeight: 0.35,
   blastFactor: 1.35,
 };

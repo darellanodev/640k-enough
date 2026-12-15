@@ -25,6 +25,28 @@ describe('calculateOffline', () => {
     expect(calculateOffline(3600, input({ bitsLeft: 0 }))).toBeNull();
   });
 
+  it('calibrates a base pulse against active play', () => {
+    const short = calculateOffline(60, input());
+    expect(short).not.toBeNull();
+    if (!short) return;
+
+    expect(short.bitsCleared).toBeGreaterThanOrEqual(30);
+    expect(short.bitsCleared).toBeLessThanOrEqual(35);
+    expect(short.cyclesEarned).toBeGreaterThanOrEqual(60);
+    expect(short.cyclesEarned).toBeLessThanOrEqual(65);
+
+    const long = calculateOffline(600, input());
+    expect(long).not.toBeNull();
+    if (!long) return;
+
+    expect(long.bitsCleared).toBeGreaterThanOrEqual(300);
+    expect(long.bitsCleared).toBeLessThanOrEqual(320);
+    expect(long.bitsCleared).toBeLessThan(BITS_PER_SECTOR);
+    expect(long.sectorsCleared).toBe(0);
+    expect(long.finalSector).toBe(1);
+    expect(long.bitsLeft).toBe(TOTAL_BITS - long.bitsCleared);
+  });
+
   it('clears bits and sectors within the normal range', () => {
     const result = calculateOffline(3600, input());
     expect(result).not.toBeNull();
@@ -101,7 +123,7 @@ describe('calculateOffline', () => {
     const remainingBits = 100;
     const bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - (BITS_PER_SECTOR - remainingBits);
     const weakPulse: OfflinePulse = { type: 'normal', speed: 420, damage: 0.05, radius: 6 };
-    const result = calculateOffline(OFFLINE.minSeconds, input({ sector, remainingBits, bitsLeft, pulses: [weakPulse] }));
+    const result = calculateOffline(600, input({ sector, remainingBits, bitsLeft, pulses: [weakPulse] }));
     expect(result).not.toBeNull();
     if (!result) return;
 
