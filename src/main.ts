@@ -9,6 +9,7 @@ import { calculateOffline, offlineElapsedSeconds } from './Offline.js';
 import type { OfflineResult } from './Offline.js';
 import { SAVE, DEBUG, DEBUG_MODE } from './config.js';
 import { detectLocale, setLocale } from './i18n.js';
+import type { VictorySummary } from './types.js';
 
 const canvas = document.getElementById('game-canvas');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #game-canvas in index.html');
@@ -36,6 +37,7 @@ const game = new Game(
     if (closedTips.has(id)) return;
     ui.queueTip(id);
   },
+  () => showVictory(),
 );
 const shop = new Shop(game);
 const prestige = new Prestige();
@@ -82,6 +84,42 @@ function startGame(): void {
   }
 }
 
+function getVictorySummary(): VictorySummary {
+  const state = game.getState();
+  return {
+    chipsTotal: prestige.points + state.pendingChips,
+    chipsPending: state.pendingChips,
+    reboots: prestige.rebootCount,
+    cyclesEarned: game.getLifetimeCycles(),
+  };
+}
+
+function showVictory(): void {
+  game.pause();
+  const summary = getVictorySummary();
+  refresh();
+  save(true);
+  ui.openVictory(summary);
+}
+
+// Shared by the System tab confirmation and the direct victory modal reboot.
+function performReboot(): void {
+  const state = game.getState();
+  prestige.reboot(
+    { sector: state.sector, ramKb: state.ramKb },
+    {
+      resetRun: (multiplier) => {
+        game.setPrestige(prestige.points, prestige.rebootCount);
+        game.resetRun(multiplier);
+      },
+      resetShop: () => shop.reset(),
+    },
+  );
+  refresh();
+  save();
+  startGame();
+}
+
 // Applies offline progress, saves a fresh mark and opens the summary.
 function openOfflineSummary(offline: OfflineResult): void {
   gameStarted = true;
@@ -104,18 +142,26 @@ function showOfflineIfDue(): boolean {
 
 // CONTINUE GAME: load the saved run and play it directly, with no intro.
 function continueGame(): void {
-  if (!saved) return;
-  game.load(saved);
-  prestige.load(saved.prestigePoints, saved.rebootCount);
+  const current = readSave();
+  if (!current) return;
+  game.load(current);
+  prestige.load(current.prestigePoints, current.rebootCount);
   game.setPrestige(prestige.points, prestige.rebootCount);
-  shop.load(saved.levels);
+  shop.load(current.levels);
   game.reconcileAchievements(shop.levels, shop.getTotalSpent());
-  introSeen = saved.introSeen === true;
+  introSeen = current.introSeen === true;
   ui.createAchievements(game.getAchievementItems());
   refresh();
   ui.closeTitleScreen();
 
-  const offline = calculateOffline(offlineElapsedSeconds(saved.lastSeenAt), game.getOfflineInput());
+  if (game.state.finished) {
+    gameStarted = true;
+    game.pause();
+    ui.openVictory(getVictorySummary());
+    return;
+  }
+
+  const offline = calculateOffline(offlineElapsedSeconds(current.lastSeenAt), game.getOfflineInput());
   if (offline && (offline.bitsCleared > 0 || offline.cyclesEarned > 0)) {
     openOfflineSummary(offline);
     return;
@@ -133,6 +179,11 @@ function newGame(): void {
   prestige.load(0, 0);
   game.setPrestige(0, 0);
   game.piercingUnlocked = false;
+  shop.reset();
+  game.resetRun(1);
+  game.resetAchievements();
+  ui.createAchievements(game.getAchievementItems());
+  refresh();
   ui.closeTitleScreen();
   ui.openIntro(true);
 }
@@ -223,28 +274,29 @@ ui.bindPrestige({
     ui.openRebootDialog(prestige.getPreview({ sector: state.sector, ramKb: state.ramKb }));
   },
   onConfirm: () => {
-    const state = game.getState();
-    prestige.reboot(
-      { sector: state.sector, ramKb: state.ramKb },
-      {
-        resetRun: (multiplier) => {
-          game.setPrestige(prestige.points, prestige.rebootCount);
-          game.resetRun(multiplier);
-        },
-        resetShop: () => shop.reset(),
-      },
-    );
     ui.closeRebootDialog();
-    refresh();
-    save();
-    if (loopStarted) startGame();
+    performReboot();
   },
   onCancel: () => {
     if (gameStarted) game.resume();
   },
 });
+ui.bindVictory({
+  onReboot: () => performReboot(),
+  onTitle: () => {
+    game.pause();
+    save(true);
+    ui.openTitleScreen(true, record);
+  },
+  onVoice: () => sound.playVoice(),
+});
 ui.bindOffline(() => {
   game.finishOffline();
+  if (game.state.finished) {
+    refresh();
+    save(true);
+    return;
+  }
   game.resume();
   startGame();
   refresh();
@@ -279,6 +331,11 @@ if (DEBUG_MODE) {
       const offline = calculateOffline(DEBUG.offlineSeconds, game.getOfflineInput());
       if (!offline || (offline.bitsCleared <= 0 && offline.cyclesEarned <= 0)) return;
       openOfflineSummary(offline);
+    },
+    onComplete: () => {
+      game.completeDebugRun();
+      refresh();
+      save();
     },
   });
 }

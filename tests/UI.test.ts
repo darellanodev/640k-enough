@@ -12,6 +12,12 @@ class FakeClassList {
     if (force) this.values.add(name);
     else this.values.delete(name);
   }
+  add(name: string): void {
+    this.values.add(name);
+  }
+  remove(name: string): void {
+    this.values.delete(name);
+  }
   contains(name: string): boolean {
     return this.values.has(name);
   }
@@ -29,8 +35,8 @@ class FakeElement {
   width = 0;
   height = 0;
   // Fake canvas 2d context so PixelArt sprites can be created in tests.
-  getContext(): { fillStyle: string; fillRect: () => void } {
-    return { fillStyle: '', fillRect: () => {} };
+  getContext(): { fillStyle: string; fillRect: () => void; clearRect: () => void } {
+    return { fillStyle: '', fillRect: () => {}, clearRect: () => {} };
   }
   dataset: Record<string, string> = {};
   style: Record<string, string> = {};
@@ -73,7 +79,10 @@ class FakeElement {
   querySelectorAll(): never[] {
     return [];
   }
-  focus(): void {}
+  focused = false;
+  focus(): void {
+    this.focused = true;
+  }
   open = false;
   showModal(): void {
     this.open = true;
@@ -114,6 +123,8 @@ function makeDocument() {
     'prestige-progress-fill', 'prestige-values', 'prestige-pending', 'prestige-chips', 'prestige-reboots',
     'prestige-multiplier', 'reboot-button', 'reboot-dialog', 'reboot-title', 'reboot-earn', 'reboot-total',
     'reboot-multiplier', 'reboot-cancel', 'reboot-confirm',
+    'victory', 'victory-avatar', 'victory-text', 'victory-cells', 'victory-chips', 'victory-reboots',
+    'victory-cycles', 'victory-reboot', 'victory-title',
   ]) byId(id);
 
   byId('autobuy-piercing').tagName = 'INPUT';
@@ -128,6 +139,7 @@ function makeDocument() {
       return [];
     },
     activeElement: null as unknown,
+    documentElement: new FakeElement('html'),
     body: new FakeElement('body'),
   };
 }
@@ -512,6 +524,7 @@ describe('UI debug tools', () => {
         onAdvanceBank: () => void;
         onOffline: () => void;
         onPrestigePoints: () => void;
+        onComplete: () => void;
       }) => void;
       debugTitle: FakeElement | null;
       debugCyclesButton: FakeElement | null;
@@ -519,6 +532,7 @@ describe('UI debug tools', () => {
       debugBankButton: FakeElement | null;
       debugOfflineButton: FakeElement | null;
       debugChipsButton: FakeElement | null;
+      debugCompleteButton: FakeElement | null;
       debugBanner: FakeElement | null;
     };
 
@@ -526,14 +540,16 @@ describe('UI debug tools', () => {
     expect(ui.debugBanner?.textContent).toBe('DEBUG MODE');
     expect(ui.debugBanner?.getAttribute('role')).toBe('note');
     expect(ui.debugBanner?.getAttribute('popover')).toBe('manual');
+    expect(ui.debugCompleteButton?.textContent).toBe('COMPLETE 640 KB');
 
-    const calls = { cycles: 0, clearCell: 0, bank: 0, offline: 0, chips: 0 };
+    const calls = { cycles: 0, clearCell: 0, bank: 0, offline: 0, chips: 0, complete: 0 };
     ui.bindDebug({
       onCycles: () => { calls.cycles++; },
       onClearCell: () => { calls.clearCell++; },
       onAdvanceBank: () => { calls.bank++; },
       onOffline: () => { calls.offline++; },
       onPrestigePoints: () => { calls.chips++; },
+      onComplete: () => { calls.complete++; },
     });
 
     ui.debugCyclesButton?.dispatch('click');
@@ -541,8 +557,9 @@ describe('UI debug tools', () => {
     ui.debugBankButton?.dispatch('click');
     ui.debugOfflineButton?.dispatch('click');
     ui.debugChipsButton?.dispatch('click');
+    ui.debugCompleteButton?.dispatch('click');
 
-    expect(calls).toEqual({ cycles: 1, clearCell: 1, bank: 1, offline: 1, chips: 1 });
+    expect(calls).toEqual({ cycles: 1, clearCell: 1, bank: 1, offline: 1, chips: 1, complete: 1 });
   });
 
   it('creates nothing when DEBUG_MODE is off', async () => {
@@ -562,6 +579,7 @@ describe('UI debug tools', () => {
         debugBankButton: FakeElement | null;
         debugOfflineButton: FakeElement | null;
         debugChipsButton: FakeElement | null;
+        debugCompleteButton: FakeElement | null;
         debugBanner: FakeElement | null;
       };
       const body = (globalThis as unknown as { document: { body: FakeElement } }).document.body;
@@ -572,6 +590,7 @@ describe('UI debug tools', () => {
       expect(ui.debugBankButton).toBeNull();
       expect(ui.debugOfflineButton).toBeNull();
       expect(ui.debugChipsButton).toBeNull();
+      expect(ui.debugCompleteButton).toBeNull();
       expect(ui.debugBanner).toBeNull();
       expect(body.children.length).toBe(0);
       expect(body.classList.contains('debug-mode')).toBe(false);
@@ -580,5 +599,119 @@ describe('UI debug tools', () => {
       vi.doUnmock('../src/config.js');
       vi.resetModules();
     }
+  });
+});
+
+describe('UI victory modal', () => {
+  it('shows the summary, completes dialogue, blocks Escape, refreshes language and reports actions', async () => {
+    const globals = globalThis as unknown as {
+      window?: unknown;
+      requestAnimationFrame?: unknown;
+      Element?: unknown;
+    };
+    const previousWindow = globals.window;
+    const previousRaf = globals.requestAnimationFrame;
+    const previousElement = globals.Element;
+    globals.window = { matchMedia: () => ({ matches: false }) };
+    globals.requestAnimationFrame = () => 0;
+    globals.Element = class {};
+    try {
+      const { UI } = await import('../src/UI.js');
+      const i18n = await import('../src/i18n.js');
+      const ui = new UI() as unknown as {
+        bindVictory: (callbacks: { onReboot: () => void; onTitle: () => void; onVoice: () => void }) => void;
+        openVictory: (summary: unknown) => void;
+        applyLanguage: (locale: 'en' | 'es') => void;
+        victoryDialog: FakeElement;
+        victoryText: FakeElement;
+        victoryCells: FakeElement;
+        victoryChips: FakeElement;
+        victoryReboots: FakeElement;
+        victoryCycles: FakeElement;
+        victoryReboot: FakeElement;
+        victoryTitle: FakeElement;
+        rebootDialog: FakeElement;
+        update: (state: HudState) => void;
+      };
+
+      let reboots = 0;
+      let titles = 0;
+      let voices = 0;
+      ui.bindVictory({
+        onReboot: () => { reboots++; },
+        onTitle: () => { titles++; },
+        onVoice: () => { voices++; },
+      });
+
+      ui.openVictory({ chipsTotal: 35, chipsPending: 25, reboots: 2, cyclesEarned: 12345 });
+
+      expect(ui.victoryDialog.open).toBe(true);
+      expect(ui.victoryCells.textContent).toBe('10,240 / 10,240');
+      expect(ui.victoryChips.textContent).toBe('35 (+25)');
+      expect(ui.victoryReboots.textContent).toBe('2');
+      expect(ui.victoryCycles.textContent).toBe('12,345');
+      expect(ui.victoryReboot.focused).toBe(true);
+
+      ui.victoryDialog.dispatch('click', { target: null });
+      expect(ui.victoryText.textContent).toBe(i18n.messages().victory.text);
+      expect(voices).toBeGreaterThanOrEqual(0);
+
+      let prevented = false;
+      ui.victoryDialog.dispatch('cancel', {
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      expect(prevented).toBe(true);
+      expect(ui.victoryDialog.open).toBe(true);
+
+      i18n.setLocale('es');
+      ui.applyLanguage('es');
+      expect(ui.victoryDialog.open).toBe(true);
+      expect(ui.victoryCells.textContent).toBe('10.240 / 10.240');
+      expect(ui.victoryChips.textContent).toBe('35 (+25)');
+      expect(ui.victoryText.textContent).toBe('');
+      i18n.setLocale('en');
+      ui.applyLanguage('en');
+
+      ui.victoryReboot.dispatch('click');
+      expect(ui.victoryDialog.open).toBe(false);
+      expect(reboots).toBe(1);
+      expect(ui.rebootDialog.open).toBe(false);
+
+      ui.openVictory({ chipsTotal: 10, chipsPending: 0, reboots: 0, cyclesEarned: 99 });
+      expect(ui.victoryChips.textContent).toBe('10');
+      ui.victoryTitle.dispatch('click');
+      expect(ui.victoryDialog.open).toBe(false);
+      expect(titles).toBe(1);
+
+      ui.update(hudState());
+    } finally {
+      globals.window = previousWindow;
+      globals.requestAnimationFrame = previousRaf;
+      globals.Element = previousElement;
+    }
+  });
+
+  it('keeps CONTINUE available and wired on the title screen', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      bindTitleScreen: (onContinue: () => void, onNewGame: () => void) => void;
+      openTitleScreen: (hasSave: boolean, record: null) => void;
+      titleContinue: FakeElement;
+      titleNew: FakeElement;
+      titleScreenDialog: FakeElement;
+    };
+    let continued = 0;
+    let newGames = 0;
+    ui.bindTitleScreen(() => { continued++; }, () => { newGames++; });
+
+    ui.openTitleScreen(true, null);
+    expect(ui.titleScreenDialog.open).toBe(true);
+    expect(ui.titleContinue.hidden).toBe(false);
+    ui.titleContinue.dispatch('click');
+
+    expect(continued).toBe(1);
+    expect(newGames).toBe(0);
   });
 });

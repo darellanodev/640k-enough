@@ -229,6 +229,16 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - The bar sits in the browser top layer (`popover="manual"`) and is raised again after every modal opens, so it stays visible above dialogs. `body.debug-mode` adds top padding so it never covers the title bar or controls.
 - Label comes from `debug.mode` (`DEBUG MODE` / `MODO DEBUG`) and updates with the active language.
 
+### 4.14 Victory Modal
+
+- Native `<dialog id="victory" class="victory">`, opened when Cell 10,240 is cleared (or after COLLECT when offline progress finished the run). It fills the viewport as a transparent grid and centers `.victory-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented so the completion stays on screen until an action is chosen.
+- Panel: `width: min(92vw, 560px)`, `max-height: 92vh`, `overflow: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
+- Header: accent uppercase kicker (`SYSTEM COMPLETE`), `28px` accent title (`640.0 / 640 KB CLEARED`) with `3px 3px 0` text shadow, and a cyan uppercase subtitle (`SYSTEM MEMORY LIBERATED`).
+- Portrait dialogue: reuses the intro presentation (`.intro-body`, 128x128 pixelated canvas, `.intro-text` typed letter by letter with the synthesized voice and click-to-complete). The portrait comes from `src/data/intro_avatar.json` and reduced motion disables blinking.
+- Summary: inner rows with the primary value pattern (muted uppercase label + `28px` cyan value) for CELLS CLEARED (`10,240 / 10,240`), BIOS CHIPS (total including pending chips with a pending note such as `35 (+25)`), REBOOTS and CPU CYCLES EARNED (lifetime). Numbers use the active locale formatting.
+- Actions: two full-width buttons in a vertical stack with the standard hard `3px 3px 0` shadow. **REBOOT SYSTEM** is primary (accent text and border, `rgba(16, 185, 129, 0.12)` tint) and performs the Reboot directly with no confirmation dialog. **TITLE SCREEN** is secondary (bg `--bg`, `2px` border) and saves the run before opening the title screen. Hover/focus borders use `--text`; pressed state translates 3 px and drops the shadow.
+- Focus moves to **REBOOT SYSTEM** on open; both actions are reachable by keyboard. The title screen keeps CONTINUE GAME available for a finished save and reopens this modal. Language changes update all labels, the summary and the dialogue without closing the modal.
+
 ## 5. Layout and Spacing Rules
 
 ### 5.1 Main Structure

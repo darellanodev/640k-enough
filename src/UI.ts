@@ -20,7 +20,7 @@ import type { AchievementItem } from './Achievements.js';
 import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
-import type { HudState, MapData, PulseType, TemporaryPiercingItem } from './types.js';
+import type { HudState, MapData, PulseType, TemporaryPiercingItem, VictorySummary } from './types.js';
 import { createPulseSprite, get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
 import { formatDuration } from './Offline.js';
@@ -159,6 +159,19 @@ export class UI {
   prestigeReboots = byId('prestige-reboots');
   prestigeMultiplier = byId('prestige-multiplier');
   rebootButton = byId<HTMLButtonElement>('reboot-button');
+  victoryDialog = byId<HTMLDialogElement>('victory');
+  victoryAvatar = byId<HTMLCanvasElement>('victory-avatar');
+  victoryText = byId('victory-text');
+  victoryCells = byId('victory-cells');
+  victoryChips = byId('victory-chips');
+  victoryReboots = byId('victory-reboots');
+  victoryCycles = byId('victory-cycles');
+  victoryReboot = byId<HTMLButtonElement>('victory-reboot');
+  victoryTitle = byId<HTMLButtonElement>('victory-title');
+  victory: Intro | null = null;
+  victorySummary: VictorySummary | null = null;
+  onVictoryReboot: (() => void) | null = null;
+  onVictoryTitle: (() => void) | null = null;
   // Debug section fields stay null when DEBUG_MODE is off.
   debugTitle: HTMLElement | null = null;
   debugCyclesButton: HTMLButtonElement | null = null;
@@ -166,11 +179,13 @@ export class UI {
   debugBankButton: HTMLButtonElement | null = null;
   debugOfflineButton: HTMLButtonElement | null = null;
   debugChipsButton: HTMLButtonElement | null = null;
+  debugCompleteButton: HTMLButtonElement | null = null;
   onDebugCycles: (() => void) | null = null;
   onDebugClearCell: (() => void) | null = null;
   onDebugAdvanceBank: (() => void) | null = null;
   onDebugOffline: (() => void) | null = null;
   onDebugPrestigePoints: (() => void) | null = null;
+  onDebugComplete: (() => void) | null = null;
   lastPrestigeState: HudState | null = null;
   lastPrestigePreview: PrestigePreview | null = null;
   shopList = byId('shop-list');
@@ -297,6 +312,12 @@ export class UI {
       this.intro.setText(messages().intro.text);
       this.introText.textContent = '';
       this.intro.start();
+    }
+    if (this.victoryDialog.open && this.victory) {
+      this.fillVictorySummary();
+      this.victory.setText(messages().victory.text);
+      this.victoryText.textContent = '';
+      this.victory.start();
     }
     this.renderDebugTexts();
     this.renderDebugBannerText();
@@ -538,6 +559,68 @@ export class UI {
     if (this.offlineDialog.open) this.offlineDialog.close();
   }
 
+  // The victory modal reuses the intro portrait and voice on its own canvas.
+  bindVictory(callbacks: {
+    onReboot: () => void;
+    onTitle: () => void;
+    onVoice: () => void;
+  }): void {
+    this.onVictoryReboot = callbacks.onReboot;
+    this.onVictoryTitle = callbacks.onTitle;
+    this.victory = new Intro(this.victoryAvatar, {
+      onText: (text) => {
+        this.victoryText.textContent = text;
+      },
+      onVoice: callbacks.onVoice,
+      reduceMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    this.victoryReboot.addEventListener('click', () => {
+      this.closeVictory();
+      this.onVictoryReboot?.();
+    });
+    this.victoryTitle.addEventListener('click', () => {
+      this.closeVictory();
+      this.onVictoryTitle?.();
+    });
+    this.victoryDialog.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('#victory-reboot, #victory-title')) return;
+      this.victory?.complete();
+    });
+    this.victoryDialog.addEventListener('cancel', (event) => event.preventDefault());
+    this.victoryDialog.addEventListener('close', () => this.victory?.stop());
+  }
+
+  openVictory(summary: VictorySummary): void {
+    this.victorySummary = summary;
+    this.fillVictorySummary();
+    this.victory?.setText(messages().victory.text);
+    this.victoryText.textContent = '';
+    if (!this.victoryDialog.open) this.victoryDialog.showModal();
+    this.victory?.start();
+    this.raiseDebugBanner();
+    this.victoryReboot.focus();
+  }
+
+  fillVictorySummary(): void {
+    const summary = this.victorySummary;
+    if (!summary) return;
+    const text = messages().victory;
+    this.victoryCells.textContent = interpolate(text.cellsValue, {
+      cleared: formatNumber(TOTAL_SECTORS),
+      total: formatNumber(TOTAL_SECTORS),
+    });
+    const total = formatNumber(summary.chipsTotal);
+    this.victoryChips.textContent = summary.chipsPending > 0
+      ? `${total} ${interpolate(text.pendingNote, { pending: formatNumber(summary.chipsPending) })}`
+      : total;
+    this.victoryReboots.textContent = formatNumber(summary.reboots);
+    this.victoryCycles.textContent = formatNumber(summary.cyclesEarned);
+  }
+
+  closeVictory(): void {
+    if (this.victoryDialog.open) this.victoryDialog.close();
+  }
+
   // The Reboot button asks main to open the confirmation dialog.
   // Confirm and Cancel (and Escape, which closes natively) resolve it.
   bindPrestige(callbacks: {
@@ -627,6 +710,7 @@ export class UI {
     this.debugBankButton = makeButton('debug-bank');
     this.debugOfflineButton = makeButton('debug-offline');
     this.debugChipsButton = makeButton('debug-chips');
+    this.debugCompleteButton = makeButton('debug-complete');
     panel.append(section);
     this.renderDebugTexts();
   }
@@ -666,6 +750,7 @@ export class UI {
     if (this.debugBankButton) this.debugBankButton.textContent = text.bank;
     if (this.debugOfflineButton) this.debugOfflineButton.textContent = text.offline;
     if (this.debugChipsButton) this.debugChipsButton.textContent = text.chips;
+    if (this.debugCompleteButton) this.debugCompleteButton.textContent = text.complete;
   }
 
   // Wire the Debug Tools buttons to main. No-op when the section does not exist.
@@ -675,17 +760,20 @@ export class UI {
     onAdvanceBank: () => void;
     onOffline: () => void;
     onPrestigePoints: () => void;
+    onComplete: () => void;
   }): void {
     this.onDebugCycles = callbacks.onCycles;
     this.onDebugClearCell = callbacks.onClearCell;
     this.onDebugAdvanceBank = callbacks.onAdvanceBank;
     this.onDebugOffline = callbacks.onOffline;
     this.onDebugPrestigePoints = callbacks.onPrestigePoints;
+    this.onDebugComplete = callbacks.onComplete;
     this.debugCyclesButton?.addEventListener('click', () => this.onDebugCycles?.());
     this.debugClearCellButton?.addEventListener('click', () => this.onDebugClearCell?.());
     this.debugBankButton?.addEventListener('click', () => this.onDebugAdvanceBank?.());
     this.debugOfflineButton?.addEventListener('click', () => this.onDebugOffline?.());
     this.debugChipsButton?.addEventListener('click', () => this.onDebugPrestigePoints?.());
+    this.debugCompleteButton?.addEventListener('click', () => this.onDebugComplete?.());
   }
 
   setTitleRecord(record: BestRecord | null): void {

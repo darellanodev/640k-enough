@@ -285,6 +285,40 @@
       </div>
     </dialog>
 
+    <dialog id="victory" class="victory" aria-labelledby="victory-heading">
+      <div class="victory-panel">
+        <p class="victory-kicker" data-i18n="victory.kicker">SYSTEM COMPLETE</p>
+        <h2 id="victory-heading" class="victory-title" data-i18n="victory.title">640.0 / 640 KB CLEARED</h2>
+        <p class="victory-subtitle" data-i18n="victory.subtitle">SYSTEM MEMORY LIBERATED</p>
+        <div class="intro-body victory-body">
+          <canvas id="victory-avatar" class="intro-avatar" width="16" height="16" role="img" aria-label="Pixel portrait of an 80s engineer" data-i18n-aria="victory.avatarAria"></canvas>
+          <p id="victory-text" class="intro-text" aria-live="polite"></p>
+        </div>
+        <div class="victory-stats">
+          <div class="victory-stat">
+            <span class="victory-label" data-i18n="victory.cells">CELLS CLEARED</span>
+            <span id="victory-cells" class="victory-value">0 / 0</span>
+          </div>
+          <div class="victory-stat">
+            <span class="victory-label" data-i18n="victory.chips">BIOS CHIPS</span>
+            <span id="victory-chips" class="victory-value">0</span>
+          </div>
+          <div class="victory-stat">
+            <span class="victory-label" data-i18n="victory.reboots">REBOOTS</span>
+            <span id="victory-reboots" class="victory-value">0</span>
+          </div>
+          <div class="victory-stat">
+            <span class="victory-label" data-i18n="victory.cycles">CPU CYCLES EARNED</span>
+            <span id="victory-cycles" class="victory-value">0</span>
+          </div>
+        </div>
+        <div class="victory-actions">
+          <button type="button" id="victory-reboot" class="victory-reboot" data-i18n="victory.reboot">REBOOT SYSTEM</button>
+          <button type="button" id="victory-title" class="victory-title-button" data-i18n="victory.titleScreen">TITLE SCREEN</button>
+        </div>
+      </div>
+    </dialog>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

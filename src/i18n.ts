@@ -209,6 +209,21 @@ const en = {
     cancel: 'CANCEL',
     confirm: 'REBOOT',
   },
+  victory: {
+    kicker: 'SYSTEM COMPLETE',
+    title: '640.0 / 640 KB CLEARED',
+    subtitle: 'SYSTEM MEMORY LIBERATED',
+    avatarAria: 'Pixel portrait of an 80s engineer',
+    text: "Well, well... 640 KB, every last bit. Turns out 640K wasn't enough after all. The system is free, the engineer is proud, and the rumor is officially retired. Reboot for a faster run, or park it at the title screen. The bits will be back.",
+    cells: 'CELLS CLEARED',
+    cellsValue: '{cleared} / {total}',
+    chips: 'BIOS CHIPS',
+    pendingNote: '(+{pending})',
+    reboots: 'REBOOTS',
+    cycles: 'CPU CYCLES EARNED',
+    reboot: 'REBOOT SYSTEM',
+    titleScreen: 'TITLE SCREEN',
+  },
   debug: {
     mode: 'DEBUG MODE',
     title: 'DEBUG TOOLS',
@@ -217,6 +232,7 @@ const en = {
     bank: '+64 KB (1,024 CELLS)',
     offline: 'SIMULATE 10M OFFLINE',
     chips: '+10 BIOS CHIPS',
+    complete: 'COMPLETE 640 KB',
   },
 };
 
@@ -427,6 +443,21 @@ const es: Messages = {
     cancel: 'CANCELAR',
     confirm: 'REBOOT DEL SISTEMA',
   },
+  victory: {
+    kicker: 'SISTEMA COMPLETADO',
+    title: '640,0 / 640 KB LIBERADOS',
+    subtitle: 'MEMORIA DEL SISTEMA LIBERADA',
+    avatarAria: 'Retrato pixelado de un ingeniero de los 80',
+    text: 'Vaya, vaya... 640 KB, hasta el último bit. Resulta que 640K no eran suficientes después de todo. El sistema está libre, el ingeniero orgulloso y el rumor oficialmente retirado. Reinicia para una partida más rápida o vuelve a la pantalla de título. Los bits volverán.',
+    cells: 'CELDAS COMPLETADAS',
+    cellsValue: '{cleared} / {total}',
+    chips: 'BIOS CHIPS',
+    pendingNote: '(+{pending})',
+    reboots: 'REINICIOS',
+    cycles: 'CICLOS DE CPU GANADOS',
+    reboot: 'REBOOT DEL SISTEMA',
+    titleScreen: 'PANTALLA DE TÍTULO',
+  },
   debug: {
     mode: 'MODO DEBUG',
     title: 'HERRAMIENTAS DEBUG',
@@ -435,6 +466,7 @@ const es: Messages = {
     bank: '+64 KB (1.024 CELDAS)',
     offline: 'SIMULAR 10M SIN CONEXIÓN',
     chips: '+10 BIOS CHIPS',
+    complete: 'COMPLETAR 640 KB',
   },
 };
 

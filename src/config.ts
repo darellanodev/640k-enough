@@ -440,6 +440,7 @@ export const SOUND = {
     buy: { wave: 'square', gain: 0.3, minGap: 0.05, priority: true, notes: [[523, 0, 0.07], [659, 0.07, 0.07], [784, 0.14, 0.12]] },
     achievement: { wave: 'triangle', gain: 0.35, minGap: 0.2, priority: true, notes: [[523, 0, 0.08], [659, 0.08, 0.08], [784, 0.16, 0.08], [1047, 0.24, 0.2]] },
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
+    victory: { wave: 'triangle', gain: 0.5, minGap: 1, priority: true, notes: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.2], [784, 0.6, 0.1], [1047, 0.72, 0.1], [1319, 0.84, 0.45]] },
   } satisfies Record<string, SoundEffect>,
 };
 

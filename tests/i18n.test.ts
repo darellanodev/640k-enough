@@ -42,6 +42,7 @@ describe('translation catalog', () => {
     expect(messages().debug.bank).toBe('+64 KB (1,024 CELLS)');
     expect(messages().debug.offline).toBe('SIMULATE 10M OFFLINE');
     expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
+    expect(messages().debug.complete).toBe('COMPLETE 640 KB');
     expect(messages().debug.mode).toBe('DEBUG MODE');
     setLocale('es');
     expect(messages().debug.title).toBe('HERRAMIENTAS DEBUG');
@@ -50,7 +51,31 @@ describe('translation catalog', () => {
     expect(messages().debug.bank).toBe('+64 KB (1.024 CELDAS)');
     expect(messages().debug.offline).toBe('SIMULAR 10M SIN CONEXIÓN');
     expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
+    expect(messages().debug.complete).toBe('COMPLETAR 640 KB');
     expect(messages().debug.mode).toBe('MODO DEBUG');
+  });
+
+  it('has victory modal strings in both languages', () => {
+    setLocale('en');
+    expect(messages().victory.kicker).toBe('SYSTEM COMPLETE');
+    expect(messages().victory.title).toBe('640.0 / 640 KB CLEARED');
+    expect(messages().victory.subtitle).toBe('SYSTEM MEMORY LIBERATED');
+    expect(messages().victory.cells).toBe('CELLS CLEARED');
+    expect(messages().victory.chips).toBe('BIOS CHIPS');
+    expect(messages().victory.pendingNote).toBe('(+{pending})');
+    expect(messages().victory.reboots).toBe('REBOOTS');
+    expect(messages().victory.cycles).toBe('CPU CYCLES EARNED');
+    expect(messages().victory.reboot).toBe('REBOOT SYSTEM');
+    expect(messages().victory.titleScreen).toBe('TITLE SCREEN');
+    expect(messages().victory.text.length).toBeGreaterThan(20);
+    setLocale('es');
+    expect(messages().victory.title).toBe('640,0 / 640 KB LIBERADOS');
+    expect(messages().victory.kicker).toBe('SISTEMA COMPLETADO');
+    expect(messages().victory.cells).toBe('CELDAS COMPLETADAS');
+    expect(messages().victory.pendingNote).toBe('(+{pending})');
+    expect(messages().victory.reboots).toBe('REINICIOS');
+    expect(messages().victory.reboot).toBe('REBOOT DEL SISTEMA');
+    expect(messages().victory.text.length).toBeGreaterThan(20);
   });
 
   it('has help modal strings in both languages', () => {

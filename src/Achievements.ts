@@ -95,6 +95,12 @@ export class Achievements {
     }));
   }
 
+  // Erase all progress for a total NEW GAME restart.
+  reset(): void {
+    this.completed = new Set<string>();
+    this.stats = emptyStats();
+  }
+
   serialize(): AchievementData {
     return {
       completed: [...this.completed],

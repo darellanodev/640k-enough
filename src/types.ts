@@ -47,6 +47,14 @@ export interface TemporaryPiercingItem {
   canBuy: boolean;
 }
 
+// Plain data shown in the victory modal after clearing 640 KB.
+export interface VictorySummary {
+  chipsTotal: number;
+  chipsPending: number;
+  reboots: number;
+  cyclesEarned: number;
+}
+
 // What the HUD shows: the game state plus text ready to display.
 export interface HudState extends GameState {
   chipPercentText: string;

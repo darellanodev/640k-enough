@@ -1,5 +1,6 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Game } from '../src/Game.js';
+import { Prestige } from '../src/Prestige.js';
 import {
   ACHIEVEMENTS,
   BITS_PER_SECTOR,
@@ -430,5 +431,145 @@ describe('Game debug tools', () => {
 
     expect(game.state.cycles).toBe(7);
     expect(game.state.sector).toBe(3);
+  });
+
+  it('completeDebugRun jumps to Cell 10,240 and triggers victory once', () => {
+    const tracked = makeTrackedGame();
+
+    tracked.game.completeDebugRun();
+
+    expect(tracked.game.state.sector).toBe(TOTAL_SECTORS);
+    expect(tracked.game.state.finished).toBe(true);
+    expect(tracked.game.state.bitsLeft).toBe(0);
+    expect(tracked.game.achievements.completed.has('enoughForAnybody')).toBe(true);
+    expect(tracked.sounds.filter((name) => name === 'victory')).toHaveLength(1);
+    expect(tracked.victories()).toBe(1);
+
+    tracked.game.completeDebugRun();
+    expect(tracked.victories()).toBe(1);
+    expect(tracked.sounds.filter((name) => name === 'victory')).toHaveLength(1);
+  });
+
+  it('completeDebugRun does nothing when DEBUG_MODE is off', async () => {
+    vi.resetModules();
+    vi.doMock('../src/config.js', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('../src/config.js')>();
+      return { ...actual, DEBUG_MODE: false };
+    });
+    try {
+      const { Game: OffGame } = await import('../src/Game.js');
+      const game = new OffGame(makeCanvas(), () => {}, () => {});
+
+      game.completeDebugRun();
+
+      expect(game.state.sector).toBe(1);
+      expect(game.state.finished).toBe(false);
+      expect(game.state.bitsLeft).toBe(TOTAL_BITS);
+    } finally {
+      vi.doUnmock('../src/config.js');
+      vi.resetModules();
+    }
+  });
+});
+
+function makeTrackedGame(): { game: Game; sounds: string[]; victories: () => number } {
+  let count = 0;
+  const sounds: string[] = [];
+  const game = new Game(
+    makeCanvas(),
+    () => {},
+    (name) => sounds.push(name),
+    null,
+    null,
+    () => {
+      count++;
+    },
+  );
+  return { game, sounds, victories: () => count };
+}
+
+describe('victory sequence', () => {
+  it('emits victory once when Cell 10,240 completes in normal play', () => {
+    const tracked = makeTrackedGame();
+    tracked.game.state.sector = TOTAL_SECTORS;
+    tracked.game.state.bitsLeft = 0;
+    tracked.game.grid.generate(TOTAL_SECTORS);
+    tracked.game.pendingAdvance = true;
+
+    tracked.game.advanceSector();
+
+    expect(tracked.game.state.finished).toBe(true);
+    expect(tracked.game.achievements.completed.has('enoughForAnybody')).toBe(true);
+    expect(tracked.sounds.filter((name) => name === 'victory')).toHaveLength(1);
+    expect(tracked.victories()).toBe(1);
+
+    tracked.game.finishOffline();
+    expect(tracked.victories()).toBe(1);
+    expect(tracked.sounds.filter((name) => name === 'victory')).toHaveLength(1);
+  });
+
+  it('defers victory while offline progress is applied and fires it on finishOffline', () => {
+    const tracked = makeTrackedGame();
+
+    tracked.game.applyOffline(
+      offlineResult({
+        bitsCleared: TOTAL_BITS,
+        sectorsCleared: TOTAL_SECTORS,
+        cyclesEarned: 1_000_000,
+        finalSector: TOTAL_SECTORS,
+        bitsLeft: 0,
+        partialBits: 0,
+        finished: true,
+      }),
+    );
+
+    expect(tracked.game.state.finished).toBe(true);
+    expect(tracked.victories()).toBe(0);
+    expect(tracked.sounds).not.toContain('victory');
+
+    tracked.game.finishOffline();
+
+    expect(tracked.victories()).toBe(1);
+    expect(tracked.sounds.filter((name) => name === 'victory')).toHaveLength(1);
+    expect(tracked.game.achievements.completed.has('enoughForAnybody')).toBe(true);
+
+    tracked.game.finishOffline();
+    expect(tracked.victories()).toBe(1);
+  });
+
+  it('direct reboot from a completed run awards 25 chips and keeps lifetime progress', () => {
+    const tracked = makeTrackedGame();
+    const { game } = tracked;
+    game.achievements.completed.add('firstBit');
+    game.achievements.stats.bitsCleared = 999;
+    game.achievements.stats.cyclesEarned = 500;
+    game.state.sector = TOTAL_SECTORS;
+    game.state.bitsLeft = 0;
+    game.state.finished = true;
+    game.grid.generate(TOTAL_SECTORS);
+    const prestige = new Prestige();
+    prestige.load(10, 2);
+    const state = game.getState();
+
+    const gained = prestige.reboot(
+      { sector: state.sector, ramKb: state.ramKb },
+      {
+        resetRun: (multiplier) => {
+          game.setPrestige(prestige.points, prestige.rebootCount);
+          game.resetRun(multiplier);
+        },
+        resetShop: () => {},
+      },
+    );
+
+    expect(gained).toBe(25);
+    expect(prestige.points).toBe(35);
+    expect(prestige.rebootCount).toBe(3);
+    expect(game.state.sector).toBe(1);
+    expect(game.state.finished).toBe(false);
+    expect(game.cycleMultiplier).toBeCloseTo(1 + 35 * 0.04);
+    expect(game.achievements.completed.has('firstBit')).toBe(true);
+    expect(game.achievements.stats.bitsCleared).toBe(999);
+    expect(game.getLifetimeCycles()).toBe(500);
   });
 });

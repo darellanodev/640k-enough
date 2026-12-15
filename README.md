@@ -83,6 +83,14 @@ starting point of this game.
   resets the Cell, CPU Cycles, shop upgrades, click bonuses and Piercing, and
   removes temporary and Blast pulses. A confirmation dialog pauses the game and
   lists what resets and what you keep before you confirm.
+- Clear Cell 10,240 to finish the System and open the **victory** modal: a short
+  closing dialogue with the pixel portrait and a summary of Cells cleared
+  (10,240 / 10,240), BIOS Chips including pending ones, Reboots and lifetime CPU
+  Cycles. **REBOOT SYSTEM** reboots right away (25 BIOS Chips at 640 KB) without
+  a confirmation dialog. **TITLE SCREEN** saves the completed run and returns to
+  the menu, where **CONTINUE GAME** reopens the victory modal and **NEW GAME**
+  starts over from scratch (only the best record remains). If offline progress
+  reaches 640 KB, collect the offline summary first; victory opens right after.
 - Click the **Location** card in the HUD to open the **640K RAM Map**. It starts
   with the whole System, and you can zoom into Banks, Chips and Cells. Right-click
   or use the breadcrumbs to zoom out. Gameplay pauses while the map is open; click
@@ -193,9 +201,29 @@ npm run preview    # serve the production build
 | **0.25.1** (done) | Unified Shop section title style (Temporary Pulses matches Permanent Pulses) |
 | **0.25.2** (done) | Unify terminology: Cell/Cells replaces sector/sectors in UI and docs |
 | **0.25.3** (done) | Calibrate offline progress and prevent double counting |
+| **0.26.0** (done) | Game ending and victory sequence at 640 KB: fanfare, victory modal, direct Reboot and title return |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.26.0
+
+- Game ending at 640 KB: breaking the final bit of Cell 10,240 stops the pulses,
+  checks achievements (including **Enough For Anybody**), updates the best
+  record and plays a synthesized **victory fanfare** (respecting mute).
+- New victory modal with a retro header, the animated 16x16 portrait and typed
+  closing dialogue with voice blips, plus a summary of Cells cleared
+  (10,240 / 10,240), BIOS Chips including pending chips from the run (for
+  example `35 (+25)`), Reboots and lifetime CPU Cycles earned.
+- **REBOOT SYSTEM** performs the Reboot directly without the confirmation dialog,
+  awards the pending chips (25 at 640 KB) and starts Cell 1 with the new
+  multiplier. **TITLE SCREEN** saves the completed run and returns to the title;
+  **CONTINUE GAME** on a finished save reopens the victory modal, while **NEW
+  GAME** is still a total restart that keeps only the best record.
+- Offline progress that reaches 640 KB shows the offline summary first; pressing
+  **COLLECT** then finishes the run and opens the victory modal. Debug Tools has
+  a new **Complete 640 KB** button while `DEBUG_MODE` is on. Save format stays 12
+  and there are no balance changes. All new text is in English and Spanish.
 
 ### 0.25.3
 

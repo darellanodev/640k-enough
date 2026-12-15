@@ -1497,6 +1497,140 @@ button.map-card:focus-visible,
   box-shadow: none;
 }
 
+/* The victory modal follows the same full-screen dialog pattern as offline. */
+.victory {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+}
+
+.victory[open] {
+  display: grid;
+  place-items: center;
+}
+
+.victory::backdrop {
+  background: rgba(7, 10, 14, 0.78);
+}
+
+.victory-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 560px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 24px;
+  background: var(--panel);
+  border: 3px solid var(--border);
+  box-shadow: 6px 6px 0 var(--shadow);
+}
+
+.victory-kicker {
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.victory-title {
+  color: var(--accent);
+  font-size: 28px;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 var(--shadow);
+}
+
+.victory-subtitle {
+  margin-top: 4px;
+  color: var(--cyan);
+  font-size: 20px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.victory-body {
+  margin-top: 16px;
+}
+
+.victory-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 18px;
+}
+
+.victory-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.victory-label {
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.victory-value {
+  color: var(--cyan);
+  font-size: 28px;
+}
+
+.victory-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.victory-reboot,
+.victory-title-button {
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 22px;
+  letter-spacing: 1px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.victory-reboot {
+  color: var(--accent);
+  background: rgba(16, 185, 129, 0.12);
+  border: 2px solid var(--accent);
+}
+
+.victory-title-button {
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.victory-reboot:hover,
+.victory-reboot:focus-visible,
+.victory-title-button:hover,
+.victory-title-button:focus-visible {
+  border-color: var(--text);
+}
+
+.victory-reboot:active,
+.victory-title-button:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
 @media (max-width: 700px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

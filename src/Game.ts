@@ -47,6 +47,8 @@ export class Game {
   onSound: (name: SoundName) => void;
   onAchievement: ((achievement: AchievementDefinition) => void) | null;
   onTip: ((id: TipId) => void) | null;
+  onVictory: (() => void) | null;
+  victoryNotified = false;
 
   state: GameState = {
     bitsLeft: TOTAL_BITS,
@@ -105,6 +107,7 @@ export class Game {
     onSound: (name: SoundName) => void,
     onAchievement: ((achievement: AchievementDefinition) => void) | null = null,
     onTip: ((id: TipId) => void) | null = null,
+    onVictory: (() => void) | null = null,
   ) {
     this.canvas = canvas;
     this.ctx = get2d(canvas);
@@ -112,6 +115,7 @@ export class Game {
     this.onSound = onSound;
     this.onAchievement = onAchievement;
     this.onTip = onTip;
+    this.onVictory = onVictory;
 
     this.bindInput();
     this.resize();
@@ -240,6 +244,16 @@ export class Game {
 
   getAchievementItems(): AchievementItem[] {
     return this.achievements.getItems();
+  }
+
+  // Lifetime CPU Cycles earned, shown in the victory summary.
+  getLifetimeCycles(): number {
+    return this.achievements.stats.cyclesEarned;
+  }
+
+  // Total NEW GAME reset of achievements and lifetime counters.
+  resetAchievements(): void {
+    this.achievements.reset();
   }
 
   // The map freezes the simulation, but the scene stays visible behind it.
@@ -380,7 +394,15 @@ export class Game {
   finishOffline(): void {
     this.offlinePending = false;
     this.checkAchievements();
+    if (this.state.finished) this.notifyVictory();
     this.stateChanged = true;
+  }
+
+  private notifyVictory(): void {
+    if (this.victoryNotified) return;
+    this.victoryNotified = true;
+    this.onSound('victory');
+    this.onVictory?.();
   }
 
   // Restore permanent prestige data. The multiplier is active before any
@@ -418,6 +440,7 @@ export class Game {
     this.cycleMultiplier = Number.isFinite(cycleMultiplier) && cycleMultiplier > 0 ? cycleMultiplier : 1;
     this.cycleCarry = 0;
     this.effects.clear();
+    this.victoryNotified = false;
     this.paused = false;
     this.lastTime = null;
     this.stateChanged = true;
@@ -441,6 +464,7 @@ export class Game {
     const destroyed = BITS_PER_SECTOR - this.grid.remaining;
     this.state.bitsLeft = TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR - destroyed;
     this.state.finished = this.state.bitsLeft === 0;
+    this.victoryNotified = this.state.finished;
     this.achievements.load(achievements);
     this.stateChanged = true;
   }
@@ -571,6 +595,7 @@ export class Game {
       this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
       this.piercingPurchasedThisSector = 0;
     }
+    if (this.state.finished) this.notifyVictory();
     this.checkTips();
     this.stateChanged = true;
   }
@@ -590,6 +615,18 @@ export class Game {
     this.grid.forceClear(left);
     this.completeCell();
     this.advanceSector();
+  }
+
+  // Debug only: jump to the last Cell and clear it through the normal path.
+  completeDebugRun(): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    this.state.sector = TOTAL_SECTORS;
+    this.state.bitsLeft = BITS_PER_SECTOR;
+    this.grid.generate(TOTAL_SECTORS);
+    this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
+    this.pulses.forEach((pulse) => pulse.reset());
+    this.piercingPurchasedThisSector = 0;
+    this.clearCellNow();
   }
 
   // Debug only: jump forward silently, with no rewards or achievements.
