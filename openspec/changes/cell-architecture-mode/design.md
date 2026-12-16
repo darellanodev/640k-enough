@@ -9,7 +9,7 @@ The project follows `AGENTS.md`: all design constants live in `src/config.ts`, c
 **Goals:**
 
 - Introduce an extensible `ArchitectureTier` engine (`bit`, `cell`, `chip`, `bank`) that activates only `bit` and `cell` in this change.
-- Track active play time per Cell and unlock a persistent `Upgrade to Cell Architecture` offer after at least 1 Chip is cleared and a Cell is cleared in 5 seconds or less.
+- Unlock a persistent `Upgrade to Cell Architecture` offer once at least 1 Chip (`>= 16` Cells) is cleared and CPU Cycles reach `CELL_ARCHITECTURE.unlockCycles` (`12,000`).
 - Make the purchase atomic: spend CPU Cycles, switch tier to `cell`, remove all bit pulses, grant 1 Cell Pulse, generate the current Chip as a 4 x 4 board of 16 Cells, hide bit-pulse/temporary shop sections and expose the `Cell Pulses` shop group plus Manual Click upgrades adapted to Cells.
 - Aggregate each Cell from its real 512 bits (health and reward), draw a clean pixel-art Chip View with code, pattern/integrity and health bar, and advance to the next Chip after all 16 Cells are cleared.
 - Add Cell Pulse combat (large sprite, natural bounces, configured damage, residual `remainingPower` across Cell destruction), upgrades (`Extra Cell Pulse`, `Cell Damage`, `Cell Speed`, `Cell Size`) and Cell-scale shields covering one or more whole Cells with breakable Pins.
@@ -33,7 +33,7 @@ The project follows `AGENTS.md`: all design constants live in `src/config.ts`, c
 
 | Setting | Value |
 | --- | --- |
-| `CELL_ARCHITECTURE.unlockMaxSeconds` | `5` |
+| `CELL_ARCHITECTURE.unlockCycles` | `12_000` CPU Cycles |
 | `CELL_ARCHITECTURE.minChipsCleared` | `1` |
 | `CELL_ARCHITECTURE.unlockCost` | `15_000` CPU Cycles |
 | Board | `4 x 4` Cells, `16` Cells per Chip |
@@ -56,11 +56,10 @@ The project follows `AGENTS.md`: all design constants live in `src/config.ts`, c
 - Canvas drawing uses pixel snapping and the design-system palette. Each tile shows a localized code prefix (`CELL 00`-`CELL 15` in English, Spanish equivalent in `i18n.ts`) plus two-digit number drawn with `PixelArt` glyphs (add the needed letter glyphs, e.g. `C`, `E`, `L`, `D`, `A`, and space), a miniature pixel pattern/integrity state based on the Cell's sector pattern, and a segmented health bar. Cleared tiles draw an empty/cleared state with no health bar. Cell shields draw over tiles.
 - Shop icons for Cell Pulses use the same sprite helper from `PixelArt.ts` as the canvas pulse.
 
-### 3. Unlock timing and purchase flow
+### 3. Unlock condition and purchase flow
 
-- `Game` keeps `cellClearElapsed` in seconds (or `cellClearTimeSeconds` while active). It resets when a new Cell starts (sector advance, Chip advance, entering the Cell tier, loading/rebooting) and increments only in `update(dt)` while the run is active and not paused, finished, loading or applying offline progress.
-- On a normal bit-tier Cell clear, after incrementing progression, compute `chipsCleared = floor(clearedCells / 16)` and the Cell's recorded clear time. If tier is `'bit'`, `chipsCleared >= CELL_ARCHITECTURE.minChipsCleared`, `clearTime <= unlockMaxSeconds`, and the flag is false, set `cellArchitectureUnlocked = true`. Thus clearing the 16th Cell in 5 seconds or less satisfies both requirements at once. The flag is per run and persists in saves until Reboot.
-- `Game` owns `buyCellArchitecture()` (or equivalent): checks tier `'bit'`, unlocked and affordable, spends `unlockCost`, sets tier `'cell'`, clears every active bit pulse (normal, explosive, temporary piercing), adds exactly 1 Cell Pulse from `CELL_ARCHITECTURE.pulse`, initializes the current Chip's 4 x 4 board, resets the Cell timer, and emits state changes. If any check fails nothing changes.
+- `Game` checks the Cell Architecture unlock condition (`checkCellArchitectureUnlock()`) whenever run progress or CPU Cycles advance in active play (bit/Cell rewards, non-silent achievement rewards, sector advance, offline collection, and debug cycle injection). When `architectureTier === 'bit'`, `!cellArchitectureUnlocked`, `chipsCleared = floor(clearedCells / 16) >= CELL_ARCHITECTURE.minChipsCleared`, and `cycles >= CELL_ARCHITECTURE.unlockCycles`, it sets `cellArchitectureUnlocked = true`. Thus completing the 16th Cell while holding enough Cycles, or reaching the Cycle threshold after clearing at least 1 Chip, unlocks the offer immediately. The flag is permanent for the current run (even if Cycles drop below `unlockCycles` afterward) and persists in saves until Reboot.
+- `Game` owns `buyCellArchitecture()` (or equivalent): checks tier `'bit'`, unlocked and affordable, spends `unlockCost`, sets tier `'cell'`, clears every active bit pulse (normal, explosive, temporary piercing), adds exactly 1 Cell Pulse from `CELL_ARCHITECTURE.pulse`, initializes the current Chip's 4 x 4 board, and emits state changes. If any check fails nothing changes.
 - Offer presentation lives in `UI.ts`: a highlighted rectangular button at the top of the Shop tab (static element in `index.html` or created by `UI`), updated from a small offer view-model (`visible`, `affordable`, `price`) produced by `Game`/`main`. CSS uses `--star`/`--accent` borders and hard retro shadows with a blinking keyframe animation; `prefers-reduced-motion` shows a static highlighted state instead of flashing. Text comes from `i18n.ts`.
 - Alternative considered: making the architecture upgrade a normal `UPGRADES` entry. Rejected because it changes tier and replaces the whole catalog/board instead of adding a stat level; the offer gets its own purchase path and view-model.
 
@@ -95,7 +94,7 @@ The project follows `AGENTS.md`: all design constants live in `src/config.ts`, c
 ### 8. Offline, Reboot and Debug
 
 - **Offline:** extend `OfflineInput`/`OfflineResult` with an optional tier and Cell-tier board data. The bit-tier model stays unchanged (same calibration and tests). In the Cell tier, `calculateOffline` uses active Cell Pulse speed/damage/radius stats with `OFFLINE.efficiency` and `OFFLINE.maxHours`, consumes real current-Chip Cell health and stored rewards (including shields' blocking time), and deterministically estimates later Chips from the existing sector health/reward rules. It reports destroyed Cells as `sectorsCleared`, their active bits as `bitsCleared`, their multiplied full rewards as `cyclesEarned`, and records any partial damage for the first living Cell in an optional result field. `Game.getOfflineInput` supplies the Cell snapshot; `applyOffline` branches by tier to mark Cells cleared, credit rewards, apply partial damage, advance Chips and finish at the last Chip without sounds/effects/temp purchases, and preserves Cell Pulses. The summary modal keeps using its existing bits/sectors/cycles fields.
-- **Reboot:** `Game.resetRun` resets tier to `'bit'`, unlock flag to false, Cell timer, board and Cell Pulses; `Shop.reset` clears all upgrade levels including the Cell group. Both System-tab and victory-modal reboot paths call the same reset target.
+- **Reboot:** `Game.resetRun` resets tier to `'bit'`, unlock flag to false, board and Cell Pulses; `Shop.reset` clears all upgrade levels including the Cell group. Both System-tab and victory-modal reboot paths call the same reset target.
 - **Debug:** `UI.createDebugTools` adds a 7th button `Unlock Cell Arch.` / `Desbloquear Arq. Celda` with an id following the `debug-` convention, created only when `DEBUG_MODE` is true and localized through `i18n.ts`. `main.bindDebug` wires it to a `Game` debug method that sets `cellArchitectureUnlocked = true` only when tier is `'bit'`, gated by `DEBUG_MODE`, without spending Cycles or switching tier; the normal refresh/save flow persists it. When the flag is false neither the button nor the action exists.
 - Existing debug actions keep their documented behavior; the new action only unlocks the offer for testing.
 
@@ -119,7 +118,7 @@ The project follows `AGENTS.md`: all design constants live in `src/config.ts`, c
 
 1. Add config types/constants, upgrade entries and Cell aggregate/shield settings.
 2. Implement `CellBlock`/`CellGrid`, Cell Pulse sprite/stats, `Pulse` scale handling, tier state and Cell Pulse combat/click paths in `Game`.
-3. Implement unlock timing/offer, purchase transition, Shop catalog/group filtering and UI rendering/styling.
+3. Implement unlock rule/offer, purchase transition, Shop catalog/group filtering and UI rendering/styling.
 4. Extend save format to 13 with validation/migration; update Reboot, Offline, Debug tools and wire callbacks in `main.ts`.
 5. Add i18n strings, update docs/AGENTS/version, write and update Vitest suites, then run `pnpm typecheck`, `pnpm test:run` and `pnpm build`.
 6. Rollback is a normal code revert; old format 1-12 saves remain compatible with the new build. Format 13 saves are only readable by builds that include this change.

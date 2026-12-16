@@ -4,7 +4,9 @@ import { Prestige } from '../src/Prestige.js';
 import {
   ACHIEVEMENTS,
   BITS_PER_SECTOR,
+  CELL_ARCHITECTURE,
   INITIAL_STATE,
+  MAP,
   TOTAL_BITS,
   TOTAL_SECTORS,
   UPGRADES,
@@ -682,5 +684,114 @@ describe('victory sequence', () => {
     expect(game.achievements.completed.has('firstBit')).toBe(true);
     expect(game.achievements.stats.bitsCleared).toBe(999);
     expect(game.getLifetimeCycles()).toBe(500);
+  });
+});
+
+describe('Cell Architecture unlock', () => {
+  it('starts locked in the bit tier with the offer hidden', () => {
+    const game = makeGame();
+
+    expect(game.state.architectureTier).toBe('bit');
+    expect(game.state.cellArchitectureUnlocked).toBe(false);
+    expect(game.getArchitectureOffer()).toEqual({
+      visible: false,
+      affordable: false,
+      price: CELL_ARCHITECTURE.unlockCost,
+    });
+  });
+
+  it('does not unlock before 1 Chip is cleared even when Cycles reach unlockCycles', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = MAP.cellsPerChip - 1; // 15 -> clearing advances to 16 (15 cleared, < 1 Chip)
+    game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
+    game.pendingAdvance = true;
+
+    game.advanceSector(false);
+
+    expect(game.state.sector).toBe(MAP.cellsPerChip);
+    expect(game.state.cellArchitectureUnlocked).toBe(false);
+    expect(game.getArchitectureOffer().visible).toBe(false);
+  });
+
+  it('does not unlock after clearing 1 Chip while Cycles are below unlockCycles', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = MAP.cellsPerChip;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCycles - 1;
+    game.pendingAdvance = true;
+
+    game.advanceSector(false);
+
+    expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
+    expect(game.state.cellArchitectureUnlocked).toBe(false);
+  });
+
+  it('unlocks when clearing the 16th Cell while already holding >= unlockCycles', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = MAP.cellsPerChip;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
+    game.pendingAdvance = true;
+
+    game.advanceSector(false);
+
+    expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
+    expect(game.state.cellArchitectureUnlocked).toBe(true);
+    expect(game.getArchitectureOffer()).toEqual({
+      visible: true,
+      affordable: false,
+      price: CELL_ARCHITECTURE.unlockCost,
+    });
+  });
+
+  it('unlocks once Cycles reach unlockCycles after at least 1 Chip is cleared and stays unlocked if Cycles drop', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = MAP.cellsPerChip + 1;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCycles - 1;
+    const block = game.grid.blocks.find((item) => item.alive);
+    if (!block) throw new Error('Expected a living block in the grid');
+
+    game.collect(block);
+
+    expect(game.state.cycles).toBeGreaterThanOrEqual(CELL_ARCHITECTURE.unlockCycles);
+    expect(game.state.cellArchitectureUnlocked).toBe(true);
+    expect(game.getArchitectureOffer().visible).toBe(true);
+
+    // Spending Cycles below the unlock threshold must keep the offer unlocked.
+    expect(game.spend(CELL_ARCHITECTURE.unlockCycles - 100)).toBe(true);
+    expect(game.state.cycles).toBeLessThan(CELL_ARCHITECTURE.unlockCycles);
+    expect(game.state.cellArchitectureUnlocked).toBe(true);
+    expect(game.getArchitectureOffer()).toEqual({
+      visible: true,
+      affordable: false,
+      price: CELL_ARCHITECTURE.unlockCost,
+    });
+
+    // Reaching unlockCost makes the already-unlocked offer affordable.
+    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
+    expect(game.getArchitectureOffer()).toEqual({
+      visible: true,
+      affordable: true,
+      price: CELL_ARCHITECTURE.unlockCost,
+    });
+  });
+
+  it('resets cellArchitectureUnlocked and tier on Reboot (resetRun)', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = MAP.cellsPerChip + 1;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
+    game.addDebugCycles(); // Triggers unlock check too, cycles >= unlockCost
+    expect(game.state.cellArchitectureUnlocked).toBe(true);
+    expect(game.buyCellArchitecture()).toBe(true);
+    expect(game.state.architectureTier).toBe('cell');
+
+    game.resetRun(1.04);
+
+    expect(game.state.architectureTier).toBe('bit');
+    expect(game.state.cellArchitectureUnlocked).toBe(false);
+    expect(game.getArchitectureOffer().visible).toBe(false);
   });
 });

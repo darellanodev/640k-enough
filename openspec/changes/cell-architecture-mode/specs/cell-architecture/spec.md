@@ -13,30 +13,31 @@ The game SHALL define an extensible `ArchitectureTier` scale with values `bit`, 
 - **THEN** no offer, button, shop purchase or automatic rule switches the tier to `chip` or `bank`
 
 ### Requirement: Cell Architecture unlock offer
-The game SHALL track active play time from the start of the current Cell as `cellClearTimeSeconds`, counting only gameplay while the run is active and not paused, finished, loading or processing offline progress. When the active tier is `bit`, the run has completed at least 1 Chip (`chipsCleared >= 1`, 16 Cells) and a Cell is cleared in active play within `CELL_ARCHITECTURE.unlockMaxSeconds` (5 seconds), the game SHALL set a persistent per-run `cellArchitectureUnlocked` flag. Clearing the 16th Cell within the time limit SHALL count as completing the Chip for that check. Once set, the flag SHALL remain true until Reboot. While the tier is `bit` and `cellArchitectureUnlocked` is true, the top of the Shop tab SHALL render a highlighted blinking rectangular `Upgrade to Cell Architecture` button using design tokens; the button SHALL be disabled when the player cannot afford `CELL_ARCHITECTURE.unlockCost`.
+When the active tier is `bit`, the run has completed at least `CELL_ARCHITECTURE.minChipsCleared` Chip (`chipsCleared >= 1`, 16 Cells), and the player's current CPU Cycle balance reaches `cycles >= CELL_ARCHITECTURE.unlockCycles` (12,000 CPU Cycles), the game SHALL set a persistent per-run `cellArchitectureUnlocked` flag. Once set, the flag SHALL remain true for the rest of the run until Reboot, even if the player spends CPU Cycles below `CELL_ARCHITECTURE.unlockCycles` before buying the upgrade. While the tier is `bit` and `cellArchitectureUnlocked` is true, the top of the Shop tab SHALL render a highlighted blinking rectangular `Upgrade to Cell Architecture` button using design tokens; the button SHALL be disabled when the player cannot afford `CELL_ARCHITECTURE.unlockCost`.
 
-#### Scenario: Fast Cell before any Chip is cleared does not unlock
-- **WHEN** the player has cleared fewer than 16 Cells in the run and clears a Cell in 5 seconds or less
+#### Scenario: Reaching unlock Cycles before any Chip is cleared does not unlock
+- **WHEN** the player has cleared fewer than 16 Cells in the run and reaches `CELL_ARCHITECTURE.unlockCycles` CPU Cycles
 - **THEN** `cellArchitectureUnlocked` stays false and no architecture offer is shown in the Shop tab
 
-#### Scenario: Slow Cell after a Chip does not unlock
-- **WHEN** the run has already completed at least 1 Chip and a Cell is cleared after more than `unlockMaxSeconds` of active play
+#### Scenario: Completed Chip below unlock Cycles does not unlock
+- **WHEN** the run has completed at least 1 Chip and the player's CPU Cycle balance stays below `CELL_ARCHITECTURE.unlockCycles`
 - **THEN** `cellArchitectureUnlocked` stays false and no architecture offer is shown
 
-#### Scenario: Fast Cell after a completed Chip unlocks the offer
-- **WHEN** the run has completed at least 1 Chip and the player clears a Cell in 5 seconds or less of active play
+#### Scenario: Reaching unlock Cycles after a completed Chip unlocks the offer
+- **WHEN** the run has completed at least 1 Chip and the player reaches `cycles >= CELL_ARCHITECTURE.unlockCycles`
 - **THEN** `cellArchitectureUnlocked` becomes true
 - **AND** a blinking highlighted `Upgrade to Cell Architecture` offer appears at the top of the Shop tab
 - **AND** the flag and offer survive saving and reloading
 
-#### Scenario: Completing the first Chip with a fast Cell unlocks the offer
-- **WHEN** the player clears the 16th Cell of the first Chip in 5 seconds or less of active play
-- **THEN** that clear completes the Chip and satisfies the Cell time limit
-- **AND** the architecture offer becomes available
+#### Scenario: Completing the first Chip with enough Cycles unlocks the offer
+- **WHEN** the player clears the 16th Cell of the first Chip while holding at least `CELL_ARCHITECTURE.unlockCycles` CPU Cycles
+- **THEN** that clear completes the Chip and satisfies both unlock conditions
+- **AND** `cellArchitectureUnlocked` becomes true and the architecture offer becomes available
 
-#### Scenario: Paused or offline time does not count toward the Cell clear time
-- **WHEN** gameplay is paused, or offline progress is calculated or applied, before a Cell is cleared
-- **THEN** the elapsed paused or offline duration is not included in `cellClearTimeSeconds`
+#### Scenario: Offer stays unlocked if Cycles drop below the threshold
+- **WHEN** `cellArchitectureUnlocked` has become true and the player spends CPU Cycles so the balance drops below `CELL_ARCHITECTURE.unlockCycles`
+- **THEN** `cellArchitectureUnlocked` stays true until Reboot
+- **AND** the architecture offer remains visible in the Shop tab
 
 #### Scenario: Unaffordable offer stays visible but disabled
 - **WHEN** the offer is unlocked and the current CPU Cycle balance is below `CELL_ARCHITECTURE.unlockCost`

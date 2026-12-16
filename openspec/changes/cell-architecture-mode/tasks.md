@@ -1,6 +1,6 @@
 ## 1. Configuration, Types and Strings
 
-- [x] 1.1 Add `ArchitectureTier` (`bit`, `cell`, `chip`, `bank`) and the `CELL_ARCHITECTURE` block to `src/config.ts` with the approved unlock cost, timing, board size and Cell Pulse base stats/scaling.
+- [x] 1.1 Add `ArchitectureTier` (`bit`, `cell`, `chip`, `bank`) and the `CELL_ARCHITECTURE` block to `src/config.ts` with the approved unlock cost, unlock cycles threshold (`unlockCycles`), `minChipsCleared`, board size and Cell Pulse base stats/scaling.
 - [x] 1.2 Add `CELL_SHIELD`, `cellPulse` upgrade group, `extraCellPulse`, `cellPulseDamage`, `cellPulseSpeed` and `cellPulseSize` entries to `src/config.ts`, keeping all balance values out of classes.
 - [x] 1.3 Add shared Cell-board/cell-shield/Cell-Pulse types to `src/types.ts` and expose `architectureTier` and `cellArchitectureUnlocked` through the game state/HUD state shape without placing presentation text in config.
 - [x] 1.4 Add Cell-tier display strings to `src/i18n.ts` in English and Spanish (offer name/description, `Cell Pulses` section, the four Cell upgrades, Cell code prefix, debug unlock action), saved as UTF-8 without BOM.
@@ -20,10 +20,10 @@
 - [ ] 3.1 Extend `src/Pulse.ts` so pulses carry a bit/Cell scale while sharing substep movement, wall/Cell natural bounces, anti-stuck and drawing; Cell Pulses use `CELL_ARCHITECTURE.pulse` stats and the larger sprite.
 - [ ] 3.2 Implement Cell Pulse hits against `CellGrid`: spending power and bouncing on living Cells, knocking shield Pins/dropping loose shields, carrying residual `remainingPower` across a destroyed Cell, and avoiding Blast/Piercing bit rules.
 - [ ] 3.3 Add architecture tier state, active board selection (`Grid` vs `CellGrid`) and Cell Pulse stats (`addCellPulse`, damage/speed/radius setters, count `1 + extraCellPulse` after load) to `src/Game.ts`.
-- [ ] 3.4 Add active-play Cell timing in `Game.ts`, recording `cellClearTimeSeconds` and unlocking `cellArchitectureUnlocked` only when tier is `bit`, `chipsCleared >= 1` and the Cell clear time is within `CELL_ARCHITECTURE.unlockMaxSeconds`, including the 16th-Cell case and excluding paused/offline time.
-- [ ] 3.5 Implement `Game.ts` purchase transition: check unlocked/affordable, spend cost, set tier `cell`, remove all bit pulses including temporary Piercing, grant 1 initial Cell Pulse, create the 4 x 4 board and reset the Cell timer.
+- [x] 3.4 Implement permanent per-run Cell Architecture unlock check in `Game.ts` when `architectureTier === 'bit'`, `chipsCleared >= CELL_ARCHITECTURE.minChipsCleared` (`>= 16` Cells), and `cycles >= CELL_ARCHITECTURE.unlockCycles`, keeping `cellArchitectureUnlocked` true even if Cycles drop afterward.
+- [ ] 3.5 Implement `Game.ts` purchase transition: check unlocked/affordable, spend cost, set tier `cell`, remove all bit pulses including temporary Piercing, grant 1 initial Cell Pulse and create the 4 x 4 board.
 - [ ] 3.6 Implement Cell destruction rewards in `Game.ts` (full stored reward once through cycle multiplier/carry, active-bit reduction, progression/achievement hooks), Chip advance after all 16 Cells, and Cell-tier manual click damage including click bonus and shields.
-- [ ] 3.7 Implement `Game.ts` Reboot resets for tier, unlock flag, Cell board, Cell pulses and Cell timer, and provide the `DEBUG_MODE`-gated debug method that sets `cellArchitectureUnlocked` only in the `bit` tier.
+- [ ] 3.7 Implement `Game.ts` Reboot resets for tier, unlock flag, Cell board and Cell pulses, and provide the `DEBUG_MODE`-gated debug method that sets `cellArchitectureUnlocked` only in the `bit` tier.
 
 ## 4. Shop, Offer UI and Wiring
 
@@ -51,7 +51,7 @@
 
 ## 7. Tests and Verification
 
-- [ ] 7.1 Add tests for architecture tier defaults and unlock gating: no unlock before 1 Chip, no unlock on slow Cells, unlock on fast Cell after a Chip, 16th-Cell fast completion, paused/offline time exclusion, persistence of the flag/offer and disabled unaffordable offer.
+- [x] 7.1 Add tests for architecture tier defaults and unlock gating: no unlock before 1 Chip, no unlock below `unlockCycles`, unlock when `chipsCleared >= 1` and `cycles >= unlockCycles` (including completing the 16th Cell with enough Cycles), persistence of `cellArchitectureUnlocked` even after spending Cycles below `unlockCycles`, reset on Reboot, and disabled unaffordable offer.
 - [ ] 7.2 Add tests for the purchase transition: insufficient cycles no-op, tier switches to `cell`, all bit/temporary pulses removed, exactly 1 Cell Pulse created, 4 x 4 board generated, and Shop/item visibility switches to Cell Pulses + Manual Click.
 - [ ] 7.3 Add tests for Cell aggregates and combat: health/reward sums equal real bit aggregates (including protected bits), pre-cleared mid-Chip tiles, reward awarded once, Cell Pulse damage/natural bounces, residual `remainingPower` damage carry, click pattern damage, Cell shields pins/blocking/drop, and Chip advance after clearing all 16 Cells while keeping Cell Pulses.
 - [ ] 7.4 Add tests for Cell Pulse upgrades and persistence: Extra Cell Pulse adds a pulse, damage/speed/size scaling with radius cap, levels survive reload, and levels cannot be used in the bit tier.

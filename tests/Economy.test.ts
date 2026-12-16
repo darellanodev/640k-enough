@@ -69,11 +69,10 @@ describe('Economy opening', () => {
 });
 
 describe('Economy capped totals', () => {
-  it('keeps every finite-cap upgrade between 10M and 14M Cycles in total', () => {
-    const total = UPGRADES.filter((upgrade) => Number.isFinite(upgrade.maxLevel)).reduce(
-      (sum, upgrade) => sum + costSum(upgrade),
-      0,
-    );
+  it('keeps every bit-tier finite-cap upgrade between 10M and 14M Cycles in total', () => {
+    const total = UPGRADES.filter(
+      (upgrade) => upgrade.group !== 'cellPulse' && Number.isFinite(upgrade.maxLevel),
+    ).reduce((sum, upgrade) => sum + costSum(upgrade), 0);
 
     expect(total).toBeGreaterThanOrEqual(10_000_000);
     expect(total).toBeLessThanOrEqual(14_000_000);

@@ -422,6 +422,8 @@ function hudState(overrides: Partial<HudState> = {}): HudState {
     cycles: 0,
     finished: false,
     autoBuyPiercing: false,
+    architectureTier: 'bit',
+    cellArchitectureUnlocked: false,
     chipPercentText: '0%',
     chipPercent: 0,
     bankPercentText: '0%',

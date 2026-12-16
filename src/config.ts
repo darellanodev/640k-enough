@@ -140,7 +140,7 @@ export const SHIELD = {
 export type ArchitectureTier = 'bit' | 'cell' | 'chip' | 'bank';
 
 export const CELL_ARCHITECTURE = {
-  unlockMaxSeconds: 5,
+  unlockCycles: 12000,
   minChipsCleared: 1,
   unlockCost: 15000,
   columns: 4,

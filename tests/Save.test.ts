@@ -215,7 +215,17 @@ describe('save migration', () => {
   it('drops junk entries from stored tips', () => {
     localStorage.setItem(
       SAVE.key,
-      JSON.stringify({ format: SAVE.format, autoBuyPiercing: false, piercingUnlocked: false, prestigePoints: 0, rebootCount: 0, tips: ['bits', 42, null, 'map'], ...storedSave() }),
+      JSON.stringify({
+        format: SAVE.format,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        prestigePoints: 0,
+        rebootCount: 0,
+        architectureTier: 'bit',
+        cellArchitectureUnlocked: false,
+        tips: ['bits', 42, null, 'map'],
+        ...storedSave(),
+      }),
     );
 
     const save = readSave();
@@ -344,11 +354,30 @@ describe('prestige save', () => {
     expect(save?.rebootCount).toBe(0);
   });
 
-  it('round-trips chips and reboots in a format 12 save', () => {
+  it('round-trips chips and reboots in the current save format and loads format 12', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify({
+        format: 12,
+        autoBuyPiercing: false,
+        piercingUnlocked: false,
+        prestigePoints: 5,
+        rebootCount: 1,
+        ...storedSave(),
+      }),
+    );
+
+    const legacy = readSave();
+    expect(legacy?.format).toBe(12);
+    expect(legacy?.prestigePoints).toBe(5);
+    expect(legacy?.rebootCount).toBe(1);
+    expect(legacy?.architectureTier).toBe('bit');
+    expect(legacy?.cellArchitectureUnlocked).toBe(false);
+
     writeSave(saveData({ prestigePoints: 8, rebootCount: 2 }));
 
     const save = readSave();
-    expect(save?.format).toBe(12);
+    expect(save?.format).toBe(SAVE.format);
     expect(save?.prestigePoints).toBe(8);
     expect(save?.rebootCount).toBe(2);
   });
