@@ -55,6 +55,14 @@ export interface VictorySummary {
   cyclesEarned: number;
 }
 
+// Data sent when the last Cell of a Chip is cleared during active play.
+export interface ChipClearedEvent {
+  bank: number;
+  chip: number;
+  bankChips: number;
+  totalKb: number;
+}
+
 // What the HUD shows: the game state plus text ready to display.
 export interface HudState extends GameState {
   chipPercentText: string;

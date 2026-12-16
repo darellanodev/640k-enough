@@ -154,6 +154,9 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Container: anchored inside `.screen` (game area), top-right (`top: 12px`, `right: 12px`, `z-index: 10`), width `min(320px, calc(100% - 24px))`, stacked column, `pointer-events: none`.
 - Toast: panel bg, `2px solid var(--accent)`, hard shadow `3px 3px 0`, compact left-aligned text, VT323 styling preserved.
 - Behavior: max 3 visible (`ACHIEVEMENT_SETTINGS.maxToasts`), queue extras, show ~4200 ms, stack vertically without overlap, enter by fading/sliding in from the right and leave by fading/sliding out to the right (`.toast-visible` / `.toast-leaving`). Placement keeps the canvas frame unobstructed.
+- Chip toast: single reusable card anchored at the top-left inside `.game-frame` (`top: 15px`, `left: 15px`), so it never covers the HUD, the top-right award toasts or the bottom-left TIP cards. Hard panel bg, `2px solid var(--accent)`, `3px 3px 0` shadow, no radius, `pointer-events: none`, hidden/visible fade and `translateY` over `0.25s`; reduced motion disables the transition.
+- Chip toast content: pixel chip icon and header `1 KB CLEARED` / `1 KB LIBERADO`; title `B00 › CHIP 00 VERIFIED` / `B00 › CHIP 00 VERIFICADO`; a `10px` Bank progress bar (`1px solid var(--border)`, `--bg` track, green `#10B981` fill, `80ms linear` width transition) with `X / 64 CHIPS` and the rounded percentage; footer with `8,192 BITS` (English) or `8.192 BITS` (Spanish) and the next destination `→ B00 › C01` (last Chip of a Bank points to the next Bank `C00`). One timer of `13500ms` (`CHIP_TOAST.durationMs`) hides the card. A new Chip while visible updates the same card and restarts the timer instead of stacking; a language change re-renders the visible card.
+- Chip toast trigger: emitted by active play only when every 16 Cells (one Chip, 1 KB) are cleared, except the final Cell `10,240` which runs the victory sequence. Offline progress, loading a save and debug shortcuts never emit the event. Each event also plays the short `chipCleared` Web Audio chime (mute, gap and voice limits apply) and launches one fixed-pool burst of 48 thicker 16 px square pixel confetti pieces from a six-color palette (green, cyan, yellow, pale yellow, steel and light cyan). They spawn along the bottom and right edges of the visible toast card, drift slowly with gentle gravity 55, and live 3.2 s. Nothing pauses and pulses are not reset beyond the normal sector advance.
 
 ### 4.6 Tips
 
@@ -189,6 +192,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Pulses: 6x6 sprite pixels scaled to radius; normal yellow, blast coral, piercing violet.
 - Floating numbers: cyan `+reward` glyphs.
 - Particles: square pixels, colored by bit value, shrink over life.
+- Chip confetti: one-shot burst of 48 hard-edged 16 px square pixels from a six-color palette, spawned along the bottom and right edges of the Chip toast card when it appears or updates so the card does not hide them. Fixed preallocated pool (96), gentle gravity 55, 3.2 s life, chunky squares snapped to the pixel grid, no fade blur or per-frame allocations.
 - Shield: semi-transparent plate (`alpha 0.55`) + perimeter pins; falling pins/plate fade out.
 - Memory map drawing: crisp 1-pixel cells/colors by status; active cell marked with `mapHere`.
 
@@ -197,7 +201,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Native `<dialog class="title-screen">`, opened on every launch with the game paused behind it.
 - Centering: the dialog fills the viewport as a transparent grid and centers `.title-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented so the choice is explicit.
 - Panel: `width: min(92vw, 540px)`, panel bg, 3 px border, `6px 6px 0` shadow, centered column.
-- Header: small accent badge (`EST. 1981 // 640 KB` with a 1 px accent border), `36px` accent heading with `3px 3px 0` text shadow, muted subtitle.
+- Header: small accent badge showing the early access version from `package.json` (`EARLY ACCESS // v{version}` / `ACCESO ANTICIPADO // v{version}` with a 1 px accent border), `36px` accent heading with `3px 3px 0` text shadow, muted subtitle.
 - Record box: bg `--bg`, `2px` border; two rows using the primary value pattern (muted uppercase label + accent value). Shows best RAM as `X / 640.0 KB (Y%)` and the furthest location as `B00 › C14 › CELL 03`.
 - Actions: full-width buttons using the base button style (aria: CONTINUE GAME hidden when no save). CONTINUE GAME is the primary action (accent text, border and `rgba(16, 185, 129, 0.12)` tint). NEW GAME asks for a second click (`.confirm`, `--danger`) only when a save would be erased.
 - Footer: top `2px` border; 64x64 logo frame (`image-rendering: pixelated`) with a monogram `DA` fallback shown when the image fails; `Created by <strong>Darellanodev</strong>`; and a `★ Star on GitHub` link (`--star` hover) with `target="_blank"` and `rel="noopener noreferrer"`.
@@ -261,8 +265,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 5.3 Main Screen and Right Sidebar
 
-- Screen (left): the canvas fills the screen area; the TIP card is absolutely positioned at the bottom-left inside it (see 4.6).
-- Canvas sizing: `width: min(100%, max(320px, (100vh - 214px) * 1.6));` keeps it visible without overflowing short windows.
+- Screen (left): the canvas fills the screen area inside `.game-frame`; the TIP card is absolutely positioned at the bottom-left inside the screen (see 4.6), the Chip toast at the top-left of the frame (see 4.5), and award toasts at the top-right.
+- Canvas sizing: `.game-frame` uses `width: min(100%, max(320px, (100vh - 214px) * 1.6)); margin: 0 auto;` with the canvas at `width: 100%`, so it stays visible without overflowing short windows.
 - Shop (right): sticky `top: 16px`, `align-self: start`, `max-height: calc(100vh - 185px)`, `overflow-y: auto`, padding `6px 12px 8px`.
 - Shop list: vertical grid, gap `8px`; notes use muted color and small vertical margin.
 
@@ -276,7 +280,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 5.5 Responsive Behavior (`max-width: 700px`)
 
 - App collapses to one column: `title`, `hud`, `screen`, `shop`.
-- Canvas becomes `width: 100%`.
+- Frame and canvas become `width: 100%`.
 - Shop loses sticky/scroll cap (`position: static; max-height: none`).
 - HUD becomes 2 columns (3 rows for 5 cards) to keep labels and bars readable.
 - Spanish text must not overflow at this width: keep the one-line short location path and short tab/button labels so nothing is clipped or hidden.

@@ -1,4 +1,4 @@
-import { EFFECTS, SHIELD, COLORS, PIXEL } from './config.js';
+import { EFFECTS, SHIELD, COLORS, PIXEL, CHIP_TOAST } from './config.js';
 import { snap, drawGlyphs } from './PixelArt.js';
 import type { BitBlock } from './BitBlock.js';
 import type { BitValue, Rect } from './types.js';
@@ -36,6 +36,15 @@ interface FallingPlate extends FallingPin {
   height: number;
 }
 
+interface Confetti {
+  life: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: number;
+}
+
 // Particles, floating numbers and falling Shield pieces. Objects are created
 // once and reused, so nothing new is allocated while the game runs.
 export class Effects {
@@ -47,10 +56,14 @@ export class Effects {
   plates: FallingPlate[] = Array.from({ length: SHIELD.maxFallingPlates }, (): FallingPlate => ({
     life: 0, maxLife: 1, x: 0, y: 0, width: 0, height: 0, vx: 0, vy: 0, rotation: 0, spin: 0,
   }));
+  confetti: Confetti[] = Array.from({ length: CHIP_TOAST.maxConfetti }, (): Confetti => ({
+    life: 0, x: 0, y: 0, vx: 0, vy: 0, color: 0,
+  }));
   nextParticle = 0;
   nextNumber = 0;
   nextPin = 0;
   nextPlate = 0;
+  nextConfetti = 0;
 
   // Turns every pool item off. Used when a run restarts.
   clear(): void {
@@ -58,6 +71,37 @@ export class Effects {
     for (const number of this.numbers) number.life = 0;
     for (const pin of this.pins) pin.life = 0;
     for (const plate of this.plates) plate.life = 0;
+    for (const piece of this.confetti) piece.life = 0;
+  }
+
+  // One fan of thick square pixels from the toast bottom and right edges.
+  burstConfetti(
+    x: number,
+    y: number,
+    width = CHIP_TOAST.toastWidthPx,
+    height = CHIP_TOAST.toastHeightPx,
+  ): void {
+    const colors = CHIP_TOAST.confettiColors.length;
+    const spread = CHIP_TOAST.confettiAngleMax - CHIP_TOAST.confettiAngleMin;
+    for (let i = 0; i < CHIP_TOAST.confettiPerBurst; i++) {
+      const piece = this.confetti[this.nextConfetti];
+      const color = this.nextConfetti % colors;
+      this.nextConfetti = (this.nextConfetti + 1) % this.confetti.length;
+      const angle = CHIP_TOAST.confettiAngleMin + Math.random() * spread;
+      const speed = CHIP_TOAST.confettiSpeedMin
+        + Math.random() * (CHIP_TOAST.confettiSpeedMax - CHIP_TOAST.confettiSpeedMin);
+      piece.life = CHIP_TOAST.confettiLife;
+      if (i % 2 === 0) {
+        piece.x = x - Math.random() * width;
+        piece.y = y + Math.random() * 8;
+      } else {
+        piece.x = x + Math.random() * 8;
+        piece.y = y - Math.random() * height;
+      }
+      piece.vx = Math.cos(angle) * speed;
+      piece.vy = Math.sin(angle) * speed;
+      piece.color = color;
+    }
   }
 
   // Called when a block is destroyed. When a pool is full, the oldest is reused.
@@ -143,11 +187,19 @@ export class Effects {
       plate.y += plate.vy * deltaTime;
       plate.rotation += plate.spin * deltaTime;
     }
+    for (const piece of this.confetti) {
+      if (piece.life <= 0) continue;
+      piece.life -= deltaTime;
+      piece.vy += CHIP_TOAST.confettiGravity * deltaTime;
+      piece.x += piece.vx * deltaTime;
+      piece.y += piece.vy * deltaTime;
+    }
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
     this.drawPlates(ctx);
     this.drawPins(ctx);
+    this.drawConfetti(ctx);
     this.drawParticles(ctx, 0, COLORS.zeroText);
     this.drawParticles(ctx, 1, COLORS.oneBlock);
 
@@ -190,6 +242,19 @@ export class Effects {
       ctx.fillStyle = COLORS.shieldPinShade;
       ctx.fillRect(-size / 2, size / 2 - PIXEL, size, PIXEL);
       ctx.restore();
+    }
+  }
+
+  // One color at a time, hard pixel squares with no blur or rotation.
+  drawConfetti(ctx: CanvasRenderingContext2D): void {
+    const size = CHIP_TOAST.confettiSize;
+    const colors = CHIP_TOAST.confettiColors;
+    for (let color = 0; color < colors.length; color++) {
+      ctx.fillStyle = colors[color];
+      for (const piece of this.confetti) {
+        if (piece.life <= 0 || piece.color !== color) continue;
+        ctx.fillRect(snap(piece.x), snap(piece.y), size, size);
+      }
     }
   }
 

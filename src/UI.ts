@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
+  CHIP_TOAST,
   DEBUG_MODE,
   MAP,
   PRESTIGE,
@@ -20,7 +21,7 @@ import type { AchievementItem } from './Achievements.js';
 import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
-import type { HudState, MapData, PulseType, TemporaryPiercingItem, VictorySummary } from './types.js';
+import type { ChipClearedEvent, HudState, MapData, PulseType, TemporaryPiercingItem, VictorySummary } from './types.js';
 import { createPulseSprite, get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
 import { formatDuration } from './Offline.js';
@@ -206,6 +207,17 @@ export class UI {
   achievementRows = new Map<string, AchievementRow>();
   visibleToasts: HTMLElement[] = [];
   toastQueue: AchievementDefinition[] = [];
+  chipToast = byId('chip-toast');
+  chipToastHeader = byId('chip-toast-header');
+  chipToastTitle = byId('chip-toast-title');
+  chipToastProgress = byId('chip-toast-progress');
+  chipToastProgressFill = byId('chip-toast-progress-fill');
+  chipToastChips = byId('chip-toast-chips');
+  chipToastPercent = byId('chip-toast-percent');
+  chipToastBits = byId('chip-toast-bits');
+  chipToastNext = byId('chip-toast-next');
+  activeChipToast: ChipClearedEvent | null = null;
+  chipToastTimer: ReturnType<typeof setTimeout> | null = null;
   tipContainer = byId('tip-container');
   tipQueue: TipId[] = [];
   visibleTip: HTMLElement | null = null;
@@ -325,6 +337,7 @@ export class UI {
     this.renderDebugBannerText();
     if (this.lastPrestigeState) this.renderPrestige(this.lastPrestigeState);
     if (this.lastPrestigePreview && this.rebootDialog.open) this.fillRebootDialog(this.lastPrestigePreview);
+    if (this.activeChipToast) this.renderChipToast(this.activeChipToast);
   }
 
   // Re-translate the tip currently on screen (if any) without closing it.
@@ -1223,6 +1236,48 @@ export class UI {
       },
       { once: true },
     );
+  }
+
+  // One reusable card: a new Chip updates it in place and restarts its timer.
+  showChipCleared(event: ChipClearedEvent): void {
+    this.activeChipToast = event;
+    this.renderChipToast(event);
+    this.chipToast.classList.add('chip-toast-visible');
+    if (this.chipToastTimer !== null) globalThis.clearTimeout(this.chipToastTimer);
+    this.chipToastTimer = globalThis.setTimeout(() => {
+      this.chipToast.classList.remove('chip-toast-visible');
+      this.chipToastTimer = null;
+      this.activeChipToast = null;
+    }, CHIP_TOAST.durationMs);
+  }
+
+  renderChipToast(event: ChipClearedEvent): void {
+    const text = messages().chipToast;
+    const total = MAP.chipsPerBank;
+    const percent = Math.round((event.bankChips / total) * 100);
+    const lastChip = event.chip >= total - 1;
+    const nextBank = lastChip ? event.bank + 1 : event.bank;
+    const nextChip = lastChip ? 0 : event.chip + 1;
+
+    this.chipToastHeader.textContent = text.header;
+    this.chipToastTitle.textContent = interpolate(text.title, {
+      bank: pad2(event.bank),
+      chip: pad2(event.chip),
+    });
+    this.chipToastChips.textContent = interpolate(text.bankChips, {
+      chips: event.bankChips,
+      total,
+    });
+    this.chipToastPercent.textContent = `${percent}%`;
+    this.chipToastProgressFill.style.width = `${percent}%`;
+    this.chipToastProgress.setAttribute('aria-valuenow', String(event.bankChips));
+    this.chipToastProgress.setAttribute('aria-valuemax', String(total));
+    this.chipToastProgress.setAttribute('aria-label', text.progressAria);
+    this.chipToastBits.textContent = text.bits;
+    this.chipToastNext.textContent = interpolate(text.next, {
+      bank: pad2(nextBank),
+      chip: pad2(nextChip),
+    });
   }
 
   queueTip(id: TipId): void {

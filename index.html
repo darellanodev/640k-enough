@@ -55,7 +55,27 @@
 
       <section class="screen">
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
-        <canvas id="game-canvas" aria-label="Memory Cell. Click a bit to break it." data-i18n-aria="canvas.sectorAria"></canvas>
+        <div class="game-frame">
+          <canvas id="game-canvas" aria-label="Memory Cell. Click a bit to break it." data-i18n-aria="canvas.sectorAria"></canvas>
+          <div id="chip-toast" class="chip-toast" role="status" aria-live="polite" aria-atomic="true">
+            <div class="chip-toast-header">
+              <span class="chip-toast-icon" aria-hidden="true"></span>
+              <span id="chip-toast-header">1 KB CLEARED</span>
+            </div>
+            <p id="chip-toast-title" class="chip-toast-title">B00 › CHIP 00 VERIFIED</p>
+            <div id="chip-toast-progress" class="chip-toast-progress" role="progressbar" aria-valuemin="0" aria-valuemax="64" aria-valuenow="0" aria-label="Chips cleared in this Bank">
+              <span id="chip-toast-progress-fill" class="chip-toast-progress-fill"></span>
+            </div>
+            <div class="chip-toast-progress-row">
+              <span id="chip-toast-chips">0 / 64 CHIPS</span>
+              <span id="chip-toast-percent">0%</span>
+            </div>
+            <div class="chip-toast-footer">
+              <span id="chip-toast-bits">8,192 BITS</span>
+              <span id="chip-toast-next">→ B00 › C01</span>
+            </div>
+          </div>
+        </div>
         <div id="tip-container" class="tip-container" aria-live="polite"></div>
       </section>
 

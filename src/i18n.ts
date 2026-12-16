@@ -224,6 +224,14 @@ const en = {
     reboot: 'REBOOT SYSTEM',
     titleScreen: 'TITLE SCREEN',
   },
+  chipToast: {
+    header: '1 KB CLEARED',
+    title: 'B{bank} › CHIP {chip} VERIFIED',
+    bankChips: '{chips} / {total} CHIPS',
+    progressAria: 'Chips cleared in this Bank',
+    bits: '8,192 BITS',
+    next: '→ B{bank} › C{chip}',
+  },
   debug: {
     mode: 'DEBUG MODE',
     title: 'DEBUG TOOLS',
@@ -457,6 +465,14 @@ const es: Messages = {
     cycles: 'CICLOS DE CPU GANADOS',
     reboot: 'REBOOT DEL SISTEMA',
     titleScreen: 'PANTALLA DE TÍTULO',
+  },
+  chipToast: {
+    header: '1 KB LIBERADO',
+    title: 'B{bank} › CHIP {chip} VERIFICADO',
+    bankChips: '{chips} / {total} CHIPS',
+    progressAria: 'Chips liberados en este banco',
+    bits: '8.192 BITS',
+    next: '→ B{bank} › C{chip}',
   },
   debug: {
     mode: 'MODO DEBUG',

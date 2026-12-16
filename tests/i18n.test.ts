@@ -78,6 +78,21 @@ describe('translation catalog', () => {
     expect(messages().victory.text.length).toBeGreaterThan(20);
   });
 
+  it('has chip toast strings in both languages', () => {
+    setLocale('en');
+    expect(messages().chipToast.header).toBe('1 KB CLEARED');
+    expect(messages().chipToast.title).toBe('B{bank} › CHIP {chip} VERIFIED');
+    expect(messages().chipToast.bankChips).toBe('{chips} / {total} CHIPS');
+    expect(messages().chipToast.bits).toBe('8,192 BITS');
+    expect(messages().chipToast.next).toBe('→ B{bank} › C{chip}');
+    setLocale('es');
+    expect(messages().chipToast.header).toBe('1 KB LIBERADO');
+    expect(messages().chipToast.title).toBe('B{bank} › CHIP {chip} VERIFICADO');
+    expect(messages().chipToast.bankChips).toBe('{chips} / {total} CHIPS');
+    expect(messages().chipToast.bits).toBe('8.192 BITS');
+    expect(messages().chipToast.next).toBe('→ B{bank} › C{chip}');
+  });
+
   it('has help modal strings in both languages', () => {
     setLocale('en');
     expect(messages().help.title).toBe('How to Play');

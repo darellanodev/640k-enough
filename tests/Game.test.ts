@@ -10,6 +10,7 @@ import {
   UPGRADES,
 } from '../src/config.js';
 import type { OfflineResult } from '../src/Offline.js';
+import type { ChipClearedEvent } from '../src/types.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
 function fakeContext(): CanvasRenderingContext2D {
@@ -472,9 +473,15 @@ describe('Game debug tools', () => {
   });
 });
 
-function makeTrackedGame(): { game: Game; sounds: string[]; victories: () => number } {
+function makeTrackedGame(): {
+  game: Game;
+  sounds: string[];
+  victories: () => number;
+  chips: ChipClearedEvent[];
+} {
   let count = 0;
   const sounds: string[] = [];
+  const chips: ChipClearedEvent[] = [];
   const game = new Game(
     makeCanvas(),
     () => {},
@@ -484,9 +491,113 @@ function makeTrackedGame(): { game: Game; sounds: string[]; victories: () => num
     () => {
       count++;
     },
+    (event) => chips.push(event),
   );
-  return { game, sounds, victories: () => count };
+  return { game, sounds, victories: () => count, chips };
 }
+
+describe('chip cleared events', () => {
+  it('emits on every multiple-of-16 Cell during active play', () => {
+    const tracked = makeTrackedGame();
+    const { game, chips, sounds } = tracked;
+
+    for (let sector = 16; sector < TOTAL_SECTORS; sector += 16) {
+      game.state.sector = sector;
+      game.state.finished = false;
+      game.pendingAdvance = true;
+      game.advanceSector();
+    }
+
+    expect(chips).toHaveLength(TOTAL_SECTORS / 16 - 1);
+    for (const event of chips) {
+      const chipIndex = event.totalKb - 1;
+      expect(event.bank).toBe(Math.floor(chipIndex / 64));
+      expect(event.chip).toBe(chipIndex % 64);
+      expect(event.bankChips).toBe(event.chip + 1);
+    }
+    expect(chips[0]).toEqual({ bank: 0, chip: 0, bankChips: 1, totalKb: 1 });
+    expect(chips[63]).toEqual({ bank: 0, chip: 63, bankChips: 64, totalKb: 64 });
+    expect(chips[64]).toEqual({ bank: 1, chip: 0, bankChips: 1, totalKb: 65 });
+    expect(sounds.filter((name) => name === 'chipCleared')).toHaveLength(chips.length);
+    expect(game.paused).toBe(false);
+  });
+
+  it('does not emit for other Cells', () => {
+    const tracked = makeTrackedGame();
+    tracked.game.state.sector = 15;
+    tracked.game.pendingAdvance = true;
+    tracked.game.advanceSector();
+
+    expect(tracked.chips).toEqual([]);
+    expect(tracked.sounds).not.toContain('chipCleared');
+  });
+
+  it('omits the final Cell 10,240 where victory fires', () => {
+    const tracked = makeTrackedGame();
+    tracked.game.state.sector = TOTAL_SECTORS;
+    tracked.game.state.bitsLeft = 0;
+    tracked.game.grid.generate(TOTAL_SECTORS);
+    tracked.game.pendingAdvance = true;
+
+    tracked.game.advanceSector();
+
+    expect(tracked.game.state.finished).toBe(true);
+    expect(tracked.chips).toEqual([]);
+    expect(tracked.sounds).not.toContain('chipCleared');
+    expect(tracked.sounds).toContain('victory');
+    expect(tracked.victories()).toBe(1);
+  });
+
+  it('stays silent for offline progress, finishOffline and save load', () => {
+    const tracked = makeTrackedGame();
+    const { game, chips, sounds } = tracked;
+
+    game.applyOffline(
+      offlineResult({
+        bitsCleared: TOTAL_BITS,
+        sectorsCleared: TOTAL_SECTORS,
+        cyclesEarned: 1_000_000,
+        finalSector: TOTAL_SECTORS,
+        bitsLeft: 0,
+        partialBits: 0,
+        finished: true,
+      }),
+    );
+    game.finishOffline();
+
+    expect(chips).toEqual([]);
+    expect(sounds).not.toContain('chipCleared');
+    expect(game.effects.confetti.some((piece) => piece.life > 0)).toBe(false);
+
+    game.load({
+      sector: 1024,
+      cycles: 50,
+      bits: '',
+      achievements: undefined,
+      autoBuyPiercing: false,
+      piercingUnlocked: false,
+      prestigePoints: 0,
+      rebootCount: 0,
+      needsRegeneration: true,
+    });
+    game.reconcileAchievements({}, 0);
+
+    expect(chips).toEqual([]);
+    expect(sounds).not.toContain('chipCleared');
+    expect(game.effects.confetti.some((piece) => piece.life > 0)).toBe(false);
+  });
+
+  it('stays silent for debug shortcuts', () => {
+    const tracked = makeTrackedGame();
+    tracked.game.state.sector = 16;
+    tracked.game.clearCellNow();
+    tracked.game.completeDebugRun();
+
+    expect(tracked.chips).toEqual([]);
+    expect(tracked.sounds).not.toContain('chipCleared');
+    expect(tracked.game.effects.confetti.some((piece) => piece.life > 0)).toBe(false);
+  });
+});
 
 describe('victory sequence', () => {
   it('emits victory once when Cell 10,240 completes in normal play', () => {

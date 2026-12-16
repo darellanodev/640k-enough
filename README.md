@@ -202,9 +202,31 @@ npm run preview    # serve the production build
 | **0.25.2** (done) | Unify terminology: Cell/Cells replaces sector/sectors in UI and docs |
 | **0.25.3** (done) | Calibrate offline progress and prevent double counting |
 | **0.26.0** (done) | Game ending and victory sequence at 640 KB: fanfare, victory modal, direct Reboot and title return |
+| **0.27.0** (done) | Chip cleared toast, pixel confetti burst and short chime for each 1 KB milestone during active play |
+| **0.27.1** (done) | Keep the Chip toast visible 10 seconds longer and make its pixel confetti burst larger and clearly visible |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.27.2
+
+- Chip confetti pieces are now 16 px squares (double the previous 8 px) and 48 appear per burst from a fixed pool of 96, using six palette colors.
+- The pieces drift much more slowly (speed 60-150, gravity 55) and last 3.2 seconds instead of 1.5, so they are easy to see.
+- Confetti now starts along the bottom and right edges of the visible Chip toast card instead of a single point, so the burst emerges from around the card. The toast stays visible for 13.5 seconds. No balance, rewards, sound or save format changes.
+
+### 0.27.1
+
+- The Chip cleared toast now stays visible for 13.5 seconds instead of 3.5 seconds, 10 seconds longer, and still restarts its timer when a new Chip updates the same card.
+- The pixel confetti burst is now clearly visible: 32 larger 8 px squares with a 1.5 s life, launched just below the toast card instead of under it, from a larger fixed pool of 48 pieces.
+- No changes to game balance, rewards, sound or save format 12.
+
+### 0.27.0
+
+- Every completed Chip (16 Cells, 1 KB) during active play now shows a non-blocking top-left toast card with the Bank and Chip number, Bank progress bar and percentage, 8,192 bits, and the next destination.
+- A new Chip completed while the card is visible updates the same card and restarts its 3.5-second timer instead of stacking toasts. The text refreshes when the language changes.
+- Each Chip completion plays one short synthesized `chipCleared` chime, respecting mute, gaps and voice limits, plus one fixed-pool burst of 24 square pixel confetti pieces from the palette.
+- Strict exclusions: the final Chip at Cell 10,240 only triggers victory, and offline progress, load and debug shortcuts never show Chip toasts, play the chime or launch confetti. No pausing, pulse reset or balance changes; save format stays 12.
+- All texts are translated in English and Spanish.
 
 ### 0.26.0
 

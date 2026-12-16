@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { HudState } from '../src/types.js';
 
 class FakeClassList {
@@ -143,6 +143,98 @@ function makeDocument() {
     body: new FakeElement('body'),
   };
 }
+
+describe('UI chip cleared toast', () => {
+  beforeAll(() => {
+    (globalThis as unknown as { document: unknown }).document = makeDocument();
+  });
+
+  afterEach(async () => {
+    const { setLocale } = await import('../src/i18n.js');
+    setLocale('en');
+    vi.useRealTimers();
+  });
+
+  it('renders the card, updates in place, restarts its timer and auto-hides', async () => {
+    vi.useFakeTimers();
+    try {
+      const { setLocale } = await import('../src/i18n.js');
+      setLocale('en');
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        showChipCleared: (event: { bank: number; chip: number; bankChips: number; totalKb: number }) => void;
+        applyLanguage: (locale: 'en' | 'es') => void;
+        chipToast: FakeElement;
+        chipToastHeader: FakeElement;
+        chipToastTitle: FakeElement;
+        chipToastProgress: FakeElement;
+        chipToastProgressFill: FakeElement;
+        chipToastChips: FakeElement;
+        chipToastPercent: FakeElement;
+        chipToastBits: FakeElement;
+        chipToastNext: FakeElement;
+      };
+
+      ui.showChipCleared({ bank: 0, chip: 0, bankChips: 1, totalKb: 1 });
+
+      expect(ui.chipToast.classList.contains('chip-toast-visible')).toBe(true);
+      expect(ui.chipToastHeader.textContent).toBe('1 KB CLEARED');
+      expect(ui.chipToastTitle.textContent).toBe('B00 › CHIP 00 VERIFIED');
+      expect(ui.chipToastChips.textContent).toBe('1 / 64 CHIPS');
+      expect(ui.chipToastPercent.textContent).toBe('2%');
+      expect(ui.chipToastProgressFill.style.width).toBe('2%');
+      expect(ui.chipToastProgress.getAttribute('aria-valuenow')).toBe('1');
+      expect(ui.chipToastBits.textContent).toBe('8,192 BITS');
+      expect(ui.chipToastNext.textContent).toBe('→ B00 › C01');
+
+      vi.advanceTimersByTime(2000);
+      ui.showChipCleared({ bank: 0, chip: 63, bankChips: 64, totalKb: 64 });
+
+      expect(ui.chipToast.classList.contains('chip-toast-visible')).toBe(true);
+      expect(ui.chipToastTitle.textContent).toBe('B00 › CHIP 63 VERIFIED');
+      expect(ui.chipToastChips.textContent).toBe('64 / 64 CHIPS');
+      expect(ui.chipToastPercent.textContent).toBe('100%');
+      expect(ui.chipToastProgressFill.style.width).toBe('100%');
+      expect(ui.chipToastNext.textContent).toBe('→ B01 › C00');
+      expect(ui.chipToast.children).toHaveLength(0);
+
+      vi.advanceTimersByTime(13499);
+      expect(ui.chipToast.classList.contains('chip-toast-visible')).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(ui.chipToast.classList.contains('chip-toast-visible')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes a visible card when the language changes', async () => {
+    vi.useFakeTimers();
+    try {
+      const { setLocale } = await import('../src/i18n.js');
+      setLocale('en');
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        showChipCleared: (event: { bank: number; chip: number; bankChips: number; totalKb: number }) => void;
+        applyLanguage: (locale: 'en' | 'es') => void;
+        chipToastHeader: FakeElement;
+        chipToastTitle: FakeElement;
+        chipToastBits: FakeElement;
+      };
+
+      ui.showChipCleared({ bank: 1, chip: 2, bankChips: 3, totalKb: 67 });
+      setLocale('es');
+      ui.applyLanguage('es');
+
+      expect(ui.chipToastHeader.textContent).toBe('1 KB LIBERADO');
+      expect(ui.chipToastTitle.textContent).toBe('B01 › CHIP 02 VERIFICADO');
+      expect(ui.chipToastBits.textContent).toBe('8.192 BITS');
+      setLocale('en');
+      ui.applyLanguage('en');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe('UI temporary auto-buy toggle', () => {
   beforeAll(() => {

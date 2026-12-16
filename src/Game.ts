@@ -11,7 +11,7 @@ import type { LevelMap } from './Shop.js';
 import type { GameSave, LoadedSave } from './Save.js';
 import { get2d } from './PixelArt.js';
 import type { OfflineInput, OfflinePulse, OfflineResult } from './Offline.js';
-import type { GameState, HudState, MapBit, MapData, Point, PulseType, TemporaryPiercingItem } from './types.js';
+import type { ChipClearedEvent, GameState, HudState, MapBit, MapData, Point, PulseType, TemporaryPiercingItem } from './types.js';
 import {
   PULSE,
   CANVAS,
@@ -27,6 +27,7 @@ import {
   UPGRADES,
   TEMPORARY_UPGRADES,
   MAP,
+  CHIP_TOAST,
   PRESTIGE,
   DEBUG,
   DEBUG_MODE,
@@ -48,6 +49,7 @@ export class Game {
   onAchievement: ((achievement: AchievementDefinition) => void) | null;
   onTip: ((id: TipId) => void) | null;
   onVictory: (() => void) | null;
+  onChipCleared: ((event: ChipClearedEvent) => void) | null;
   victoryNotified = false;
 
   state: GameState = {
@@ -108,6 +110,7 @@ export class Game {
     onAchievement: ((achievement: AchievementDefinition) => void) | null = null,
     onTip: ((id: TipId) => void) | null = null,
     onVictory: (() => void) | null = null,
+    onChipCleared: ((event: ChipClearedEvent) => void) | null = null,
   ) {
     this.canvas = canvas;
     this.ctx = get2d(canvas);
@@ -116,6 +119,7 @@ export class Game {
     this.onAchievement = onAchievement;
     this.onTip = onTip;
     this.onVictory = onVictory;
+    this.onChipCleared = onChipCleared;
 
     this.bindInput();
     this.resize();
@@ -576,10 +580,34 @@ export class Game {
     this.stateChanged = true;
   }
 
-  advanceSector(): void {
+  // Launch confetti from the bottom-right edges of the visible toast card.
+  private launchChipConfetti(): void {
+    const cssWidth = this.canvas.clientWidth || CANVAS.width;
+    const scale = CANVAS.width / cssWidth;
+    const inset = CHIP_TOAST.toastInsetPx * scale;
+    const cssToastWidth = Math.min(CHIP_TOAST.toastWidthPx, Math.max(0, cssWidth - CHIP_TOAST.toastInsetPx * 2));
+    const width = cssToastWidth * scale;
+    const height = CHIP_TOAST.toastHeightPx * scale;
+    this.effects.burstConfetti(inset + width, inset + height, width, height);
+  }
+
+  advanceSector(announceChip = true): void {
     if (!this.pendingAdvance || this.state.finished) return;
     this.pendingAdvance = false;
     this.onSound('sector');
+    if (announceChip && this.state.sector % MAP.cellsPerChip === 0 && this.state.sector < TOTAL_SECTORS) {
+      const chipIndex = this.state.sector / MAP.cellsPerChip - 1;
+      const chip = chipIndex % MAP.chipsPerBank;
+      const event: ChipClearedEvent = {
+        bank: Math.floor(chipIndex / MAP.chipsPerBank),
+        chip,
+        bankChips: chip + 1,
+        totalKb: chipIndex + 1,
+      };
+      this.onChipCleared?.(event);
+      this.onSound('chipCleared');
+      this.launchChipConfetti();
+    }
     // Record and check the cleared Cell before the next Cell becomes active.
     this.achievements.recordSector();
     if (this.state.sector >= TOTAL_SECTORS) this.state.finished = true;
@@ -614,7 +642,7 @@ export class Game {
     this.state.bitsLeft = Math.max(0, this.state.bitsLeft - left);
     this.grid.forceClear(left);
     this.completeCell();
-    this.advanceSector();
+    this.advanceSector(false);
   }
 
   // Debug only: jump to the last Cell and clear it through the normal path.

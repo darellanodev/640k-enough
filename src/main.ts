@@ -38,6 +38,7 @@ const game = new Game(
     ui.queueTip(id);
   },
   () => showVictory(),
+  (chip) => ui.showChipCleared(chip),
 );
 const shop = new Shop(game);
 const prestige = new Prestige();
