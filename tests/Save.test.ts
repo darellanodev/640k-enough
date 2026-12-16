@@ -318,6 +318,8 @@ function saveData(overrides: Partial<SaveData> = {}): SaveData {
     piercingUnlocked: false,
     prestigePoints: 0,
     rebootCount: 0,
+    architectureTier: 'bit',
+    cellArchitectureUnlocked: false,
     levels: {},
     introSeen: false,
     tips: [],

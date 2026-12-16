@@ -47,11 +47,19 @@ const en = {
     resetConfirm: 'Click again to erase all',
     level: 'Lv {level}',
     max: 'MAX',
+    architecture: {
+      name: 'Upgrade to Cell Architecture',
+      description: 'Switch to a 4 x 4 Chip of 16 Cells and unlock Cell Pulses.',
+    },
     sections: {
       permanent: 'Permanent Pulses',
       temporary: 'Temporary Pulses',
+      cellPulses: 'Cell Pulses',
       manualClick: 'Manual Click',
     },
+  },
+  cell: {
+    codePrefix: 'CELL',
   },
   achievements: {
     tab: 'Awards',
@@ -104,6 +112,10 @@ const en = {
     piercingPulseDamage: { name: 'Piercing Damage', description: '+1 piercing pulse damage' },
     piercingPulseSpeed: { name: 'Piercing Speed', description: '+10% piercing pulse speed' },
     piercingPulseSize: { name: 'Piercing Size', description: '+1 piercing pulse size' },
+    extraCellPulse: { name: 'Extra Cell Pulse', description: 'One more Cell Pulse' },
+    cellPulseDamage: { name: 'Cell Damage', description: '+10 Cell Pulse damage' },
+    cellPulseSpeed: { name: 'Cell Speed', description: '+10% Cell Pulse speed' },
+    cellPulseSize: { name: 'Cell Size', description: '+2 Cell Pulse size' },
   },
   temporaries: {
     note: 'Lasts until the current Cell is cleared.',
@@ -232,7 +244,7 @@ const en = {
     bits: '8,192 BITS',
     next: '→ B{bank} › C{chip}',
   },
-  debug: {
+debug: {
     mode: 'DEBUG MODE',
     title: 'DEBUG TOOLS',
     cycles: '+100K CPU CYCLES',
@@ -241,6 +253,7 @@ const en = {
     offline: 'SIMULATE 10M OFFLINE',
     chips: '+10 BIOS CHIPS',
     complete: 'COMPLETE 640 KB',
+    unlockCellArch: 'Unlock Cell Arch.',
   },
 };
 
@@ -289,11 +302,19 @@ const es: Messages = {
     resetConfirm: 'Haz clic otra vez para borrarlo todo',
     level: 'Nv {level}',
     max: 'MAX',
+    architecture: {
+      name: 'Mejorar a Arquitectura de Celda',
+      description: 'Cambia a un Chip de 4 x 4 Celdas y desbloquea Pulsos de celda.',
+    },
     sections: {
       permanent: 'Pulsos permanentes',
       temporary: 'Pulsos temporales',
+      cellPulses: 'Pulsos de celda',
       manualClick: 'Clic manual',
     },
+  },
+  cell: {
+    codePrefix: 'CELDA',
   },
   achievements: {
     tab: 'Logros',
@@ -346,6 +367,10 @@ const es: Messages = {
     piercingPulseDamage: { name: 'Daño perforante', description: '+1 de daño del pulso perforante' },
     piercingPulseSpeed: { name: 'Velocidad perforante', description: '+10% de velocidad del pulso perforante' },
     piercingPulseSize: { name: 'Tamaño perforante', description: '+1 de tamaño del pulso perforante' },
+    extraCellPulse: { name: 'Pulso de celda extra', description: 'Un Pulso de celda más' },
+    cellPulseDamage: { name: 'Daño de celda', description: '+10 de daño del Pulso de celda' },
+    cellPulseSpeed: { name: 'Velocidad de celda', description: '+10% de velocidad del Pulso de celda' },
+    cellPulseSize: { name: 'Tamaño de celda', description: '+2 de tamaño del Pulso de celda' },
   },
   temporaries: {
     note: 'Dura hasta que se libere la Celda actual.',
@@ -483,6 +508,7 @@ const es: Messages = {
     offline: 'SIMULAR 10M SIN CONEXIÓN',
     chips: '+10 BIOS CHIPS',
     complete: 'COMPLETAR 640 KB',
+    unlockCellArch: 'Desbloquear Arq. Celda',
   },
 };
 

@@ -46,6 +46,10 @@ export const COLORS = {
   piercing: '#9D9BF0',
   piercingLight: '#DAD9FB',
   piercingShade: '#605DB4',
+  // Cell Pulses: a larger, heavier pulse for the Chip View.
+  cellPulse: '#5CC8DA',
+  cellPulseLight: '#B7EEF5',
+  cellPulseShade: '#2C7E91',
   // Protected bits: a steel frame and one pip per hit left.
   armor: '#8B9BB4',
   armorLight: '#B4C0D4',
@@ -131,6 +135,41 @@ export const SHIELD = {
   maxFallingPlates: 4,
 };
 
+// Memory architecture scales. Only 'bit' and 'cell' are playable in this build;
+// 'chip' and 'bank' are reserved for later steps.
+export type ArchitectureTier = 'bit' | 'cell' | 'chip' | 'bank';
+
+export const CELL_ARCHITECTURE = {
+  unlockMaxSeconds: 5,
+  minChipsCleared: 1,
+  unlockCost: 15000,
+  columns: 4,
+  rows: 4,
+  cellsPerChip: 16,
+  gap: 12,
+  padding: 24,
+  pulse: {
+    speed: 320, // pixels per second
+    damage: 60,
+    radius: 14,
+    maxRadius: 26,
+  },
+  damagePerLevel: 10,
+  speedPerLevel: 0.1,
+  radiusPerLevel: 2,
+};
+
+// Cell-scale shields: plates over whole Cells of the current 4 x 4 Chip.
+export const CELL_SHIELD = {
+  baseChance: 0.7,
+  maxPerChip: 1,
+  minWidthCells: 1,
+  maxWidthCells: 2,
+  minHeightCells: 1,
+  maxHeightCells: 2,
+  placementAttempts: 30,
+};
+
 // Currency (CPU Cycles) given when a bit is destroyed.
 export const REWARD = {
   zero: 1,
@@ -161,10 +200,14 @@ export type UpgradeId =
   | 'piercingPulseDamage'
   | 'piercingPulseSpeed'
   | 'piercingPulseSize'
+  | 'extraCellPulse'
+  | 'cellPulseDamage'
+  | 'cellPulseSpeed'
+  | 'cellPulseSize'
   | 'clickSize'
   | 'clickBonus';
 
-export type UpgradeGroup = 'general' | 'normal' | 'blast' | 'piercing';
+export type UpgradeGroup = 'general' | 'normal' | 'blast' | 'piercing' | 'cellPulse';
 
 export interface Upgrade {
   id: UpgradeId;
@@ -189,6 +232,10 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: 'piercingPulseDamage', group: 'piercing', basePrice: 1200, growth: 2.4, maxLevel: 5 },
   { id: 'piercingPulseSpeed', group: 'piercing', basePrice: 140, growth: 1.95, maxLevel: 15 },
   { id: 'piercingPulseSize', group: 'piercing', basePrice: 220, growth: 5, maxLevel: 6 },
+  { id: 'extraCellPulse', group: 'cellPulse', basePrice: 2000, growth: 2.2, maxLevel: 9 },
+  { id: 'cellPulseDamage', group: 'cellPulse', basePrice: 800, growth: 2.1, maxLevel: Infinity },
+  { id: 'cellPulseSpeed', group: 'cellPulse', basePrice: 600, growth: 1.95, maxLevel: 15 },
+  { id: 'cellPulseSize', group: 'cellPulse', basePrice: 900, growth: 4.6, maxLevel: 6 },
 ];
 
 export interface TemporaryUpgrade {
@@ -334,7 +381,7 @@ export const DEBUG = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 12, // Increase if the shape of the saved data changes.
+  format: 13, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

@@ -1,3 +1,5 @@
+import type { ArchitectureTier } from './config.js';
+
 // Types shared by several modules. Types used by one module live in that module.
 
 // The three kinds of pulse. See "Pulse types" in AGENTS.md.
@@ -34,6 +36,8 @@ export interface GameState {
   cycles: number;
   finished: boolean;
   autoBuyPiercing: boolean;
+  architectureTier: ArchitectureTier;
+  cellArchitectureUnlocked: boolean;
 }
 
 // A temporary upgrade that lasts until the current Cell is cleared.
@@ -45,6 +49,13 @@ export interface TemporaryPiercingItem {
   limit: number;
   affordable: boolean;
   canBuy: boolean;
+}
+
+// What the Shop offer needs to show the architecture upgrade.
+export interface ArchitectureOffer {
+  visible: boolean;
+  affordable: boolean;
+  price: number;
 }
 
 // Plain data shown in the victory modal after clearing 640 KB.
@@ -61,6 +72,31 @@ export interface ChipClearedEvent {
   chip: number;
   bankChips: number;
   totalKb: number;
+}
+
+// Saved state of one Cell of the 4 x 4 Chip board.
+export interface CellSaveData {
+  offset: number;
+  activeBits: number;
+  health: number;
+  maxHealth: number;
+  reward: number;
+}
+
+// Saved state of a Cell-scale Shield (coordinates in whole Cells).
+export interface CellShieldSaveData {
+  c: number;
+  r: number;
+  w: number;
+  h: number;
+  pins: string;
+  state: 'active' | 'loose';
+}
+
+// Saved form of the current Chip board (save format 13).
+export interface CellBoardSave {
+  cells: CellSaveData[];
+  shields: CellShieldSaveData[];
 }
 
 // What the HUD shows: the game state plus text ready to display.

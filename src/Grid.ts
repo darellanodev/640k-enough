@@ -21,7 +21,7 @@ export interface GridSave {
 }
 
 // Health of a new bit. Deeper sectors have more and tougher protected bits.
-function rollHealth(sector: number, random: () => number = Math.random): number {
+export function rollHealth(sector: number, random: () => number = Math.random): number {
   if (sector < PROTECTED.firstSector) return BLOCK_HEALTH;
   const chance = Math.min(PROTECTED.maxChance, PROTECTED.baseChance + (sector - PROTECTED.firstSector) * PROTECTED.chancePerSector);
   if (random() >= chance) return BLOCK_HEALTH;

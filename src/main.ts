@@ -338,6 +338,11 @@ if (DEBUG_MODE) {
       refresh();
       save();
     },
+    onUnlockCellArchitecture: () => {
+      game.debugUnlockCellArchitecture();
+      refresh();
+      save();
+    },
   });
 }
 ui.onTipClosed = (id) => {

@@ -25,6 +25,13 @@ const GLYPHS: Record<string, string> = {
   8: '111101111101111',
   9: '111101111001111',
   '+': '000010111010000',
+  // Letters used by the localized Cell code prefix (CELL / CELDA).
+  C: '111100100100111',
+  E: '111100110100111',
+  L: '100100100100111',
+  D: '110101101101110',
+  A: '010101111101101',
+  ' ': '000000000000000',
 };
 
 // Move a position to the nearest art pixel.
@@ -59,6 +66,20 @@ const PULSE_COLORS: Record<PulseType, [ColorName, ColorName, ColorName]> = {
   piercing: ['piercing', 'piercingLight', 'piercingShade'],
 };
 
+// A larger, heavier pulse used in the Cell tier.
+const CELL_PULSE_SHAPE = [
+  '..xxxxxx..',
+  '.xhhhhxxx.',
+  'xhhxxxxxxs',
+  'xhxxxxxxxs',
+  'xxxxxxxxxs',
+  'xxxxxxxxss',
+  '.xxxxxxss.',
+  '..xxxxss..',
+  '...xxss...',
+  '....ss....',
+];
+
 export function createPulseSprite(type: PulseType): HTMLCanvasElement {
   const shape = PULSE_SHAPES[type];
   const [base, light, shade] = PULSE_COLORS[type].map((name) => COLORS[name]);
@@ -69,6 +90,26 @@ export function createPulseSprite(type: PulseType): HTMLCanvasElement {
   const colors: Record<string, string> = { x: base, h: light, s: shade };
 
   shape.forEach((row, y) => {
+    [...row].forEach((code, x) => {
+      if (code === '.') return;
+      ctx.fillStyle = colors[code];
+      ctx.fillRect(x, y, 1, 1);
+    });
+  });
+  return sprite;
+}
+
+export function createCellPulseSprite(): HTMLCanvasElement {
+  const sprite = document.createElement('canvas');
+  sprite.width = CELL_PULSE_SHAPE[0].length;
+  sprite.height = CELL_PULSE_SHAPE.length;
+  const ctx = get2d(sprite);
+  const colors: Record<string, string> = {
+    x: COLORS.cellPulse,
+    h: COLORS.cellPulseLight,
+    s: COLORS.cellPulseShade,
+  };
+  CELL_PULSE_SHAPE.forEach((row, y) => {
     [...row].forEach((code, x) => {
       if (code === '.') return;
       ctx.fillStyle = colors[code];

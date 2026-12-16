@@ -1,4 +1,11 @@
-import { DAMAGE_PER_LEVEL, PULSE, RADIUS_PER_LEVEL, SPEED_PER_LEVEL, UPGRADES } from './config.js';
+import {
+  CELL_ARCHITECTURE,
+  DAMAGE_PER_LEVEL,
+  PULSE,
+  RADIUS_PER_LEVEL,
+  SPEED_PER_LEVEL,
+  UPGRADES,
+} from './config.js';
 import type { Upgrade, UpgradeGroup, UpgradeId } from './config.js';
 import type { Game } from './Game.js';
 import { messages } from './i18n.js';
@@ -13,9 +20,13 @@ export type ShopGame = Pick<
   | 'state'
   | 'spend'
   | 'addPulse'
+  | 'addCellPulse'
   | 'setPulseDamage'
   | 'setPulseSpeed'
   | 'setPulseRadius'
+  | 'setCellPulseDamage'
+  | 'setCellPulseSpeed'
+  | 'setCellPulseRadius'
   | 'setUpgradeLevels'
   | 'clickSize'
   | 'clickBonus'
@@ -38,6 +49,7 @@ const TYPE_BY_GROUP: Partial<Record<UpgradeGroup, PulseType>> = {
   normal: 'normal',
   blast: 'explosive',
   piercing: 'piercing',
+  cellPulse: 'normal',
 };
 
 // Display order in the shop: each pulse purchase first, its sub-upgrades
@@ -55,6 +67,10 @@ const DISPLAY_ORDER: readonly UpgradeId[] = [
   'piercingPulseDamage',
   'piercingPulseSpeed',
   'piercingPulseSize',
+  'extraCellPulse',
+  'cellPulseDamage',
+  'cellPulseSpeed',
+  'cellPulseSize',
   'clickSize',
   'clickBonus',
 ];
@@ -77,8 +93,10 @@ export class Shop {
   // Pulse, Blast a Blast Pulse and Piercing a temporary Piercing Pulse.
   // Old saves can hold sub-upgrade levels without the pulse purchase, so
   // any sub-upgrade level above zero also keeps the group visible.
+  // Cell Pulses are only visible when architecture tier is 'cell'.
   isGroupUnlocked(group: UpgradeGroup): boolean {
     if (group === 'normal') {
+      if (this.game.state.architectureTier === 'cell') return false;
       return (
         this.levels.extraPulse >= 1 ||
         this.levels.normalPulseDamage > 0 ||
@@ -87,6 +105,7 @@ export class Shop {
       );
     }
     if (group === 'blast') {
+      if (this.game.state.architectureTier === 'cell') return false;
       return (
         this.levels.explosivePulse >= 1 ||
         this.levels.explosivePulseDamage > 0 ||
@@ -95,12 +114,16 @@ export class Shop {
       );
     }
     if (group === 'piercing') {
+      if (this.game.state.architectureTier === 'cell') return false;
       return (
         this.game.piercingUnlocked === true ||
         this.levels.piercingPulseDamage > 0 ||
         this.levels.piercingPulseSpeed > 0 ||
         this.levels.piercingPulseSize > 0
       );
+    }
+    if (group === 'cellPulse') {
+      return this.game.state.architectureTier === 'cell';
     }
     return true;
   }
@@ -121,6 +144,7 @@ export class Shop {
   apply(id: UpgradeId): void {
     if (id === 'extraPulse') this.game.addPulse();
     if (id === 'explosivePulse') this.game.addPulse('explosive');
+    if (id === 'extraCellPulse') this.game.addCellPulse();
     if (id === 'clickSize') this.game.clickSize = this.levels[id];
     if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
     this.applyTypedUpgrade(id);
@@ -129,6 +153,10 @@ export class Shop {
   private applyTypedUpgrade(id: UpgradeId): void {
     const upgrade = UPGRADES.find((item) => item.id === id);
     if (!upgrade) return;
+    if (upgrade.group === 'cellPulse') {
+      this.applyCellTypedUpgrade(upgrade);
+      return;
+    }
     const type = TYPE_BY_GROUP[upgrade.group];
     if (!type) return;
     const level = this.levels[id];
@@ -143,6 +171,30 @@ export class Shop {
     if (id.endsWith('Size')) {
       const radius = Math.min(PULSE.maxRadius, PULSE.radius + level * RADIUS_PER_LEVEL);
       this.game.setPulseRadius(type, radius);
+    }
+  }
+
+  // Cell Pulse stats come from CELL_ARCHITECTURE.pulse with per-level steps.
+  private applyCellTypedUpgrade(upgrade: Upgrade): void {
+    const level = this.levels[upgrade.id];
+    if (upgrade.id.endsWith('Damage')) {
+      this.game.setCellPulseDamage(
+        CELL_ARCHITECTURE.pulse.damage + level * CELL_ARCHITECTURE.damagePerLevel,
+      );
+      return;
+    }
+    if (upgrade.id.endsWith('Speed')) {
+      this.game.setCellPulseSpeed(
+        CELL_ARCHITECTURE.pulse.speed * (1 + level * CELL_ARCHITECTURE.speedPerLevel),
+      );
+      return;
+    }
+    if (upgrade.id.endsWith('Size')) {
+      const radius = Math.min(
+        CELL_ARCHITECTURE.pulse.maxRadius,
+        CELL_ARCHITECTURE.pulse.radius + level * CELL_ARCHITECTURE.radiusPerLevel,
+      );
+      this.game.setCellPulseRadius(radius);
     }
   }
 

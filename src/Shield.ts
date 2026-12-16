@@ -39,6 +39,9 @@ export interface KnockedPin extends Point {
 // Perimeter pin cells, in clockwise order. Corners belong to the first side,
 // so a width x height plate has 2w + 2h - 4 Pins.
 export function pinOffsets(width: number, height: number): PinOffset[] {
+  if (width <= 1 && height <= 1) return [{ column: 0, row: 0 }];
+  if (width === 1) return [{ column: 0, row: 0 }, { column: 0, row: height - 1 }];
+  if (height === 1) return [{ column: 0, row: 0 }, { column: width - 1, row: 0 }];
   const offsets: PinOffset[] = [];
   for (let column = 0; column < width; column += 1) {
     offsets.push({ column, row: 0 });
@@ -56,6 +59,7 @@ export function pinOffsets(width: number, height: number): PinOffset[] {
 }
 
 export function pinCount(width: number, height: number): number {
+  if (width <= 1 && height <= 1) return 1;
   return Math.max(0, 2 * width + 2 * height - 4);
 }
 

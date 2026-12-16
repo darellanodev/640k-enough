@@ -1,6 +1,8 @@
-import { CANVAS, PULSE, SQUARE } from './config.js';
-import { snap, createPulseSprite } from './PixelArt.js';
+import { CANVAS, CELL_ARCHITECTURE, PULSE, SQUARE } from './config.js';
+import { snap, createPulseSprite, createCellPulseSprite } from './PixelArt.js';
 import type { BitBlock } from './BitBlock.js';
+import type { CellBlock } from './CellBlock.js';
+import type { CellGrid } from './CellGrid.js';
 import type { Grid } from './Grid.js';
 import type { KnockedPin, Shield } from './Shield.js';
 import type { PulseType } from './types.js';
@@ -8,19 +10,24 @@ import type { PulseType } from './types.js';
 // What a pulse reports while it moves. Game gives one set of handlers to all pulses.
 export interface PulseEvents {
   destroyed(block: BitBlock): void;
-  armor(block: BitBlock): void;
+  cellDestroyed?(cell: CellBlock): void;
+  armor(block?: BitBlock | CellBlock): void;
   wall(): void;
   blast(): void;
   shieldPin?(shield: Shield, pin: KnockedPin): void;
   shieldDrop?(shield: Shield): void;
 }
 
+export type PulseScale = 'bit' | 'cell';
+
 const sprites: Partial<Record<PulseType, HTMLCanvasElement>> = {}; // One per type, shared by all pulses
+let cellSprite: HTMLCanvasElement | null = null;
 
 // An electric pulse, drawn as a ball. It bounces on walls and blocks by itself.
 export class Pulse {
   type: PulseType;
   temporary = false;
+  scale: PulseScale;
   radius = PULSE.radius;
   speed = PULSE.speed;
   damage = PULSE.damage;
@@ -37,11 +44,19 @@ export class Pulse {
   vx = 0;
   vy = 0;
   idleTime = 0; // Seconds since the last hit
-  private bouncedThisStep = false; // A bit bounce already happened in this sub-step
+  private bouncedThisStep = false; // A bounce already happened in this sub-step
 
-  constructor(type: PulseType = 'normal', temporary = false) {
+  constructor(type: PulseType = 'normal', temporary = false, scale: PulseScale = 'bit') {
     this.type = type;
     this.temporary = temporary;
+    this.scale = scale;
+    if (scale === 'cell') {
+      const base = CELL_ARCHITECTURE.pulse;
+      this.radius = base.radius;
+      this.speed = base.speed;
+      this.damage = base.damage;
+      this.remainingPower = base.damage;
+    }
     this.reset();
   }
 
@@ -75,7 +90,8 @@ export class Pulse {
   }
 
   setRadius(radius: number): void {
-    this.radius = Math.min(PULSE.maxRadius, Math.max(1, radius));
+    const maxRadius = this.scale === 'cell' ? CELL_ARCHITECTURE.pulse.maxRadius : PULSE.maxRadius;
+    this.radius = Math.min(maxRadius, Math.max(1, radius));
     this.keepInside();
   }
 
@@ -85,13 +101,14 @@ export class Pulse {
   }
 
   // Handlers report what happened: destroyed, armor, wall, blast, shieldPin and shieldDrop.
-  update(deltaTime: number, grid: Grid, events: PulseEvents): void {
+  update(deltaTime: number, grid: Grid | CellGrid, events: PulseEvents): void {
     this.idleTime += deltaTime;
 
     // Move in small steps so a fast pulse cannot jump over a block.
     // Never use fewer steps than the base radius would produce.
     const distance = this.speed * deltaTime;
-    const baseStep = Math.max(1, PULSE.radius / 2);
+    const baseRadius = this.scale === 'cell' ? CELL_ARCHITECTURE.pulse.radius : PULSE.radius;
+    const baseStep = Math.max(1, baseRadius / 2);
     const stepSize = Math.max(1, Math.min(this.radius / 2, baseStep));
     const steps = Math.max(1, Math.ceil(distance / stepSize));
     const stepTime = deltaTime / steps;
@@ -101,7 +118,7 @@ export class Pulse {
       this.bouncedThisStep = false;
       this.moveAxis('x', 'vx', stepTime, grid, events);
       this.moveAxis('y', 'vy', stepTime, grid, events);
-      if (this.pierced.length > 0) this.forgetLeftBlocks(grid);
+      if (this.scale === 'bit' && this.pierced.length > 0) this.forgetLeftBlocks(grid as Grid);
       if (this.shieldIgnore && !grid.findShieldCollision(this.x, this.y, this.radius)) {
         this.shieldIgnore = null;
       }
@@ -115,7 +132,7 @@ export class Pulse {
     this.y = Math.min(CANVAS.height - this.radius, Math.max(this.radius, this.y));
   }
 
-  moveAxis(position: 'x' | 'y', velocity: 'vx' | 'vy', time: number, grid: Grid, events: PulseEvents): void {
+  moveAxis(position: 'x' | 'y', velocity: 'vx' | 'vy', time: number, grid: Grid | CellGrid, events: PulseEvents): void {
     const previous = this[position];
     this[position] += this[velocity] * time;
 
@@ -136,24 +153,46 @@ export class Pulse {
       if (result?.kind === 'drop') events.shieldDrop?.(result.shield);
     }
 
-    if (this.type === 'piercing') {
+    if (this.scale === 'cell') {
+      if (!this.bouncedThisStep) {
+        const cellGrid = grid as CellGrid;
+        let bounced = false;
+        for (let guard = 0; guard < 128; guard++) {
+          const cell = cellGrid.findCollision(this.x, this.y, this.radius);
+          if (!cell) break;
+          const keepsGoing = this.resolveCellHit(cell, cellGrid, events);
+          if (!keepsGoing) {
+            bounced = true;
+            break;
+          }
+        }
+        if (bounced) {
+          this[position] = previous;
+          this[velocity] = -this[velocity];
+          this.bouncedThisStep = true;
+          return;
+        }
+      }
+    } else if (this.type === 'piercing') {
+      const bitGrid = grid as Grid;
       // Hit everything on the way and keep going. A bit that survives is
       // remembered, so it takes one hit per pass and not one per step.
-      let block = grid.findCollision(this.x, this.y, this.radius, this.pierced);
+      let block = bitGrid.findCollision(this.x, this.y, this.radius, this.pierced);
       while (block) {
-        if (!this.breakBlock(block, grid, events)) this.pierced.push(block);
-        block = grid.findCollision(this.x, this.y, this.radius, this.pierced);
+        if (!this.breakBlock(block, bitGrid, events)) this.pierced.push(block);
+        block = bitGrid.findCollision(this.x, this.y, this.radius, this.pierced);
       }
     } else if (!this.bouncedThisStep) {
+      const bitGrid = grid as Grid;
       // Spend the reserve on bits in the way. Extra power keeps the pulse
       // moving; when the reserve runs out it bounces and refills.
       let bounced = false;
       for (let guard = 0; guard < 128; guard++) {
-        const block = grid.findCollision(this.x, this.y, this.radius);
+        const block = bitGrid.findCollision(this.x, this.y, this.radius);
         if (!block) break;
-        const keepsGoing = this.resolveBlockHit(block, grid, events);
+        const keepsGoing = this.resolveBlockHit(block, bitGrid, events);
         // A blast only goes off when a bit breaks, so protected bits slow it down.
-        if (this.type === 'explosive' && !block.alive) this.blast(block, grid, events);
+        if (this.type === 'explosive' && !block.alive) this.blast(block, bitGrid, events);
         if (!keepsGoing) {
           bounced = true;
           break;
@@ -193,6 +232,19 @@ export class Pulse {
     this.remainingPower -= amount;
     if (destroyed) events.destroyed(block);
     else events.armor(block);
+    if (destroyed && this.remainingPower > 0) return true;
+    this.replenish();
+    return false;
+  }
+
+  // Spend reserve on one Cell. Leftover power carries past a destroyed Cell.
+  resolveCellHit(cell: CellBlock, grid: CellGrid, events: PulseEvents): boolean {
+    this.idleTime = 0;
+    const amount = Math.min(this.remainingPower, cell.health);
+    const destroyed = grid.hitCell(cell, amount);
+    this.remainingPower -= amount;
+    if (destroyed) events.cellDestroyed?.(cell);
+    else events.armor(cell);
     if (destroyed && this.remainingPower > 0) return true;
     this.replenish();
     return false;
@@ -240,7 +292,13 @@ export class Pulse {
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
-    const sprite = (sprites[this.type] ??= createPulseSprite(this.type));
+    let sprite: HTMLCanvasElement;
+    if (this.scale === 'cell') {
+      cellSprite ??= createCellPulseSprite();
+      sprite = cellSprite;
+    } else {
+      sprite = (sprites[this.type] ??= createPulseSprite(this.type));
+    }
     const size = this.radius * 2;
     ctx.drawImage(sprite, snap(this.x - this.radius), snap(this.y - this.radius), size, size);
   }

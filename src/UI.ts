@@ -181,12 +181,14 @@ export class UI {
   debugOfflineButton: HTMLButtonElement | null = null;
   debugChipsButton: HTMLButtonElement | null = null;
   debugCompleteButton: HTMLButtonElement | null = null;
+  debugUnlockCellArchButton: HTMLButtonElement | null = null;
   onDebugCycles: (() => void) | null = null;
   onDebugClearCell: (() => void) | null = null;
   onDebugAdvanceBank: (() => void) | null = null;
   onDebugOffline: (() => void) | null = null;
   onDebugPrestigePoints: (() => void) | null = null;
   onDebugComplete: (() => void) | null = null;
+  onDebugUnlockCellArchitecture: (() => void) | null = null;
   lastPrestigeState: HudState | null = null;
   lastPrestigePreview: PrestigePreview | null = null;
   shopList = byId('shop-list');
@@ -726,6 +728,7 @@ export class UI {
     this.debugOfflineButton = makeButton('debug-offline');
     this.debugChipsButton = makeButton('debug-chips');
     this.debugCompleteButton = makeButton('debug-complete');
+    this.debugUnlockCellArchButton = makeButton('debug-unlock-cell-arch');
     panel.append(section);
     this.renderDebugTexts();
   }
@@ -766,6 +769,7 @@ export class UI {
     if (this.debugOfflineButton) this.debugOfflineButton.textContent = text.offline;
     if (this.debugChipsButton) this.debugChipsButton.textContent = text.chips;
     if (this.debugCompleteButton) this.debugCompleteButton.textContent = text.complete;
+    if (this.debugUnlockCellArchButton) this.debugUnlockCellArchButton.textContent = text.unlockCellArch;
   }
 
   // Wire the Debug Tools buttons to main. No-op when the section does not exist.
@@ -776,6 +780,7 @@ export class UI {
     onOffline: () => void;
     onPrestigePoints: () => void;
     onComplete: () => void;
+    onUnlockCellArchitecture: () => void;
   }): void {
     this.onDebugCycles = callbacks.onCycles;
     this.onDebugClearCell = callbacks.onClearCell;
@@ -783,12 +788,14 @@ export class UI {
     this.onDebugOffline = callbacks.onOffline;
     this.onDebugPrestigePoints = callbacks.onPrestigePoints;
     this.onDebugComplete = callbacks.onComplete;
+    this.onDebugUnlockCellArchitecture = callbacks.onUnlockCellArchitecture;
     this.debugCyclesButton?.addEventListener('click', () => this.onDebugCycles?.());
     this.debugClearCellButton?.addEventListener('click', () => this.onDebugClearCell?.());
     this.debugBankButton?.addEventListener('click', () => this.onDebugAdvanceBank?.());
     this.debugOfflineButton?.addEventListener('click', () => this.onDebugOffline?.());
     this.debugChipsButton?.addEventListener('click', () => this.onDebugPrestigePoints?.());
     this.debugCompleteButton?.addEventListener('click', () => this.onDebugComplete?.());
+    this.debugUnlockCellArchButton?.addEventListener('click', () => this.onDebugUnlockCellArchitecture?.());
   }
 
   setTitleRecord(record: BestRecord | null): void {

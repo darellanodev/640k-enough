@@ -106,8 +106,13 @@ export class Effects {
 
   // Called when a block is destroyed. When a pool is full, the oldest is reused.
   burst(block: BitBlock, reward: number): void {
-    const x = block.x + block.width / 2;
-    const y = block.y + block.height / 2;
+    this.burstRect(block.x, block.y, block.width, block.height, block.value, reward);
+  }
+
+  // A burst centered on any rectangular board tile.
+  burstRect(x: number, y: number, width: number, height: number, value: BitValue, reward: number): void {
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
 
     for (let i = 0; i < EFFECTS.particlesPerBlock; i++) {
       const particle = this.particles[this.nextParticle];
@@ -115,18 +120,18 @@ export class Effects {
       const angle = Math.random() * Math.PI * 2;
       const speed = EFFECTS.particleSpeed * (0.4 + Math.random() * 0.6);
       particle.life = EFFECTS.particleLife;
-      particle.x = x;
-      particle.y = y;
+      particle.x = centerX;
+      particle.y = centerY;
       particle.vx = Math.cos(angle) * speed;
       particle.vy = Math.sin(angle) * speed;
-      particle.value = block.value;
+      particle.value = value;
     }
 
     const number = this.numbers[this.nextNumber];
     this.nextNumber = (this.nextNumber + 1) % this.numbers.length;
     number.life = EFFECTS.numberLife;
-    number.x = x;
-    number.y = y;
+    number.x = centerX;
+    number.y = centerY;
     number.text = `+${reward}`;
   }
 
