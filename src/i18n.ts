@@ -50,6 +50,10 @@ const en = {
     architecture: {
       name: 'Upgrade to Cell Architecture',
       description: 'Switch to a 4 x 4 Chip of 16 Cells and unlock Cell Pulses.',
+      lockedDescription: 'Requires {requiredChips} Chip cleared ({chips}/{requiredChips}) & {unlockCycles} Cycles.',
+      lockedTitle: 'Locked: clear {requiredChips} Chip ({chips}/{requiredChips}) and reach {unlockCycles} CPU Cycles. Upgrade cost: {price} Cycles.',
+      unaffordableTitle: 'Unlocked! Reach {price} CPU Cycles to upgrade to Cell Architecture.',
+      readyTitle: 'Ready! Click to switch to Cell Architecture for {price} CPU Cycles.',
     },
     sections: {
       permanent: 'Permanent Pulses',
@@ -305,6 +309,10 @@ const es: Messages = {
     architecture: {
       name: 'Mejorar a Arquitectura de Celda',
       description: 'Cambia a un Chip de 4 x 4 Celdas y desbloquea Pulsos de celda.',
+      lockedDescription: 'Requiere {requiredChips} Chip limpio ({chips}/{requiredChips}) y {unlockCycles} Ciclos.',
+      lockedTitle: 'Bloqueado: limpia {requiredChips} Chip ({chips}/{requiredChips}) y alcanza {unlockCycles} Ciclos de CPU. Coste de mejora: {price} Ciclos.',
+      unaffordableTitle: '¡Desbloqueado! Alcanza {price} Ciclos de CPU para mejorar a Arquitectura de Celda.',
+      readyTitle: '¡Listo! Haz clic para cambiar a Arquitectura de Celda por {price} Ciclos de CPU.',
     },
     sections: {
       permanent: 'Pulsos permanentes',

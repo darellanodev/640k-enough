@@ -688,15 +688,19 @@ describe('victory sequence', () => {
 });
 
 describe('Cell Architecture unlock', () => {
-  it('starts locked in the bit tier with the offer hidden', () => {
+  it('starts locked in the bit tier with the offer visible and disabled', () => {
     const game = makeGame();
 
     expect(game.state.architectureTier).toBe('bit');
     expect(game.state.cellArchitectureUnlocked).toBe(false);
     expect(game.getArchitectureOffer()).toEqual({
-      visible: false,
+      visible: true,
+      unlocked: false,
       affordable: false,
       price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared: 0,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
     });
   });
 
@@ -711,7 +715,12 @@ describe('Cell Architecture unlock', () => {
 
     expect(game.state.sector).toBe(MAP.cellsPerChip);
     expect(game.state.cellArchitectureUnlocked).toBe(false);
-    expect(game.getArchitectureOffer().visible).toBe(false);
+    expect(game.getArchitectureOffer()).toMatchObject({
+      visible: true,
+      unlocked: false,
+      affordable: false,
+      chipsCleared: 0,
+    });
   });
 
   it('does not unlock after clearing 1 Chip while Cycles are below unlockCycles', () => {
@@ -725,6 +734,12 @@ describe('Cell Architecture unlock', () => {
 
     expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
     expect(game.state.cellArchitectureUnlocked).toBe(false);
+    expect(game.getArchitectureOffer()).toMatchObject({
+      visible: true,
+      unlocked: false,
+      affordable: false,
+      chipsCleared: 1,
+    });
   });
 
   it('unlocks when clearing the 16th Cell while already holding >= unlockCycles', () => {
@@ -740,8 +755,12 @@ describe('Cell Architecture unlock', () => {
     expect(game.state.cellArchitectureUnlocked).toBe(true);
     expect(game.getArchitectureOffer()).toEqual({
       visible: true,
+      unlocked: true,
       affordable: false,
       price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared: 1,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
     });
   });
 
@@ -765,20 +784,28 @@ describe('Cell Architecture unlock', () => {
     expect(game.state.cellArchitectureUnlocked).toBe(true);
     expect(game.getArchitectureOffer()).toEqual({
       visible: true,
+      unlocked: true,
       affordable: false,
       price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared: 1,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
     });
 
     // Reaching unlockCost makes the already-unlocked offer affordable.
     game.state.cycles = CELL_ARCHITECTURE.unlockCost;
     expect(game.getArchitectureOffer()).toEqual({
       visible: true,
+      unlocked: true,
       affordable: true,
       price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared: 1,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
     });
   });
 
-  it('resets cellArchitectureUnlocked and tier on Reboot (resetRun)', () => {
+  it('hides the offer in cell tier and resets cellArchitectureUnlocked and tier on Reboot (resetRun)', () => {
     const game = makeGame();
     lockAchievements(game);
     game.state.sector = MAP.cellsPerChip + 1;
@@ -787,11 +814,20 @@ describe('Cell Architecture unlock', () => {
     expect(game.state.cellArchitectureUnlocked).toBe(true);
     expect(game.buyCellArchitecture()).toBe(true);
     expect(game.state.architectureTier).toBe('cell');
+    expect(game.getArchitectureOffer().visible).toBe(false);
 
     game.resetRun(1.04);
 
     expect(game.state.architectureTier).toBe('bit');
     expect(game.state.cellArchitectureUnlocked).toBe(false);
-    expect(game.getArchitectureOffer().visible).toBe(false);
+    expect(game.getArchitectureOffer()).toEqual({
+      visible: true,
+      unlocked: false,
+      affordable: false,
+      price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared: 0,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
+    });
   });
 });

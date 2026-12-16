@@ -27,12 +27,12 @@
 
 ## 4. Shop, Offer UI and Wiring
 
-- [ ] 4.1 Extend `src/Shop.ts` with the `cellPulse` visibility rules: show the Cell Pulses group only in the Cell tier, hide normal/blast/piercing groups there, handle `extraCellPulse`, Cell stat scaling, level persistence, `load()` and `reset()` without adding bit pulses in the Cell tier.
-- [ ] 4.2 Add the architecture offer view-model and purchase accessors to `Game.ts` (visible/affordable/price) and add the highlighted blinking rectangular `Upgrade to Cell Architecture` button at the top of the Shop tab using design tokens and a reduced-motion static fallback.
-- [ ] 4.3 Update `src/UI.ts` shop rendering to add the `Cell Pulses` heading, Cell Pulse icon on `Extra Cell Pulse`, nested Cell stat rows, hide bit sections and temporary Piercing in the Cell tier, and keep Manual Click visible.
-- [ ] 4.4 Add the dynamic 7th Debug Tools button `Unlock Cell Arch.` / `Desbloquear Arq. Celda` in `src/UI.ts`, localized and created only when `DEBUG_MODE` is true, with a debug callback.
-- [ ] 4.5 Wire the offer purchase, Cell-tier refresh/save, Shop catalog updates, language updates and debug unlock action in `src/main.ts`, keeping the `Game`/`UI` callback separation.
-- [ ] 4.6 Update `index.html` and `src/style.css` for the architecture offer rectangle and blink animation, Cell Pulse icon layout, hidden temporary section state and responsive/reduced-motion behavior.
+- [x] 4.1 Extend `src/Shop.ts` with the `cellPulse` visibility rules: show the Cell Pulses group only in the Cell tier, hide normal/blast/piercing groups and bit-pulse purchases (`extraPulse`, `explosivePulse`) there, handle `extraCellPulse`, Cell stat scaling, level persistence, `load()` and `reset()` without adding bit pulses in the Cell tier.
+- [x] 4.2 Add the architecture offer view-model and purchase accessors to `Game.ts` (`visible`, `unlocked`, `affordable`, `price`, `chipsCleared`, `requiredChips`, `unlockCycles`) and add the always-visible (in `bit` tier) `Upgrade to Cell Architecture` button at the top of the Shop tab with locked requirement text/tooltip, reactive `updateShop` sync, blinking ready highlight using design tokens and reduced-motion static fallback.
+- [x] 4.3 Update `src/UI.ts` shop rendering to add the `Cell Pulses` heading, Cell Pulse icon on `Extra Cell Pulse`, nested Cell stat rows, hide bit sections and temporary Piercing in the Cell tier, and keep Manual Click visible.
+- [x] 4.4 Add the dynamic 7th Debug Tools button `Unlock Cell Arch.` / `Desbloquear Arq. Celda` in `src/UI.ts`, localized and created only when `DEBUG_MODE` is true, with a debug callback.
+- [x] 4.5 Wire the offer purchase, Cell-tier refresh/save, Shop catalog updates, language updates and debug unlock action in `src/main.ts`, keeping the `Game`/`UI` callback separation.
+- [x] 4.6 Update `index.html` and `src/style.css` for the architecture offer rectangle and blink animation, Cell Pulse icon layout, hidden temporary section state and responsive/reduced-motion behavior.
 
 ## 5. Save Format 13
 

@@ -54,8 +54,12 @@ export interface TemporaryPiercingItem {
 // What the Shop offer needs to show the architecture upgrade.
 export interface ArchitectureOffer {
   visible: boolean;
+  unlocked: boolean;
   affordable: boolean;
   price: number;
+  chipsCleared: number;
+  requiredChips: number;
+  unlockCycles: number;
 }
 
 // Plain data shown in the victory modal after clearing 640 KB.

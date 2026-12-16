@@ -13,35 +13,39 @@ The game SHALL define an extensible `ArchitectureTier` scale with values `bit`, 
 - **THEN** no offer, button, shop purchase or automatic rule switches the tier to `chip` or `bank`
 
 ### Requirement: Cell Architecture unlock offer
-When the active tier is `bit`, the run has completed at least `CELL_ARCHITECTURE.minChipsCleared` Chip (`chipsCleared >= 1`, 16 Cells), and the player's current CPU Cycle balance reaches `cycles >= CELL_ARCHITECTURE.unlockCycles` (12,000 CPU Cycles), the game SHALL set a persistent per-run `cellArchitectureUnlocked` flag. Once set, the flag SHALL remain true for the rest of the run until Reboot, even if the player spends CPU Cycles below `CELL_ARCHITECTURE.unlockCycles` before buying the upgrade. While the tier is `bit` and `cellArchitectureUnlocked` is true, the top of the Shop tab SHALL render a highlighted blinking rectangular `Upgrade to Cell Architecture` button using design tokens; the button SHALL be disabled when the player cannot afford `CELL_ARCHITECTURE.unlockCost`.
+While the active tier is `bit`, the top of the Shop tab SHALL always render the rectangular `Upgrade to Cell Architecture` button using design tokens, and SHALL hide it once the active tier switches to `cell`. While locked (before completing at least `CELL_ARCHITECTURE.minChipsCleared` Chip and reaching `cycles >= CELL_ARCHITECTURE.unlockCycles`), the button SHALL be disabled and SHALL show the exact requirements and progress in its description and tooltip (`title`). When the active tier is `bit`, the run has completed at least `CELL_ARCHITECTURE.minChipsCleared` Chip (`chipsCleared >= 1`, 16 Cells), and the player's current CPU Cycle balance reaches `cycles >= CELL_ARCHITECTURE.unlockCycles` (12,000 CPU Cycles), the game SHALL set a persistent per-run `cellArchitectureUnlocked` flag. Once set, the flag SHALL remain true for the rest of the run until Reboot, even if the player spends CPU Cycles below `CELL_ARCHITECTURE.unlockCycles` before buying the upgrade. When unlocked and the player can afford `CELL_ARCHITECTURE.unlockCost`, the button SHALL enable clicking and activate the blinking highlighted state; when unlocked and the balance is below `CELL_ARCHITECTURE.unlockCost`, the button SHALL stay visible and disabled without blinking.
+
+#### Scenario: Offer is visible and disabled with requirements at run start
+- **WHEN** a run starts in the `bit` tier before 1 Chip is cleared and before reaching `CELL_ARCHITECTURE.unlockCycles`
+- **THEN** the `Upgrade to Cell Architecture` button is visible at the top of the Shop tab and disabled
+- **AND** its description and tooltip show the required Chip count and CPU Cycles
 
 #### Scenario: Reaching unlock Cycles before any Chip is cleared does not unlock
 - **WHEN** the player has cleared fewer than 16 Cells in the run and reaches `CELL_ARCHITECTURE.unlockCycles` CPU Cycles
-- **THEN** `cellArchitectureUnlocked` stays false and no architecture offer is shown in the Shop tab
+- **THEN** `cellArchitectureUnlocked` stays false and the offer remains disabled
 
 #### Scenario: Completed Chip below unlock Cycles does not unlock
 - **WHEN** the run has completed at least 1 Chip and the player's CPU Cycle balance stays below `CELL_ARCHITECTURE.unlockCycles`
-- **THEN** `cellArchitectureUnlocked` stays false and no architecture offer is shown
+- **THEN** `cellArchitectureUnlocked` stays false and the offer remains disabled
 
 #### Scenario: Reaching unlock Cycles after a completed Chip unlocks the offer
 - **WHEN** the run has completed at least 1 Chip and the player reaches `cycles >= CELL_ARCHITECTURE.unlockCycles`
 - **THEN** `cellArchitectureUnlocked` becomes true
-- **AND** a blinking highlighted `Upgrade to Cell Architecture` offer appears at the top of the Shop tab
-- **AND** the flag and offer survive saving and reloading
+- **AND** the flag survives saving and reloading
 
 #### Scenario: Completing the first Chip with enough Cycles unlocks the offer
 - **WHEN** the player clears the 16th Cell of the first Chip while holding at least `CELL_ARCHITECTURE.unlockCycles` CPU Cycles
 - **THEN** that clear completes the Chip and satisfies both unlock conditions
-- **AND** `cellArchitectureUnlocked` becomes true and the architecture offer becomes available
+- **AND** `cellArchitectureUnlocked` becomes true
 
 #### Scenario: Offer stays unlocked if Cycles drop below the threshold
 - **WHEN** `cellArchitectureUnlocked` has become true and the player spends CPU Cycles so the balance drops below `CELL_ARCHITECTURE.unlockCycles`
 - **THEN** `cellArchitectureUnlocked` stays true until Reboot
-- **AND** the architecture offer remains visible in the Shop tab
+- **AND** the architecture offer remains visible and disabled in the Shop tab
 
-#### Scenario: Unaffordable offer stays visible but disabled
-- **WHEN** the offer is unlocked and the current CPU Cycle balance is below `CELL_ARCHITECTURE.unlockCost`
-- **THEN** the blinking offer is visible at the top of the Shop tab and its button is disabled
+#### Scenario: Affordable unlocked offer blinks and enables purchase
+- **WHEN** the offer is unlocked and the current CPU Cycle balance is at least `CELL_ARCHITECTURE.unlockCost`
+- **THEN** the button is enabled and displays the blinking highlight effect until clicked or Cycles drop below cost
 
 ### Requirement: Upgrade to Cell Architecture purchase
 Activating the offer SHALL spend `CELL_ARCHITECTURE.unlockCost` CPU Cycles and SHALL switch the active tier to `cell`. On purchase the game SHALL remove every active bit pulse (Normal, Blast and temporary Piercing), SHALL create exactly 1 initial Cell Pulse, and SHALL build the current Chip as a 4 by 4 board of 16 Cells. The offer SHALL no longer appear. The Shop tab SHALL hide every bit-pulse group and the temporary Piercing area, SHALL keep Manual Click upgrades, and SHALL show the `Cell Pulses` group. If the balance is insufficient the purchase SHALL leave tier, pulses, board, balance and shop unchanged.

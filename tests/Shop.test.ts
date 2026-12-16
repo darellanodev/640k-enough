@@ -182,6 +182,26 @@ describe('Shop progressive unlocking', () => {
     expect(shop.buy('piercingPulseDamage')).toBe(true);
     expect(game.spend).toHaveBeenCalledTimes(1);
   });
+
+  it('shows Cell Pulses and Manual Click in the cell tier and hides bit pulse groups', () => {
+    const game = makeShopGame({
+      state: { cycles: 1_000_000, architectureTier: 'cell' } as unknown as ShopGame['state'],
+    });
+    const shop = new Shop(game);
+
+    const ids = shop.getItems().map((item) => item.id);
+    expect(ids).toEqual([
+      'extraCellPulse',
+      'cellPulseDamage',
+      'cellPulseSpeed',
+      'cellPulseSize',
+      'clickSize',
+      'clickBonus',
+    ]);
+    expect(shop.buy('extraPulse')).toBe(false);
+    expect(shop.buy('extraCellPulse')).toBe(true);
+    expect(game.addCellPulse).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Shop.reset', () => {

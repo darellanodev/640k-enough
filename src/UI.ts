@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
+  CELL_ARCHITECTURE,
   CHIP_TOAST,
   DEBUG_MODE,
   MAP,
@@ -21,8 +22,16 @@ import type { AchievementItem } from './Achievements.js';
 import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
-import type { ChipClearedEvent, HudState, MapData, PulseType, TemporaryPiercingItem, VictorySummary } from './types.js';
-import { createPulseSprite, get2d } from './PixelArt.js';
+import type {
+  ArchitectureOffer,
+  ChipClearedEvent,
+  HudState,
+  MapData,
+  PulseType,
+  TemporaryPiercingItem,
+  VictorySummary,
+} from './types.js';
+import { createCellPulseSprite, createPulseSprite, get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
 import { formatDuration } from './Offline.js';
 import type { OfflineResult } from './Offline.js';
@@ -60,7 +69,7 @@ interface ShopRow {
   price: HTMLElement;
 }
 
-type ShopSection = 'permanent' | 'temporary' | 'manualClick';
+type ShopSection = 'permanent' | 'temporary' | 'cellPulses' | 'manualClick';
 
 // Only the three main pulse purchases carry a pulse icon.
 const PULSE_ICON_TYPE: Partial<Record<UpgradeId, PulseType>> = {
@@ -191,6 +200,13 @@ export class UI {
   onDebugUnlockCellArchitecture: (() => void) | null = null;
   lastPrestigeState: HudState | null = null;
   lastPrestigePreview: PrestigePreview | null = null;
+  architectureOfferButton = byId<HTMLButtonElement>('architecture-offer');
+  architectureOfferName = byId('architecture-offer-name');
+  architectureOfferDescription = byId('architecture-offer-description');
+  architectureOfferPrice = byId('architecture-offer-price');
+  onBuyArchitecture: (() => void) | null = null;
+  lastArchitectureOffer: ArchitectureOffer | null = null;
+  temporariesSection = byId('temporaries-section');
   shopList = byId('shop-list');
   shopManualList = byId('shop-manual-list');
   piercingShopList = byId('piercing-shop-list');
@@ -319,6 +335,7 @@ export class UI {
     this.titleNew.classList.remove('confirm');
     this.updateShopText(this.lastShopItems);
     this.updateShop(this.lastShopItems);
+    if (this.lastArchitectureOffer) this.renderArchitectureOffer(this.lastArchitectureOffer);
     this.createAchievements(this.lastAchievementItems);
     this.setTitleRecord(this.lastRecord);
     if (this.mapData && this.memoryMapDialog.open) this.renderMap();
@@ -1031,6 +1048,64 @@ export class UI {
     this.cycles.textContent = formatNumber(state.cycles);
     this.lastPrestigeState = state;
     this.renderPrestige(state);
+    this.renderArchitectureOffer(this.deriveArchitectureOffer(state));
+  }
+
+  bindArchitectureOffer(onBuy: () => void): void {
+    this.onBuyArchitecture = onBuy;
+    this.architectureOfferButton.addEventListener('click', () => this.onBuyArchitecture?.());
+  }
+
+  private deriveArchitectureOffer(state: HudState, items = this.lastShopItems): ArchitectureOffer {
+    const inCellTier = state.architectureTier === 'cell' || items.some((item) => item.group === 'cellPulse');
+    const visible = !inCellTier && state.architectureTier === 'bit';
+    const clearedCells = state.finished ? TOTAL_SECTORS : state.sector - 1;
+    const chipsCleared = Math.floor(clearedCells / MAP.cellsPerChip);
+    const unlocked =
+      state.cellArchitectureUnlocked ||
+      (chipsCleared >= CELL_ARCHITECTURE.minChipsCleared && state.cycles >= CELL_ARCHITECTURE.unlockCycles);
+    return {
+      visible,
+      unlocked,
+      affordable: visible && unlocked && state.cycles >= CELL_ARCHITECTURE.unlockCost,
+      price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
+    };
+  }
+
+  renderArchitectureOffer(offer: ArchitectureOffer): void {
+    this.lastArchitectureOffer = offer;
+    this.architectureOfferButton.hidden = !offer.visible;
+    if (!offer.visible) {
+      this.architectureOfferButton.disabled = true;
+      this.architectureOfferButton.classList.remove('is-unlocked');
+      this.architectureOfferButton.classList.remove('is-ready');
+      return;
+    }
+
+    const text = messages().shop.architecture;
+    const params = {
+      chips: formatNumber(offer.chipsCleared),
+      requiredChips: formatNumber(offer.requiredChips),
+      unlockCycles: formatNumber(offer.unlockCycles),
+      price: formatNumber(offer.price),
+    };
+    const ready = offer.unlocked && offer.affordable;
+    this.architectureOfferName.textContent = text.name;
+    this.architectureOfferPrice.textContent = formatNumber(offer.price);
+    this.architectureOfferDescription.textContent = offer.unlocked
+      ? text.description
+      : interpolate(text.lockedDescription, params);
+    this.architectureOfferButton.title = ready
+      ? interpolate(text.readyTitle, params)
+      : offer.unlocked
+        ? interpolate(text.unaffordableTitle, params)
+        : interpolate(text.lockedTitle, params);
+    this.architectureOfferButton.disabled = !ready;
+    this.architectureOfferButton.classList.toggle('is-unlocked', offer.unlocked);
+    this.architectureOfferButton.classList.toggle('is-ready', ready);
   }
 
   bindTemporaryPiercing(onBuy: () => void, onAutoBuy: (enabled: boolean) => void): void {
@@ -1057,7 +1132,7 @@ export class UI {
   // Create the buttons once. onBuy(id) is called on click.
   // Layout: Permanent Pulses in shopList, Piercing subs inside the
   // Temporaries block, and Manual Click in its own list after it.
-  createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void): void {
+  createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void, offer?: ArchitectureOffer): void {
     this.shopOnBuy = onBuy;
     this.shopVisibleKey = visibleShopKey(items);
     this.shopList.replaceChildren();
@@ -1081,7 +1156,13 @@ export class UI {
       const price = createText('span', '', 'price');
       const iconType = PULSE_ICON_TYPE[item.id];
       // Two lines: name and price, then description and level.
-      if (iconType) {
+      if (item.id === 'extraCellPulse') {
+        button.className = 'has-pulse-icon';
+        const icon = createCellPulseSprite();
+        icon.className = 'pulse-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        button.prepend(icon);
+      } else if (iconType) {
         button.className = 'has-pulse-icon';
         const icon = createPulseSprite(iconType);
         icon.className = 'pulse-icon';
@@ -1098,10 +1179,15 @@ export class UI {
       this.shopButtons.set(item.id, { button, name, description, level, price });
     };
 
-    appendHeading(this.shopList, 'permanent');
+    const isCellTier = items.some((item) => item.group === 'cellPulse');
+    this.temporariesSection.hidden = isCellTier;
+    appendHeading(this.shopList, isCellTier ? 'cellPulses' : 'permanent');
     for (const item of items) {
       if (item.group === 'piercing' || item.id === 'clickSize' || item.id === 'clickBonus') continue;
-      appendRow(this.shopList, item, item.group === 'normal' || item.group === 'blast');
+      const nested = isCellTier
+        ? item.id !== 'extraCellPulse'
+        : item.group === 'normal' || item.group === 'blast';
+      appendRow(this.shopList, item, nested);
     }
     for (const item of items) {
       if (item.group !== 'piercing') continue;
@@ -1112,16 +1198,15 @@ export class UI {
       if (item.id !== 'clickSize' && item.id !== 'clickBonus') continue;
       appendRow(this.shopManualList, item, false);
     }
-    this.lastShopItems = items;
-    this.updateShop(items);
+    this.updateShop(items, offer);
   }
 
   // Only change text, so buttons are never replaced while the player clicks.
   // A newly unlocked group changes the visible set, so rebuild just then.
-  updateShop(items: ShopItem[]): void {
+  updateShop(items: ShopItem[], offer?: ArchitectureOffer): void {
     const visibleKey = visibleShopKey(items);
     if (this.shopOnBuy && visibleKey !== this.shopVisibleKey) {
-      this.createShop(items, this.shopOnBuy);
+      this.createShop(items, this.shopOnBuy, offer);
       return;
     }
     this.shopVisibleKey = visibleKey;
@@ -1135,6 +1220,9 @@ export class UI {
       level.textContent = interpolate(messages().shop.level, { level: item.level });
       price.textContent = item.maxed ? messages().shop.max : formatNumber(item.price);
     }
+    const nextOffer =
+      offer ?? (this.lastPrestigeState ? this.deriveArchitectureOffer(this.lastPrestigeState, items) : this.lastArchitectureOffer);
+    if (nextOffer) this.renderArchitectureOffer(nextOffer);
   }
 
   // Refresh the localized shop name and description without recreating buttons.

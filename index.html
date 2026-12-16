@@ -88,8 +88,13 @@
 
         <section id="shop-panel" role="tabpanel" aria-labelledby="shop-tab">
           <p class="shop-note" data-i18n="shop.pricesNote">Prices in CPU Cycles.</p>
+          <button type="button" id="architecture-offer" class="architecture-offer" disabled>
+            <strong id="architecture-offer-name"></strong>
+            <span id="architecture-offer-price" class="price"></span>
+            <span id="architecture-offer-description" class="architecture-offer-desc"></span>
+          </button>
           <ul id="shop-list"></ul>
-          <div class="temporaries">
+          <div id="temporaries-section" class="temporaries">
             <div class="temporaries-head">
               <h3 id="temporaries-title" data-i18n="shop.sections.temporary">Temporary Pulses</h3>
               <label class="toggle" for="autobuy-piercing">

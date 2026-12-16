@@ -393,6 +393,48 @@ strong {
   cursor: default;
 }
 
+.shop button[hidden],
+.temporaries[hidden] {
+  display: none;
+}
+
+.shop .architecture-offer {
+  margin-top: 8px;
+}
+
+.shop .architecture-offer-desc {
+  grid-column: 1 / -1;
+  text-align: left;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.15;
+}
+
+.shop .architecture-offer.is-unlocked {
+  border-color: var(--star);
+}
+
+.shop .architecture-offer.is-ready {
+  border-color: var(--star);
+  background: rgba(242, 204, 96, 0.1);
+  animation: architecture-blink 1s steps(1) infinite;
+}
+
+.shop .architecture-offer.is-ready strong {
+  color: var(--star);
+}
+
+.shop .architecture-offer.is-ready .architecture-offer-desc {
+  color: var(--text);
+}
+
+@keyframes architecture-blink {
+  50% {
+    border-color: var(--accent);
+    background: rgba(52, 199, 150, 0.12);
+  }
+}
+
 /* Buttons with a pulse icon get a narrow first column for the sprite. */
 .shop button.has-pulse-icon {
   grid-template-columns: 24px 1fr auto;
@@ -1109,7 +1151,8 @@ button.map-card:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .map-here-label {
+  .map-here-label,
+  .shop .architecture-offer.is-ready {
     animation: none;
   }
 

@@ -128,10 +128,20 @@ export class Shop {
     return true;
   }
 
+  isUpgradeVisible(upgrade: Upgrade): boolean {
+    if (
+      this.game.state.architectureTier === 'cell' &&
+      (upgrade.id === 'extraPulse' || upgrade.id === 'explosivePulse')
+    ) {
+      return false;
+    }
+    return this.isGroupUnlocked(upgrade.group);
+  }
+
   // Returns true if the purchase worked.
   buy(id: UpgradeId): boolean {
     const upgrade = UPGRADES.find((item) => item.id === id);
-    if (!upgrade || !this.isGroupUnlocked(upgrade.group) || this.levels[id] >= upgrade.maxLevel) return false;
+    if (!upgrade || !this.isUpgradeVisible(upgrade) || this.levels[id] >= upgrade.maxLevel) return false;
     if (!this.game.spend(this.getPrice(upgrade))) return false;
 
     this.levels[id]++;
@@ -237,7 +247,7 @@ export class Shop {
     const byId = new Map(UPGRADES.map((upgrade) => [upgrade.id, upgrade]));
     const visible = DISPLAY_ORDER.flatMap((id) => {
       const upgrade = byId.get(id);
-      return upgrade && this.isGroupUnlocked(upgrade.group) ? [upgrade] : [];
+      return upgrade && this.isUpgradeVisible(upgrade) ? [upgrade] : [];
     });
     return visible.map((upgrade) => {
       const level = this.levels[upgrade.id];

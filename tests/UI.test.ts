@@ -32,6 +32,7 @@ class FakeElement {
   disabled = false;
   tabIndex = 0;
   className = '';
+  title = '';
   width = 0;
   height = 0;
   // Fake canvas 2d context so PixelArt sprites can be created in tests.
@@ -807,5 +808,127 @@ describe('UI victory modal', () => {
 
     expect(continued).toBe(1);
     expect(newGames).toBe(0);
+  });
+});
+
+describe('UI Cell Architecture offer', () => {
+  it('stays visible and disabled with requirement text at start, then enables and blinks reactively in updateShop', async () => {
+    const { UI } = await import('../src/UI.js');
+    const { Shop } = await import('../src/Shop.js');
+    const { CELL_ARCHITECTURE, MAP } = await import('../src/config.js');
+    const i18n = await import('../src/i18n.js');
+    i18n.setLocale('en');
+
+    const shopGame = {
+      state: { cycles: 0, architectureTier: 'bit' as const },
+      spend: vi.fn(() => true),
+      addPulse: vi.fn(),
+      addCellPulse: vi.fn(),
+      setPulseSpeed: vi.fn(),
+      setPulseDamage: vi.fn(),
+      setPulseRadius: vi.fn(),
+      setCellPulseSpeed: vi.fn(),
+      setCellPulseDamage: vi.fn(),
+      setCellPulseRadius: vi.fn(),
+      setUpgradeLevels: vi.fn(),
+      clickSize: 0,
+      clickBonus: 0,
+      piercingUnlocked: false,
+    };
+    const shop = new Shop(shopGame as unknown as ConstructorParameters<typeof Shop>[0]);
+
+    const ui = new UI() as unknown as {
+      createShop: (items: ReturnType<typeof shop.getItems>, onBuy: () => void) => void;
+      update: (state: HudState) => void;
+      updateShop: (items: ReturnType<typeof shop.getItems>, offer?: unknown) => void;
+      bindArchitectureOffer: (onBuy: () => void) => void;
+      applyLanguage: (locale: 'en' | 'es') => void;
+      architectureOfferButton: FakeElement;
+      architectureOfferName: FakeElement;
+      architectureOfferDescription: FakeElement;
+      architectureOfferPrice: FakeElement;
+      temporariesSection: FakeElement;
+      shopList: FakeElement;
+    };
+
+    let bought = 0;
+    ui.bindArchitectureOffer(() => { bought++; });
+    ui.createShop(shop.getItems(), () => {});
+
+    // 1. Start of run: visible in bit tier, disabled, locked description & tooltip.
+    ui.update(hudState({ sector: 1, cycles: 0, architectureTier: 'bit', cellArchitectureUnlocked: false }));
+    ui.updateShop(shop.getItems());
+
+    expect(ui.architectureOfferButton.hidden).toBe(false);
+    expect(ui.architectureOfferButton.disabled).toBe(true);
+    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(false);
+    expect(ui.architectureOfferButton.classList.contains('is-unlocked')).toBe(false);
+    expect(ui.architectureOfferName.textContent).toBe('Upgrade to Cell Architecture');
+    expect(ui.architectureOfferDescription.textContent).toContain('Requires 1 Chip cleared (0/1)');
+    expect(ui.architectureOfferDescription.textContent).toContain('12,000 Cycles');
+    expect(ui.architectureOfferButton.title).toContain('0/1');
+    expect(ui.architectureOfferButton.title).toContain('15,000');
+
+    // Language switch updates locked copy immediately.
+    i18n.setLocale('es');
+    ui.applyLanguage('es');
+    expect(ui.architectureOfferName.textContent).toBe('Mejorar a Arquitectura de Celda');
+    expect(ui.architectureOfferDescription.textContent).toContain('Requiere 1 Chip limpio (0/1)');
+    i18n.setLocale('en');
+    ui.applyLanguage('en');
+
+    // 2. Requirements met (1 Chip cleared, Cycles >= unlockCost): updateShop enables and blinks without rebuilding DOM.
+    const listChildrenBefore = [...ui.shopList.children];
+    ui.update(
+      hudState({
+        sector: MAP.cellsPerChip + 1,
+        cycles: CELL_ARCHITECTURE.unlockCost,
+        architectureTier: 'bit',
+        cellArchitectureUnlocked: true,
+      }),
+    );
+    ui.updateShop(shop.getItems());
+
+    expect(ui.shopList.children).toEqual(listChildrenBefore);
+    expect(ui.architectureOfferButton.hidden).toBe(false);
+    expect(ui.architectureOfferButton.disabled).toBe(false);
+    expect(ui.architectureOfferButton.classList.contains('is-unlocked')).toBe(true);
+    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(true);
+    expect(ui.architectureOfferDescription.textContent).toBe(i18n.messages().shop.architecture.description);
+
+    ui.architectureOfferButton.dispatch('click');
+    expect(bought).toBe(1);
+
+    // 3. Unlocked but Cycles spent below cost: stays visible, disabled, and stops blinking.
+    ui.update(
+      hudState({
+        sector: MAP.cellsPerChip + 1,
+        cycles: 500,
+        architectureTier: 'bit',
+        cellArchitectureUnlocked: true,
+      }),
+    );
+    ui.updateShop(shop.getItems());
+    expect(ui.architectureOfferButton.hidden).toBe(false);
+    expect(ui.architectureOfferButton.disabled).toBe(true);
+    expect(ui.architectureOfferButton.classList.contains('is-unlocked')).toBe(true);
+    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(false);
+
+    // 4. Migrated to cell tier: offer and temporaries hide, Cell Pulses section appears.
+    shopGame.state.architectureTier = 'cell' as unknown as 'bit';
+    ui.update(
+      hudState({
+        sector: MAP.cellsPerChip + 1,
+        cycles: 0,
+        architectureTier: 'cell',
+        cellArchitectureUnlocked: true,
+      }),
+    );
+    ui.updateShop(shop.getItems());
+
+    expect(ui.architectureOfferButton.hidden).toBe(true);
+    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(false);
+    expect(ui.temporariesSection.hidden).toBe(true);
+    expect(ui.shopList.children[0]?.textContent).toBe('Cell Pulses');
   });
 });

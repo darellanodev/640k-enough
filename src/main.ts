@@ -191,13 +191,20 @@ function newGame(): void {
 
 function refresh(state = game.getState()) {
   ui.update(state);
-  ui.updateShop(shop.getItems());
+  ui.updateShop(shop.getItems(), game.getArchitectureOffer());
   ui.updateTemporaryPiercing(game.getTemporaryPiercingItem(), game.state.autoBuyPiercing);
 }
 
 ui.setVersion(__APP_VERSION__);
 ui.createShop(shop.getItems(), (id) => {
   if (shop.buy(id)) {
+    sound.play('buy');
+    refresh();
+    save();
+  }
+});
+ui.bindArchitectureOffer(() => {
+  if (game.buyCellArchitecture()) {
     sound.play('buy');
     refresh();
     save();

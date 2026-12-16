@@ -667,11 +667,18 @@ export class Game {
   }
 
   getArchitectureOffer(): ArchitectureOffer {
-    const visible = this.state.architectureTier === 'bit' && this.state.cellArchitectureUnlocked;
+    const visible = this.state.architectureTier === 'bit';
+    const clearedCells = this.state.finished ? TOTAL_SECTORS : this.state.sector - 1;
+    const chipsCleared = Math.floor(clearedCells / MAP.cellsPerChip);
+    const unlocked = this.state.cellArchitectureUnlocked;
     return {
       visible,
-      affordable: visible && this.state.cycles >= CELL_ARCHITECTURE.unlockCost,
+      unlocked,
+      affordable: visible && unlocked && this.state.cycles >= CELL_ARCHITECTURE.unlockCost,
       price: CELL_ARCHITECTURE.unlockCost,
+      chipsCleared,
+      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
     };
   }
 
