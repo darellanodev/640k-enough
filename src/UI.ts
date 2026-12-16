@@ -199,6 +199,8 @@ export class UI {
   temporaryCount = byId('temporary-piercing-count');
   autoBuyPiercing = byId<HTMLInputElement>('autobuy-piercing');
   version = byId('version');
+  titleBadge = byId('title-badge');
+  appVersion = '';
   achievementList = byId('achievement-list');
   toastContainer = byId('toast-container');
   achievementRows = new Map<string, AchievementRow>();
@@ -263,7 +265,7 @@ export class UI {
   localizeStatic(): void {
     for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
       const value = lookup(messages(), el.dataset.i18n ?? '');
-      if (value !== null) el.textContent = value;
+      if (value !== null) el.textContent = interpolate(value, { version: this.appVersion });
     }
     for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
       const value = lookup(messages(), el.dataset.i18nAria ?? '');
@@ -993,7 +995,9 @@ export class UI {
   }
 
   setVersion(version: string): void {
+    this.appVersion = version;
     this.version.textContent = interpolate(messages().meta.version, { version });
+    this.titleBadge.textContent = interpolate(messages().title.badge, { version });
   }
 
   update(state: HudState): void {
