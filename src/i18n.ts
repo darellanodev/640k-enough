@@ -63,8 +63,8 @@ const en = {
     cards: {
       bit: { name: 'Bit Architecture', description: 'The classic 32 x 24 board of 512 bits.' },
       cell: { name: 'Cell Architecture', description: 'A 4 x 4 Chip of 16 Cells. Unlocks Cell Pulses.' },
-      chip: { name: 'Chip Architecture', description: 'An 8 x 8 Chip of 64 Chips. Unlocks Chip Pulses.' },
-      bank: { name: 'Bank Architecture', description: 'A 5 x 2 Bank of 10 Banks. Unlocks Bank Pulses.' },
+      chip: { name: 'Chip Architecture', description: 'An 8 x 8 Bank of 64 Chips. Unlocks Chip Pulses.' },
+      bank: { name: 'Bank Architecture', description: 'A 5 x 2 System with 10 Banks. Unlocks Bank Pulses.' },
     },
     states: {
       completed: 'Completed',
@@ -353,8 +353,8 @@ const es: Messages = {
     cards: {
       bit: { name: 'Arquitectura de bit', description: 'El tablero clásico de 32 x 24 con 512 bits.' },
       cell: { name: 'Arquitectura de celda', description: 'Un Chip de 4 x 4 con 16 Celdas. Desbloquea Pulsos de celda.' },
-      chip: { name: 'Arquitectura de chip', description: 'Un Chip de 8 x 8 con 64 Chips. Desbloquea Pulsos de chip.' },
-      bank: { name: 'Arquitectura de banco', description: 'Un Banco de 5 x 2 con 10 Bancos. Desbloquea Pulsos de banco.' },
+      chip: { name: 'Arquitectura de chip', description: 'Un Banco de 8 x 8 con 64 Chips. Desbloquea Pulsos de chip.' },
+      bank: { name: 'Arquitectura de banco', description: 'Un Sistema de 5 x 2 con 10 Bancos. Desbloquea Pulsos de banco.' },
     },
     states: {
       completed: 'Completado',

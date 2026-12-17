@@ -923,6 +923,24 @@ describe('Architecture tiers', () => {
     expect(last.tierGrid.aliveCount).toBe(1);
   });
 
+  it('activates the Bank tier mid-game with 3 completed Banks and verifies alive Banks and pulse', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = 3 * MAP.cellsPerChip * MAP.chipsPerBank + 1;
+    game.debugSetTier('bank');
+
+    expect(game.tierGrid.units).toHaveLength(10);
+    expect(game.tierGrid.aliveCount).toBe(7);
+
+    const aliveBanks = game.tierGrid.units.filter((unit) => unit.alive);
+    expect(aliveBanks).toHaveLength(7);
+
+    expect(game.pulses).toHaveLength(1);
+    expect(game.pulses[0]?.scale).toBe('bank');
+    expect(game.pulses[0]?.x).toBeGreaterThan(0);
+    expect(game.pulses[0]?.y).toBeGreaterThan(0);
+  });
+
   it('wins from the Bank tier by clearing Bank B09', () => {
     const tracked = makeTrackedGame();
     const { game } = tracked;

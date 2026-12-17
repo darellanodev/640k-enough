@@ -218,6 +218,7 @@ npm run preview    # serve the production build
 | **0.27.2** (done) | Larger, slower pixel confetti around the Chip toast card and a 13.5 second toast |
 | **0.28.0** (done) | Full architecture tiers: Bit, Cell, Chip and Bank boards, tier pulses and shop groups, Architecture tab, format 14 saves and tier-aware offline and Reboot |
 | **0.28.1** (done) | Debug Tools Complete Chip and Complete Bank buttons below Complete Cell |
+| **0.28.2** (done) | Fixed bank tier board rendering (missing 'B' glyph in PixelArt GLYPHS crashed TierBlock.draw, causing black canvas in bank tier). Fixed architecture description typos in EN/ES. Added integration test for Bank tier activation mid-game. |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
@@ -229,6 +230,20 @@ npm run preview    # serve the production build
 - Each button jumps past the current Chip (16 Cells) or Bank (1,024 Cells) in
   any architecture tier, refreshes the active board and triggers the normal
   achievements, unlocks and victory check.
+
+### 0.28.2
+
+- Fixed bank tier board rendering: missing 'B' glyph in PixelArt GLYPHS crashed
+  TierBlock.draw inside redrawCache, causing the play canvas to go completely
+  black/empty when architectureTier === 'bank' (B00-B09 units not drawn).
+- Fixed architecture description typos in EN/ES: Chip Architecture changed
+  "Un Chip de 8 x 8 con 64 Chips" → "Un Banco de 8 x 8 con 64 Chips"; Bank
+  Architecture changed "Un Banco de 5 x 2 con 10 Bancos" → "Un Sistema de 5 x 2
+  con 10 Bancos". English equivalents also updated ("An 8 × 8 Bank of 64
+  Chips", "A 5 × 2 System with 10 Banks").
+- Added integration test verifying 7 alive Banks in the 5x2 grid and at least
+  1 active Bank Pulse when activating the Bank tier mid-game with 3 completed
+  Banks.
 
 ### 0.28.0
 
