@@ -84,7 +84,9 @@ Simulación ejecutada con la lógica real de `src/config.ts`, `src/Grid.ts`, `sr
 
 ---
 
-## 4. Propuesta de ajuste en `src/config.ts`
+## 4. Propuesta de ajuste en `src/config.ts` (Aplicado en v0.28.3)
+
+> **Estado**: Ajustes aplicados en `src/config.ts` (y descripciones en `src/i18n.ts`), junto con la corrección de vida parcial en `src/TierGrid.ts`, en la versión `0.28.3`.
 
 Objetivo: que una primera partida óptima ("Greedy Tier-Up") dure **entre 30 y 60 minutos (~40 min)**, con progresión fluida en las 4 capas y entrando en `Bank` con **~6 Bancos completos por delante** (`B04`–`B09`).
 

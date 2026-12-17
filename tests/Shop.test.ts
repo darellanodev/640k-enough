@@ -1,7 +1,7 @@
 ﻿import { describe, it, expect, vi } from 'vitest';
 import { Shop } from '../src/Shop.js';
 import type { ShopGame } from '../src/Shop.js';
-import { BANK_ARCHITECTURE, CHIP_ARCHITECTURE, PULSE, UPGRADES } from '../src/config.js';
+import { BANK_ARCHITECTURE, CELL_ARCHITECTURE, CHIP_ARCHITECTURE, PULSE, UPGRADES } from '../src/config.js';
 
 const extraPulse = UPGRADES.find((upgrade) => upgrade.id === 'extraPulse');
 if (!extraPulse) throw new Error('The extraPulse upgrade is missing from config.ts');
@@ -280,6 +280,32 @@ describe('Shop progressive unlocking', () => {
         BANK_ARCHITECTURE.pulse.radius + BANK_ARCHITECTURE.radiusPerLevel,
       ),
     );
+  });
+});
+
+describe('Shop architecture rebalance', () => {
+  it('uses the rebalanced architecture tiers and Bank upgrade base prices', () => {
+    expect(CELL_ARCHITECTURE.pulse.damage).toBe(150);
+    expect(CELL_ARCHITECTURE.pulse.speed).toBe(360);
+    expect(CELL_ARCHITECTURE.damagePerLevel).toBe(30);
+
+    expect(CHIP_ARCHITECTURE.unlockCycles).toBe(750_000);
+    expect(CHIP_ARCHITECTURE.unlockCost).toBe(900_000);
+    expect(CHIP_ARCHITECTURE.pulse.damage).toBe(1800);
+    expect(CHIP_ARCHITECTURE.pulse.speed).toBe(340);
+    expect(CHIP_ARCHITECTURE.damagePerLevel).toBe(350);
+
+    expect(BANK_ARCHITECTURE.unlockCycles).toBe(4_800_000);
+    expect(BANK_ARCHITECTURE.unlockCost).toBe(6_000_000);
+    expect(BANK_ARCHITECTURE.pulse.damage).toBe(24_000);
+    expect(BANK_ARCHITECTURE.pulse.speed).toBe(320);
+    expect(BANK_ARCHITECTURE.damagePerLevel).toBe(4500);
+
+    const priceOf = (id: string) => UPGRADES.find((item) => item.id === id)?.basePrice;
+    expect(priceOf('extraBankPulse')).toBe(2_500_000);
+    expect(priceOf('bankPulseDamage')).toBe(1_200_000);
+    expect(priceOf('bankPulseSpeed')).toBe(900_000);
+    expect(priceOf('bankPulseSize')).toBe(1_400_000);
   });
 });
 

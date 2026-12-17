@@ -93,6 +93,28 @@ describe('TierGrid', () => {
     expect(bank.aliveCount).toBe(7);
   });
 
+  it('assigns remaining health instead of maxHealth to partially cleared units', () => {
+    const fullChip = new TierGrid('chip');
+    fullChip.generate(1, seeded(7));
+    const partialChip = new TierGrid('chip');
+    partialChip.generate(9, seeded(7));
+
+    const chipUnit = partialChip.units[0];
+    if (!chipUnit) throw new Error('Expected a Chip unit');
+    expect(chipUnit.alive).toBe(true);
+    expect(chipUnit.maxHealth).toBe(fullChip.units[0]?.maxHealth);
+    expect(chipUnit.health).toBeGreaterThan(0);
+    expect(chipUnit.health).toBeLessThan(chipUnit.maxHealth);
+
+    const bank = new TierGrid('bank');
+    bank.generate(3 * 1024 + 513, seeded(11));
+    const partialBank = bank.units[3];
+    if (!partialBank) throw new Error('Expected a Bank unit');
+    expect(partialBank.alive).toBe(true);
+    expect(partialBank.health).toBeGreaterThan(0);
+    expect(partialBank.health).toBeLessThan(partialBank.maxHealth);
+  });
+
   it('places shields where the tier config has them and none in the Bank tier', () => {
     const chip = new TierGrid('chip');
     chip.generate(1, () => 0);

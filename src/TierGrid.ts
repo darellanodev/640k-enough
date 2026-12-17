@@ -227,8 +227,8 @@ export class TierGrid {
         stats.reward,
         pattern,
       );
+      unit.health = stats.health;
       if (stats.cleared) {
-        unit.health = 0;
         unit.rewarded = true;
       }
       this.units.push(unit);
