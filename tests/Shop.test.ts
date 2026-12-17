@@ -1,7 +1,7 @@
 ﻿import { describe, it, expect, vi } from 'vitest';
 import { Shop } from '../src/Shop.js';
 import type { ShopGame } from '../src/Shop.js';
-import { PULSE, UPGRADES } from '../src/config.js';
+import { BANK_ARCHITECTURE, CHIP_ARCHITECTURE, PULSE, UPGRADES } from '../src/config.js';
 
 const extraPulse = UPGRADES.find((upgrade) => upgrade.id === 'extraPulse');
 if (!extraPulse) throw new Error('The extraPulse upgrade is missing from config.ts');
@@ -12,16 +12,24 @@ function createShop(game: ShopGame = {} as ShopGame): Shop {
 
 function makeShopGame(overrides: Partial<ShopGame> = {}): ShopGame {
   return {
-    state: { cycles: 1_000_000, pulses: 1 },
+    state: { cycles: 1_000_000, pulses: 1, architectureTier: 'bit' },
     spend: vi.fn(() => true),
     addPulse: vi.fn(),
     addCellPulse: vi.fn(),
+    addChipPulse: vi.fn(),
+    addBankPulse: vi.fn(),
     setPulseSpeed: vi.fn(),
     setPulseDamage: vi.fn(),
     setPulseRadius: vi.fn(),
     setCellPulseSpeed: vi.fn(),
     setCellPulseDamage: vi.fn(),
     setCellPulseRadius: vi.fn(),
+    setChipPulseSpeed: vi.fn(),
+    setChipPulseDamage: vi.fn(),
+    setChipPulseRadius: vi.fn(),
+    setBankPulseSpeed: vi.fn(),
+    setBankPulseDamage: vi.fn(),
+    setBankPulseRadius: vi.fn(),
     setUpgradeLevels: vi.fn(),
     clickSize: 0,
     clickBonus: 0,
@@ -52,16 +60,24 @@ describe('Shop.getPrice', () => {
 describe('Shop per-type upgrades', () => {
   it('applies damage, speed and size only to the matching pulse type', () => {
     const game = {
-      state: { cycles: 0, pulses: 1 },
+      state: { cycles: 0, pulses: 1, architectureTier: 'bit' },
       spend: vi.fn(() => true),
       addPulse: vi.fn(),
-    addCellPulse: vi.fn(),
+      addCellPulse: vi.fn(),
+      addChipPulse: vi.fn(),
+      addBankPulse: vi.fn(),
       setPulseSpeed: vi.fn(),
       setPulseDamage: vi.fn(),
       setPulseRadius: vi.fn(),
-    setCellPulseSpeed: vi.fn(),
-    setCellPulseDamage: vi.fn(),
-    setCellPulseRadius: vi.fn(),
+      setCellPulseSpeed: vi.fn(),
+      setCellPulseDamage: vi.fn(),
+      setCellPulseRadius: vi.fn(),
+      setChipPulseSpeed: vi.fn(),
+      setChipPulseDamage: vi.fn(),
+      setChipPulseRadius: vi.fn(),
+      setBankPulseSpeed: vi.fn(),
+      setBankPulseDamage: vi.fn(),
+      setBankPulseRadius: vi.fn(),
       setUpgradeLevels: vi.fn(),
       clickSize: 0,
       clickBonus: 0,
@@ -85,16 +101,24 @@ describe('Shop per-type upgrades', () => {
 
   it('applies permanent unlock upgrades by adding a pulse of that type', () => {
     const game = {
-      state: { cycles: 0, pulses: 1 },
+      state: { cycles: 0, pulses: 1, architectureTier: 'bit' },
       spend: vi.fn(() => true),
       addPulse: vi.fn(),
-    addCellPulse: vi.fn(),
+      addCellPulse: vi.fn(),
+      addChipPulse: vi.fn(),
+      addBankPulse: vi.fn(),
       setPulseSpeed: vi.fn(),
       setPulseDamage: vi.fn(),
       setPulseRadius: vi.fn(),
-    setCellPulseSpeed: vi.fn(),
-    setCellPulseDamage: vi.fn(),
-    setCellPulseRadius: vi.fn(),
+      setCellPulseSpeed: vi.fn(),
+      setCellPulseDamage: vi.fn(),
+      setCellPulseRadius: vi.fn(),
+      setChipPulseSpeed: vi.fn(),
+      setChipPulseDamage: vi.fn(),
+      setChipPulseRadius: vi.fn(),
+      setBankPulseSpeed: vi.fn(),
+      setBankPulseDamage: vi.fn(),
+      setBankPulseRadius: vi.fn(),
       setUpgradeLevels: vi.fn(),
       clickSize: 0,
       clickBonus: 0,
@@ -202,21 +226,84 @@ describe('Shop progressive unlocking', () => {
     expect(shop.buy('extraCellPulse')).toBe(true);
     expect(game.addCellPulse).toHaveBeenCalledTimes(1);
   });
+
+  it('shows Chip Pulses and hides bit and Cell groups in the chip tier', () => {
+    const game = makeShopGame({
+      state: { cycles: 1_000_000, architectureTier: 'chip' } as unknown as ShopGame['state'],
+    });
+    const shop = new Shop(game);
+
+    expect(shop.getItems().map((item) => item.id)).toEqual([
+      'extraChipPulse',
+      'chipPulseDamage',
+      'chipPulseSpeed',
+      'chipPulseSize',
+      'clickSize',
+      'clickBonus',
+    ]);
+    expect(shop.buy('extraPulse')).toBe(false);
+    expect(shop.buy('extraCellPulse')).toBe(false);
+    expect(shop.buy('extraBankPulse')).toBe(false);
+    expect(shop.buy('extraChipPulse')).toBe(true);
+    expect(game.addChipPulse).toHaveBeenCalledTimes(1);
+    expect(shop.buy('chipPulseDamage')).toBe(true);
+    expect(game.setChipPulseDamage).toHaveBeenCalledWith(
+      CHIP_ARCHITECTURE.pulse.damage + CHIP_ARCHITECTURE.damagePerLevel,
+    );
+  });
+
+  it('shows Bank Pulses and applies their typed stats in the bank tier', () => {
+    const game = makeShopGame({
+      state: { cycles: 1_000_000, architectureTier: 'bank' } as unknown as ShopGame['state'],
+    });
+    const shop = new Shop(game);
+
+    expect(shop.getItems().map((item) => item.id)).toEqual([
+      'extraBankPulse',
+      'bankPulseDamage',
+      'bankPulseSpeed',
+      'bankPulseSize',
+      'clickSize',
+      'clickBonus',
+    ]);
+    expect(shop.buy('extraChipPulse')).toBe(false);
+    expect(shop.buy('extraBankPulse')).toBe(true);
+    expect(game.addBankPulse).toHaveBeenCalledTimes(1);
+    expect(shop.buy('bankPulseSpeed')).toBe(true);
+    expect(game.setBankPulseSpeed).toHaveBeenCalledWith(
+      BANK_ARCHITECTURE.pulse.speed * (1 + BANK_ARCHITECTURE.speedPerLevel),
+    );
+    expect(shop.buy('bankPulseSize')).toBe(true);
+    expect(game.setBankPulseRadius).toHaveBeenCalledWith(
+      Math.min(
+        BANK_ARCHITECTURE.pulse.maxRadius,
+        BANK_ARCHITECTURE.pulse.radius + BANK_ARCHITECTURE.radiusPerLevel,
+      ),
+    );
+  });
 });
 
 describe('Shop.reset', () => {
   it('zeroes every level, clears click bonuses and restores base pulse stats', () => {
     const game = {
-      state: { cycles: 0, pulses: 1 },
+      state: { cycles: 0, pulses: 1, architectureTier: 'bit' },
       spend: vi.fn(() => true),
       addPulse: vi.fn(),
-    addCellPulse: vi.fn(),
+      addCellPulse: vi.fn(),
+      addChipPulse: vi.fn(),
+      addBankPulse: vi.fn(),
       setPulseSpeed: vi.fn(),
       setPulseDamage: vi.fn(),
       setPulseRadius: vi.fn(),
-    setCellPulseSpeed: vi.fn(),
-    setCellPulseDamage: vi.fn(),
-    setCellPulseRadius: vi.fn(),
+      setCellPulseSpeed: vi.fn(),
+      setCellPulseDamage: vi.fn(),
+      setCellPulseRadius: vi.fn(),
+      setChipPulseSpeed: vi.fn(),
+      setChipPulseDamage: vi.fn(),
+      setChipPulseRadius: vi.fn(),
+      setBankPulseSpeed: vi.fn(),
+      setBankPulseDamage: vi.fn(),
+      setBankPulseRadius: vi.fn(),
       setUpgradeLevels: vi.fn(),
       clickSize: 0,
       clickBonus: 0,
@@ -253,5 +340,44 @@ describe('Shop.reset', () => {
     expect(game.setPulseSpeed).toHaveBeenCalledWith('normal', PULSE.speed);
     expect(game.setPulseRadius).toHaveBeenCalledWith('normal', PULSE.radius);
     expect(game.addPulse).not.toHaveBeenCalled();
+  });
+
+  it('resets Cell, Chip and Bank levels and restores their base stats', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+
+    shop.load({
+      extraChipPulse: 1,
+      chipPulseDamage: 2,
+      chipPulseSpeed: 2,
+      chipPulseSize: 2,
+      extraBankPulse: 1,
+      bankPulseDamage: 2,
+      bankPulseSpeed: 2,
+      bankPulseSize: 2,
+    });
+    vi.clearAllMocks();
+    shop.reset();
+
+    for (const id of [
+      'extraChipPulse',
+      'chipPulseDamage',
+      'chipPulseSpeed',
+      'chipPulseSize',
+      'extraBankPulse',
+      'bankPulseDamage',
+      'bankPulseSpeed',
+      'bankPulseSize',
+    ] as const) {
+      expect(shop.levels[id]).toBe(0);
+    }
+    expect(game.setChipPulseDamage).toHaveBeenCalledWith(CHIP_ARCHITECTURE.pulse.damage);
+    expect(game.setChipPulseSpeed).toHaveBeenCalledWith(CHIP_ARCHITECTURE.pulse.speed);
+    expect(game.setChipPulseRadius).toHaveBeenCalledWith(CHIP_ARCHITECTURE.pulse.radius);
+    expect(game.setBankPulseDamage).toHaveBeenCalledWith(BANK_ARCHITECTURE.pulse.damage);
+    expect(game.setBankPulseSpeed).toHaveBeenCalledWith(BANK_ARCHITECTURE.pulse.speed);
+    expect(game.setBankPulseRadius).toHaveBeenCalledWith(BANK_ARCHITECTURE.pulse.radius);
+    expect(game.addChipPulse).not.toHaveBeenCalled();
+    expect(game.addBankPulse).not.toHaveBeenCalled();
   });
 });

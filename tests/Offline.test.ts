@@ -1,9 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { calculateOffline, formatDuration, offlineElapsedSeconds } from '../src/Offline.js';
 import type { OfflineInput, OfflinePulse } from '../src/Offline.js';
-import { BITS_PER_SECTOR, OFFLINE, TOTAL_BITS, TOTAL_SECTORS } from '../src/config.js';
+import {
+  BITS_PER_SECTOR,
+  CELL_ARCHITECTURE,
+  CHIP_ARCHITECTURE,
+  OFFLINE,
+  TIER_ARCHITECTURES,
+  TOTAL_BITS,
+  TOTAL_SECTORS,
+} from '../src/config.js';
 
 const normalPulse: OfflinePulse = { type: 'normal', speed: 420, damage: 1, radius: 6 };
+
+function tierPulse(tier: 'cell' | 'chip' | 'bank', overrides: Partial<OfflinePulse> = {}): OfflinePulse {
+  const config = TIER_ARCHITECTURES[tier];
+  return {
+    type: 'normal',
+    speed: config.pulse.speed,
+    damage: config.pulse.damage,
+    radius: config.pulse.radius,
+    tier,
+    ...overrides,
+  };
+}
+
+function tierInput(
+  tier: 'cell' | 'chip' | 'bank',
+  overrides: Partial<OfflineInput> = {},
+): OfflineInput {
+  return input({
+    tier,
+    remainingBits: 0,
+    pulses: [tierPulse(tier)],
+    ...overrides,
+  });
+}
 
 function input(overrides: Partial<OfflineInput> = {}): OfflineInput {
   return {
@@ -131,6 +163,93 @@ describe('calculateOffline', () => {
     expect(result.bitsCleared).toBeLessThan(remainingBits);
     expect(result.sectorsCleared).toBe(0);
     expect(result.finalSector).toBe(sector);
+  });
+});
+
+describe('tier offline progress', () => {
+  it('ignores pulses that do not match the active tier', () => {
+    expect(calculateOffline(3600, input({ tier: 'cell' }))).toBeNull();
+    expect(calculateOffline(3600, input({ pulses: [tierPulse('cell')], tier: 'bit' }))).toBeNull();
+    expect(calculateOffline(3600, tierInput('chip', { pulses: [tierPulse('chip', { tier: 'bank' })] }))).toBeNull();
+  });
+
+  it('clears Cells in the Cell tier and keeps bit calibration untouched', () => {
+    const base = calculateOffline(3600, input());
+    const cell = calculateOffline(3600, tierInput('cell'));
+    expect(base).not.toBeNull();
+    expect(cell).not.toBeNull();
+    if (!base || !cell) return;
+
+    expect(base.bitsCleared).toBeGreaterThan(0);
+    expect(cell.bitsCleared).toBeGreaterThan(0);
+    expect(cell.bitsLeft).toBe(TOTAL_BITS - cell.bitsCleared);
+    expect(cell.sectorsCleared).toBeGreaterThan(0);
+    expect(cell.finalSector).toBe(1 + cell.sectorsCleared);
+  });
+
+  it('clears full Chip units and Bank units in whole 16-Cell spans', () => {
+    const chip = calculateOffline(3600, tierInput('chip'));
+    expect(chip).not.toBeNull();
+    if (chip) {
+      expect(chip.bitsCleared).toBeGreaterThan(0);
+      expect(chip.bitsLeft).toBe(TOTAL_BITS - chip.bitsCleared);
+      expect(chip.sectorsCleared % CHIP_ARCHITECTURE.sectorsPerUnit).toBe(0);
+      expect(chip.finalSector).toBe(1 + chip.sectorsCleared);
+    }
+
+    const bank = calculateOffline(3600, tierInput('bank'));
+    expect(bank).not.toBeNull();
+    if (bank) {
+      expect(bank.bitsCleared).toBeGreaterThan(0);
+      expect(bank.bitsLeft).toBe(TOTAL_BITS - bank.bitsCleared);
+      expect(bank.finalSector).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('reaches the 640 KB end in any tier without passing it', () => {
+    for (const tier of ['cell', 'chip', 'bank'] as const) {
+      const config = TIER_ARCHITECTURES[tier];
+      const pulses = Array.from({ length: 32 }, () =>
+        tierPulse(tier, { speed: 100_000, damage: 100_000, radius: config.pulse.radius }),
+      );
+      const result = calculateOffline(OFFLINE.maxHours * 3600, tierInput(tier, { pulses }));
+      expect(result).not.toBeNull();
+      if (!result) continue;
+
+      expect(result.finished).toBe(true);
+      expect(result.bitsLeft).toBe(0);
+      expect(result.finalSector).toBe(TOTAL_SECTORS);
+      expect(result.bitsCleared).toBeLessThanOrEqual(TOTAL_BITS);
+    }
+  });
+
+  it('applies the prestige multiplier to tier cycles only', () => {
+    const base = calculateOffline(3600, tierInput('cell'));
+    const boosted = calculateOffline(3600, tierInput('cell', { cycleMultiplier: 2 }));
+    expect(base).not.toBeNull();
+    expect(boosted).not.toBeNull();
+    if (!base || !boosted) return;
+
+    expect(boosted.bitsCleared).toBe(base.bitsCleared);
+    expect(boosted.sectorsCleared).toBe(base.sectorsCleared);
+    expect(boosted.cyclesEarned).toBeGreaterThan(base.cyclesEarned);
+  });
+
+  it('charges only part of a unit with a weak pulse', () => {
+    const weak = tierPulse('cell', {
+      speed: 420,
+      damage: CELL_ARCHITECTURE.pulse.damage / 1000,
+      radius: 6,
+    });
+    const result = calculateOffline(600, tierInput('cell', { pulses: [weak] }));
+    expect(result).not.toBeNull();
+    if (!result) return;
+
+    expect(result.bitsCleared).toBeGreaterThan(0);
+    expect(result.bitsCleared).toBeLessThan(BITS_PER_SECTOR);
+    expect(result.sectorsCleared).toBe(0);
+    expect(result.finalSector).toBe(1);
+    expect(result.bitsLeft).toBe(TOTAL_BITS - result.bitsCleared);
   });
 });
 

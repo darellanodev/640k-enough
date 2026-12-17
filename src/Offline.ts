@@ -5,18 +5,23 @@ import {
   PULSE,
   REWARD,
   SHIELD,
+  TIER_ARCHITECTURES,
   TOTAL_BITS,
   TOTAL_SECTORS,
 } from './config.js';
+import type { ArchitectureTier } from './config.js';
 
 // Estimates progress made while the page was closed.
 // It is pure and deterministic: no canvas, no timers, no random numbers.
+
+type TierBoardTier = Exclude<ArchitectureTier, 'bit'>;
 
 export interface OfflinePulse {
   type: 'normal' | 'explosive';
   speed: number;
   damage: number;
   radius: number;
+  tier?: ArchitectureTier;
 }
 
 export interface OfflineInput {
@@ -25,6 +30,7 @@ export interface OfflineInput {
   bitsLeft: number;
   pulses: OfflinePulse[];
   cycleMultiplier?: number;
+  tier?: ArchitectureTier;
 }
 
 export interface OfflineResult {
@@ -41,23 +47,47 @@ export interface OfflineResult {
 }
 
 const AVERAGE_PINS = 11;
+const AVERAGE_REWARD = (REWARD.zero + REWARD.one) / 2;
 
 export function calculateOffline(elapsedSeconds: number, input: OfflineInput): OfflineResult | null {
   if (!Number.isFinite(elapsedSeconds) || elapsedSeconds < OFFLINE.minSeconds) return null;
   if (input.bitsLeft <= 0 || input.bitsLeft > TOTAL_BITS) return null;
 
-  const pulses = input.pulses.filter((pulse) => pulse.type === 'normal' || pulse.type === 'explosive');
+  const tier = input.tier ?? 'bit';
+  const pulses = input.pulses.filter(
+    (pulse) => (pulse.type === 'normal' || pulse.type === 'explosive') && (pulse.tier ?? 'bit') === tier,
+  );
   if (pulses.length === 0) return null;
 
-  const damagePerSecond = totalDamagePerSecond(pulses);
+  const baseRadius = tier === 'bit' ? PULSE.radius : TIER_ARCHITECTURES[tier].pulse.radius;
+  const damagePerSecond = totalDamagePerSecond(pulses, baseRadius);
   if (damagePerSecond <= 0) return null;
 
-  const averageDamage = meanDamage(pulses);
+  const averageDamage = meanDamage(pulses, baseRadius);
   const maxSeconds = OFFLINE.maxHours * 3600;
   const capped = elapsedSeconds >= maxSeconds;
   const appliedSeconds = Math.min(elapsedSeconds, maxSeconds);
-  let budget = appliedSeconds * OFFLINE.efficiency * damagePerSecond;
+  const multiplier =
+    typeof input.cycleMultiplier === 'number' && Number.isFinite(input.cycleMultiplier) && input.cycleMultiplier > 0
+      ? input.cycleMultiplier
+      : 1;
 
+  const budget = appliedSeconds * OFFLINE.efficiency * damagePerSecond;
+
+  if (tier !== 'bit') {
+    return calculateTierOffline({
+      tier,
+      input,
+      elapsedSeconds,
+      appliedSeconds,
+      capped,
+      budget,
+      averageDamage,
+      multiplier,
+    });
+  }
+
+  let remainingBudget = budget;
   const startSector = clampSector(input.sector);
   let sector = startSector;
   let sectorBits = Math.min(input.bitsLeft, BITS_PER_SECTOR, Math.max(0, input.remainingBits));
@@ -67,14 +97,14 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
   let cyclesEarned = 0;
   let partialBits = 0;
 
-  while (budget > 0 && sector <= TOTAL_SECTORS && bitsLeft > 0) {
+  while (remainingBudget > 0 && sector <= TOTAL_SECTORS && bitsLeft > 0) {
     const available = Math.min(sectorBits, bitsLeft);
     const extraHp = sectorExtraHp(sector);
     const hpPerBit = 1 + extraHp + shieldHp(sector, averageDamage) / BITS_PER_SECTOR;
     const fullCost = available * hpPerBit;
 
-    if (budget >= fullCost) {
-      budget -= fullCost;
+    if (remainingBudget >= fullCost) {
+      remainingBudget -= fullCost;
       bitsCleared += available;
       bitsLeft -= available;
       cyclesEarned += sectorCycles(sector, available);
@@ -91,8 +121,8 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
       continue;
     }
 
-    partialBits = Math.min(available, Math.floor(budget / hpPerBit));
-    budget = 0;
+    partialBits = Math.min(available, Math.floor(remainingBudget / hpPerBit));
+    remainingBudget = 0;
     if (partialBits > 0) {
       bitsCleared += partialBits;
       bitsLeft -= partialBits;
@@ -103,10 +133,6 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
 
   const finalSector = Math.min(sector, TOTAL_SECTORS);
   const finished = bitsLeft <= 0;
-  const multiplier =
-    typeof input.cycleMultiplier === 'number' && Number.isFinite(input.cycleMultiplier) && input.cycleMultiplier > 0
-      ? input.cycleMultiplier
-      : 1;
 
   return {
     elapsedSeconds,
@@ -120,6 +146,108 @@ export function calculateOffline(elapsedSeconds: number, input: OfflineInput): O
     partialBits,
     finished,
   };
+}
+
+interface TierOfflineParams {
+  tier: TierBoardTier;
+  input: OfflineInput;
+  elapsedSeconds: number;
+  appliedSeconds: number;
+  capped: boolean;
+  budget: number;
+  averageDamage: number;
+  multiplier: number;
+}
+
+function calculateTierOffline({
+  tier,
+  input,
+  elapsedSeconds,
+  appliedSeconds,
+  capped,
+  budget,
+  averageDamage,
+  multiplier,
+}: TierOfflineParams): OfflineResult {
+  const config = TIER_ARCHITECTURES[tier];
+  const span = config.sectorsPerUnit;
+  const boardSpan = span * config.unitsPerBoard;
+  const boardBits = boardSpan * BITS_PER_SECTOR;
+  const shieldPerBit = config.shield
+    ? (config.shield.baseChance * config.shield.maxPerBoard * AVERAGE_PINS * averageDamage) / boardBits
+    : 0;
+
+  let remainingBudget = budget;
+  const startSector = clampSector(input.sector);
+  let sector = startSector;
+  let partialUnitStart: number | null = null;
+  let bitsLeft = input.bitsLeft;
+  let bitsCleared = 0;
+  let sectorsCleared = 0;
+  let cyclesEarned = 0;
+  let partialBits = 0;
+
+  while (remainingBudget > 0 && sector <= TOTAL_SECTORS && bitsLeft > 0) {
+    const unitStart = Math.floor((sector - 1) / span) * span + 1;
+    const unitEnd = Math.min(TOTAL_SECTORS, unitStart + span - 1);
+    const remainingSectors = unitEnd - sector + 1;
+    const unitBits = remainingSectors * BITS_PER_SECTOR;
+    const unitExtra = averageExtraHp(sector, unitEnd);
+    const hpPerBit = 1 + unitExtra + shieldPerBit;
+    const fullCost = unitBits * hpPerBit;
+
+    if (remainingBudget >= fullCost) {
+      remainingBudget -= fullCost;
+      bitsCleared += unitBits;
+      bitsLeft -= unitBits;
+      sectorsCleared += remainingSectors;
+      cyclesEarned += tierBitsCycles(unitBits, unitExtra);
+      sector = unitEnd + 1;
+      continue;
+    }
+
+    const fraction = Math.min(1, remainingBudget / Math.max(1, fullCost));
+    const partialCleared = Math.floor(unitBits * fraction);
+    bitsCleared += partialCleared;
+    bitsLeft -= partialCleared;
+    cyclesEarned += Math.floor(unitBits * fraction * AVERAGE_REWARD * (1 + unitExtra));
+    partialBits = Math.floor(remainingBudget);
+    partialUnitStart = unitStart;
+    remainingBudget = 0;
+    break;
+  }
+
+  const finished = bitsLeft <= 0;
+  const finalSector = finished
+    ? TOTAL_SECTORS
+    : Math.min(TOTAL_SECTORS, partialUnitStart ?? sector);
+
+  return {
+    elapsedSeconds,
+    appliedSeconds,
+    capped,
+    bitsCleared,
+    sectorsCleared,
+    cyclesEarned: Math.floor(cyclesEarned * multiplier),
+    finalSector,
+    bitsLeft: Math.max(0, bitsLeft),
+    partialBits,
+    finished,
+  };
+}
+
+function averageExtraHp(fromSector: number, toSector: number): number {
+  let total = 0;
+  let count = 0;
+  for (let sector = fromSector; sector <= toSector; sector += 1) {
+    total += sectorExtraHp(sector);
+    count += 1;
+  }
+  return count > 0 ? total / count : 0;
+}
+
+function tierBitsCycles(bits: number, extraHp: number): number {
+  return Math.floor(bits * AVERAGE_REWARD * (1 + extraHp));
 }
 
 // Seconds since the page was last seen. A missing or bad mark means zero.
@@ -168,29 +296,28 @@ function shieldHp(sector: number, averageDamage: number): number {
 }
 
 function sectorCycles(sector: number, bits: number): number {
-  const reward = (REWARD.zero + REWARD.one) / 2;
-  return Math.floor(bits * reward * (1 + sectorExtraHp(sector)));
+  return Math.floor(bits * AVERAGE_REWARD * (1 + sectorExtraHp(sector)));
 }
 
-function pulseHitRate(pulse: OfflinePulse): number {
-  const sizeFactor = 1 + ((pulse.radius - PULSE.radius) / PULSE.radius) * OFFLINE.sizeWeight;
+function pulseHitRate(pulse: OfflinePulse, baseRadius: number): number {
+  const sizeFactor = 1 + ((pulse.radius - baseRadius) / baseRadius) * OFFLINE.sizeWeight;
   return (pulse.speed / OFFLINE.hitSpacing) * Math.max(0, sizeFactor);
 }
 
-function totalDamagePerSecond(pulses: OfflinePulse[]): number {
+function totalDamagePerSecond(pulses: OfflinePulse[], baseRadius: number): number {
   let total = 0;
   for (const pulse of pulses) {
-    const multiplier = pulse.type === 'explosive' ? OFFLINE.blastFactor : 1;
-    total += pulseHitRate(pulse) * pulse.damage * multiplier;
+    const blast = pulse.type === 'explosive' ? OFFLINE.blastFactor : 1;
+    total += pulseHitRate(pulse, baseRadius) * pulse.damage * blast;
   }
   return total;
 }
 
-function meanDamage(pulses: OfflinePulse[]): number {
+function meanDamage(pulses: OfflinePulse[], baseRadius: number): number {
   let weighted = 0;
   let weight = 0;
   for (const pulse of pulses) {
-    const rate = pulseHitRate(pulse);
+    const rate = pulseHitRate(pulse, baseRadius);
     weighted += rate * pulse.damage;
     weight += rate;
   }

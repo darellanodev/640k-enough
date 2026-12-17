@@ -57,7 +57,7 @@ starting point of this game.
 - **Shields** are steel plates over a rectangle of bits. They block pulses,
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
-- Use the three tabs on the right (below the game on small screens). **Shop** sells
+- Use the four tabs on the right (below the game on small screens). **Shop** sells
   upgrades in three sections. **Permanent Pulses** shows Extra Pulse with its
   Normal **Damage**, **Speed** and **Size** upgrades nested below, and Blast Pulse
   with its Blast upgrades nested below; each group of sub-upgrades appears after
@@ -72,7 +72,16 @@ starting point of this game.
   **Piercing Pulse** lasts until the current Cell is cleared: buy up to three per
   Cell, or turn on **Auto-buy** to buy one when each new Cell starts. Blast still
   breaks a 3 x 3 area.
-- **Achievements** shows 19 goals in four groups. Each one pays CPU Cycles once
+- **Arch.** shows the four architecture tiers in order: **Bit Architecture**
+  (the classic 32 x 24 board of 512 bits), **Cell Architecture** (a 4 x 4 Chip
+  of 16 Cells), **Chip Architecture** (an 8 x 8 Chip of 64 Chips) and **Bank
+  Architecture** (a 5 x 2 Bank of 10 Banks). Each card shows its state
+  (Completed, Active, Ready or Locked), requirements and cost. Buying the Ready
+  tier switches the board and pulses to that tier, removes all previous pulses,
+  resets the new tier's pulse stats and gives one free pulse. Higher tiers have
+  their own shop group after the first pulse and their own pulse icons. The Bank
+  tier starts with already completed Banks from the current run.
+- **Awards** shows 19 goals in four groups. Each one pays CPU Cycles once
   when completed and shows a short notice on screen.
 - **System** unlocks **Reboot** after you clear Bank 00 (64 KB). Rebooting starts a
   fresh run from Cell 1 and earns BIOS Chips for the memory cleared this run:
@@ -110,7 +119,7 @@ starting point of this game.
 - **Reset game** erases the save. Click it twice to confirm.
 - After at least 1 minute away, **CONTINUE GAME** estimates the progress made
   while the page was closed, up to 8 hours at 65% efficiency, and shows a summary
-  to collect. Only permanent Normal and Blast pulses count.
+  to collect. Only permanent pulses of the active architecture tier count.
 
 ## Setup
 
@@ -145,6 +154,8 @@ npm run preview    # serve the production build
     ├── Game.ts       # Main loop, state, Cells, input
     ├── Grid.ts       # The 32x24 pattern grid, 512 active bits and collision search
     ├── BitBlock.ts   # One bit
+    ├── TierBlock.ts  # One unit (Cell, Chip or Bank) in a higher architecture tier
+    ├── TierGrid.ts   # Generic tier board: generation, collision, shields and saves
     ├── Shield.ts     # Shield plate, Pins and their state
     ├── MemoryMap.ts  # 640K RAM map: Cell states and zoom views
     ├── Intro.ts      # Intro portrait, dialogue typing and animation
@@ -159,7 +170,7 @@ npm run preview    # serve the production build
     ├── Save.ts       # Save and load with localStorage
     ├── Offline.ts    # Offline progress estimate (no DOM)
     ├── Sound.ts      # Sound effects made with the Web Audio API
-    ├── UI.ts         # HTML updates (HUD, tabs, shop, achievements and System)
+    ├── UI.ts         # HTML updates (HUD, tabs, shop, architecture, awards and System)
     └── style.css     # Dark mode styles
 ```
 
@@ -204,9 +215,42 @@ npm run preview    # serve the production build
 | **0.26.0** (done) | Game ending and victory sequence at 640 KB: fanfare, victory modal, direct Reboot and title return |
 | **0.27.0** (done) | Chip cleared toast, pixel confetti burst and short chime for each 1 KB milestone during active play |
 | **0.27.1** (done) | Keep the Chip toast visible 10 seconds longer and make its pixel confetti burst larger and clearly visible |
+| **0.27.2** (done) | Larger, slower pixel confetti around the Chip toast card and a 13.5 second toast |
+| **0.28.0** (done) | Full architecture tiers: Bit, Cell, Chip and Bank boards, tier pulses and shop groups, Architecture tab, format 14 saves and tier-aware offline and Reboot |
+| **0.28.1** (done) | Debug Tools Complete Chip and Complete Bank buttons below Complete Cell |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.28.1
+
+- Added **Complete Chip** and **Complete Bank** to Debug Tools, directly below
+  **Complete Cell**, with English and Spanish labels.
+- Each button jumps past the current Chip (16 Cells) or Bank (1,024 Cells) in
+  any architecture tier, refreshes the active board and triggers the normal
+  achievements, unlocks and victory check.
+
+### 0.28.0
+
+- Added full architecture tiers: **Bit Architecture**, **Cell Architecture**
+  (4 x 4 Cells), **Chip Architecture** (8 x 8 Chips) and **Bank Architecture**
+  (5 x 2 Banks), with a new **Architecture** tab that shows each tier card as
+  Completed, Active, Ready or Locked with requirements and cost.
+- Tier upgrades are bought from the Ready card. Buying one removes all previous
+  pulses, resets the new tier's pulse stats, regenerates the board at the current
+  sector and grants one free pulse.
+- Added Chip Pulse and Bank Pulse shop groups with Extra, Damage, Speed and Size
+  upgrades, new pulse shapes, colors and icons, and gating by active tier.
+- Chip boards can generate shields from the shield config; Bank boards have no
+  shields. The Bank tier starts with completed Banks from the current run and
+  keeps the current Bank alive.
+- Victory at 640 KB remains reachable from any tier. Reboot returns to the Bit
+  tier and resets all tier pulse upgrades; offline progress and Debug Tools are
+  tier-aware.
+- Save format 14 stores the active tier and generalized tier board while still
+  loading formats 1-13 (format 13 Cell boards map to the Cell tier).
+- Added English and Spanish copy for the Architecture tab, tier pulse groups and
+  debug actions.
 
 ### 0.27.2
 

@@ -2,8 +2,8 @@ import { BITS_PER_SECTOR, LOCALE, RECORD, SAVE, SOUND, TOTAL_SECTORS, UPGRADES }
 import type { ArchitectureTier } from './config.js';
 import { isValidShieldData } from './Shield.js';
 import type { ShieldData } from './Shield.js';
-import { isValidCellBoard } from './CellGrid.js';
-import type { CellBoardSave } from './types.js';
+import { isValidCellBoard, isValidTierBoard } from './TierGrid.js';
+import type { CellBoardSave, TierBoardSave } from './types.js';
 import type { AchievementData, StatKey } from './Achievements.js';
 import type { GridSave } from './Grid.js';
 import type { LevelMap } from './Shop.js';
@@ -23,7 +23,10 @@ export interface GameSave extends GridSave {
   rebootCount: number;
   architectureTier: ArchitectureTier;
   cellArchitectureUnlocked: boolean;
+  chipArchitectureUnlocked: boolean;
+  bankArchitectureUnlocked: boolean;
   cellBoard?: CellBoardSave;
+  tierBoard?: TierBoardSave;
 }
 
 // What is written: the game, the shop levels, the intro flag and closed tips.
@@ -48,7 +51,10 @@ interface StoredSave {
   rebootCount?: number;
   architectureTier?: ArchitectureTier;
   cellArchitectureUnlocked?: boolean;
+  chipArchitectureUnlocked?: boolean;
+  bankArchitectureUnlocked?: boolean;
   cellBoard?: CellBoardSave;
+  tierBoard?: TierBoardSave;
   levels: Record<string, number>;
 }
 
@@ -108,9 +114,12 @@ export function readSave(): LoadedSave | null {
       lastSeenAt,
       prestigePoints: derivePrestigePoints(migrated),
       rebootCount: deriveRebootCount(migrated),
-      architectureTier: migrated.format >= 13 && migrated.architectureTier === 'cell' ? 'cell' : 'bit',
+      architectureTier: deriveArchitectureTier(migrated),
       cellArchitectureUnlocked: migrated.format >= 13 && migrated.cellArchitectureUnlocked === true,
+      chipArchitectureUnlocked: migrated.format >= 14 && migrated.chipArchitectureUnlocked === true,
+      bankArchitectureUnlocked: migrated.format >= 14 && migrated.bankArchitectureUnlocked === true,
       cellBoard: migrated.format >= 13 ? migrated.cellBoard : undefined,
+      tierBoard: migrated.format >= 14 ? migrated.tierBoard : undefined,
     };
   } catch {
     return null;
@@ -281,8 +290,14 @@ function migrateTemporaryPiercing(data: StoredSave): StoredSave {
   };
 }
 
-function derivePrestigePoints(data: StoredSave): number {
-  return data.format >= 12 && typeof data.prestigePoints === 'number'
+function deriveArchitectureTier(data: StoredSave): ArchitectureTier {
+  if (data.format < 13) return 'bit';
+  if (data.format < 14) return data.architectureTier === 'cell' ? 'cell' : 'bit';
+  const tier = data.architectureTier;
+  return tier === 'cell' || tier === 'chip' || tier === 'bank' ? tier : 'bit';
+}
+
+function derivePrestigePoints(data: StoredSave): number {  return data.format >= 12 && typeof data.prestigePoints === 'number'
     ? data.prestigePoints
     : 0;
 }
@@ -313,6 +328,25 @@ function readLastSeenAt(data: StoredSave): number | null {
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function isValidArchitecture(data: Record<string, unknown>, format: number): boolean {
+  if (format < 13) return true;
+  if (format === 13) {
+    return (
+      (data.architectureTier === 'bit' || data.architectureTier === 'cell') &&
+      typeof data.cellArchitectureUnlocked === 'boolean' &&
+      (data.cellBoard === undefined || isValidCellBoard(data.cellBoard)) &&
+      (data.architectureTier !== 'cell' || isValidCellBoard(data.cellBoard))
+    );
+  }
+  const tier = data.architectureTier;
+  if (tier !== 'bit' && tier !== 'cell' && tier !== 'chip' && tier !== 'bank') return false;
+  for (const key of ['cellArchitectureUnlocked', 'chipArchitectureUnlocked', 'bankArchitectureUnlocked']) {
+    if (data[key] !== undefined && typeof data[key] !== 'boolean') return false;
+  }
+  if (tier === 'bit') return data.tierBoard === undefined;
+  return isValidTierBoard(data.tierBoard, tier);
 }
 
 function isHealthString(text: unknown): text is string {
@@ -348,7 +382,7 @@ function isValid(data: unknown): data is StoredSave {
   if (!data || typeof data !== 'object') return false;
   const saved = data as Record<string, unknown>;
   const format = saved.format;
-  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(format)) return false;
+  if (typeof format !== 'number' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(format)) return false;
 
   const shieldsValid =
     format < 4 ||
@@ -358,12 +392,7 @@ function isValid(data: unknown): data is StoredSave {
   const piercingValid = format < 10 || typeof saved.piercingUnlocked === 'boolean';
   const prestigeValid =
     format < 12 || (isCount(saved.prestigePoints) && isCount(saved.rebootCount));
-  const architectureValid =
-    format < 13 ||
-    ((saved.architectureTier === 'bit' || saved.architectureTier === 'cell') &&
-      typeof saved.cellArchitectureUnlocked === 'boolean' &&
-      (saved.cellBoard === undefined || isValidCellBoard(saved.cellBoard)) &&
-      (saved.architectureTier !== 'cell' || isValidCellBoard(saved.cellBoard)));
+  const architectureValid = isValidArchitecture(saved, format);
   const levels = saved.levels;
   return (
     shieldsValid &&

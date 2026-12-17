@@ -1,7 +1,6 @@
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
-  CELL_ARCHITECTURE,
   CHIP_TOAST,
   DEBUG_MODE,
   MAP,
@@ -19,11 +18,11 @@ import {
   toGlobalIndex,
 } from './MemoryMap.js';
 import type { AchievementItem } from './Achievements.js';
-import type { AchievementDefinition, TipId, UpgradeId } from './config.js';
+import type { AchievementDefinition, ArchitectureTier, TipId, UpgradeId } from './config.js';
 import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
 import type {
-  ArchitectureOffer,
+  ArchitectureCardState,
   ChipClearedEvent,
   HudState,
   MapData,
@@ -31,7 +30,7 @@ import type {
   TemporaryPiercingItem,
   VictorySummary,
 } from './types.js';
-import { createCellPulseSprite, createPulseSprite, get2d } from './PixelArt.js';
+import { createPulseSprite, createTierPulseSprite, get2d } from './PixelArt.js';
 import { Intro } from './Intro.js';
 import { formatDuration } from './Offline.js';
 import type { OfflineResult } from './Offline.js';
@@ -69,13 +68,36 @@ interface ShopRow {
   price: HTMLElement;
 }
 
-type ShopSection = 'permanent' | 'temporary' | 'cellPulses' | 'manualClick';
+type ShopSection =
+  | 'permanent'
+  | 'temporary'
+  | 'cellPulses'
+  | 'chipPulses'
+  | 'bankPulses'
+  | 'manualClick';
 
 // Only the three main pulse purchases carry a pulse icon.
 const PULSE_ICON_TYPE: Partial<Record<UpgradeId, PulseType>> = {
   extraPulse: 'normal',
   explosivePulse: 'explosive',
 };
+
+// The first purchase of each tier shows that tier's pulse sprite.
+const TIER_PULSE_ICON: Partial<Record<UpgradeId, 'cell' | 'chip' | 'bank'>> = {
+  extraCellPulse: 'cell',
+  extraChipPulse: 'chip',
+  extraBankPulse: 'bank',
+};
+
+interface ArchitectureRow {
+  card: HTMLElement;
+  name: HTMLElement;
+  state: HTMLElement;
+  description: HTMLElement;
+  requirement: HTMLElement;
+  cost: HTMLElement;
+  button: HTMLButtonElement | null;
+}
 
 function visibleShopKey(items: ShopItem[]): string {
   return items.map((item) => item.id).join(',');
@@ -186,26 +208,34 @@ export class UI {
   debugTitle: HTMLElement | null = null;
   debugCyclesButton: HTMLButtonElement | null = null;
   debugClearCellButton: HTMLButtonElement | null = null;
+  debugCompleteChipButton: HTMLButtonElement | null = null;
+  debugCompleteBankButton: HTMLButtonElement | null = null;
   debugBankButton: HTMLButtonElement | null = null;
   debugOfflineButton: HTMLButtonElement | null = null;
   debugChipsButton: HTMLButtonElement | null = null;
   debugCompleteButton: HTMLButtonElement | null = null;
-  debugUnlockCellArchButton: HTMLButtonElement | null = null;
+  debugNextTierButton: HTMLButtonElement | null = null;
+  debugToCellButton: HTMLButtonElement | null = null;
+  debugToChipButton: HTMLButtonElement | null = null;
+  debugToBankButton: HTMLButtonElement | null = null;
   onDebugCycles: (() => void) | null = null;
   onDebugClearCell: (() => void) | null = null;
+  onDebugCompleteChip: (() => void) | null = null;
+  onDebugCompleteBank: (() => void) | null = null;
   onDebugAdvanceBank: (() => void) | null = null;
   onDebugOffline: (() => void) | null = null;
   onDebugPrestigePoints: (() => void) | null = null;
   onDebugComplete: (() => void) | null = null;
-  onDebugUnlockCellArchitecture: (() => void) | null = null;
+  onDebugNextTier: (() => void) | null = null;
+  onDebugToCell: (() => void) | null = null;
+  onDebugToChip: (() => void) | null = null;
+  onDebugToBank: (() => void) | null = null;
   lastPrestigeState: HudState | null = null;
   lastPrestigePreview: PrestigePreview | null = null;
-  architectureOfferButton = byId<HTMLButtonElement>('architecture-offer');
-  architectureOfferName = byId('architecture-offer-name');
-  architectureOfferDescription = byId('architecture-offer-description');
-  architectureOfferPrice = byId('architecture-offer-price');
-  onBuyArchitecture: (() => void) | null = null;
-  lastArchitectureOffer: ArchitectureOffer | null = null;
+  architectureList = byId('architecture-list');
+  architectureRows = new Map<ArchitectureTier, ArchitectureRow>();
+  onBuyArchitecture: ((tier: 'cell' | 'chip' | 'bank') => void) | null = null;
+  lastArchitectureCards: ArchitectureCardState[] = [];
   temporariesSection = byId('temporaries-section');
   shopList = byId('shop-list');
   shopManualList = byId('shop-manual-list');
@@ -335,7 +365,7 @@ export class UI {
     this.titleNew.classList.remove('confirm');
     this.updateShopText(this.lastShopItems);
     this.updateShop(this.lastShopItems);
-    if (this.lastArchitectureOffer) this.renderArchitectureOffer(this.lastArchitectureOffer);
+    this.renderArchitectureCards(this.lastArchitectureCards);
     this.createAchievements(this.lastAchievementItems);
     this.setTitleRecord(this.lastRecord);
     if (this.mapData && this.memoryMapDialog.open) this.renderMap();
@@ -741,11 +771,16 @@ export class UI {
     };
     this.debugCyclesButton = makeButton('debug-cycles');
     this.debugClearCellButton = makeButton('debug-clear-cell');
+    this.debugCompleteChipButton = makeButton('debug-complete-chip');
+    this.debugCompleteBankButton = makeButton('debug-complete-bank');
     this.debugBankButton = makeButton('debug-bank');
     this.debugOfflineButton = makeButton('debug-offline');
     this.debugChipsButton = makeButton('debug-chips');
     this.debugCompleteButton = makeButton('debug-complete');
-    this.debugUnlockCellArchButton = makeButton('debug-unlock-cell-arch');
+    this.debugNextTierButton = makeButton('debug-next-tier');
+    this.debugToCellButton = makeButton('debug-to-cell');
+    this.debugToChipButton = makeButton('debug-to-chip');
+    this.debugToBankButton = makeButton('debug-to-bank');
     panel.append(section);
     this.renderDebugTexts();
   }
@@ -782,37 +817,57 @@ export class UI {
     this.debugTitle.textContent = text.title;
     if (this.debugCyclesButton) this.debugCyclesButton.textContent = text.cycles;
     if (this.debugClearCellButton) this.debugClearCellButton.textContent = text.clearCell;
+    if (this.debugCompleteChipButton) this.debugCompleteChipButton.textContent = text.completeChip;
+    if (this.debugCompleteBankButton) this.debugCompleteBankButton.textContent = text.completeBank;
     if (this.debugBankButton) this.debugBankButton.textContent = text.bank;
     if (this.debugOfflineButton) this.debugOfflineButton.textContent = text.offline;
     if (this.debugChipsButton) this.debugChipsButton.textContent = text.chips;
     if (this.debugCompleteButton) this.debugCompleteButton.textContent = text.complete;
-    if (this.debugUnlockCellArchButton) this.debugUnlockCellArchButton.textContent = text.unlockCellArch;
+    if (this.debugNextTierButton) this.debugNextTierButton.textContent = text.nextTier;
+    if (this.debugToCellButton) this.debugToCellButton.textContent = text.toCell;
+    if (this.debugToChipButton) this.debugToChipButton.textContent = text.toChip;
+    if (this.debugToBankButton) this.debugToBankButton.textContent = text.toBank;
   }
 
   // Wire the Debug Tools buttons to main. No-op when the section does not exist.
   bindDebug(callbacks: {
     onCycles: () => void;
     onClearCell: () => void;
+    onCompleteChip: () => void;
+    onCompleteBank: () => void;
     onAdvanceBank: () => void;
     onOffline: () => void;
     onPrestigePoints: () => void;
     onComplete: () => void;
-    onUnlockCellArchitecture: () => void;
+    onNextTier: () => void;
+    onToCell: () => void;
+    onToChip: () => void;
+    onToBank: () => void;
   }): void {
     this.onDebugCycles = callbacks.onCycles;
     this.onDebugClearCell = callbacks.onClearCell;
+    this.onDebugCompleteChip = callbacks.onCompleteChip;
+    this.onDebugCompleteBank = callbacks.onCompleteBank;
     this.onDebugAdvanceBank = callbacks.onAdvanceBank;
     this.onDebugOffline = callbacks.onOffline;
     this.onDebugPrestigePoints = callbacks.onPrestigePoints;
     this.onDebugComplete = callbacks.onComplete;
-    this.onDebugUnlockCellArchitecture = callbacks.onUnlockCellArchitecture;
+    this.onDebugNextTier = callbacks.onNextTier;
+    this.onDebugToCell = callbacks.onToCell;
+    this.onDebugToChip = callbacks.onToChip;
+    this.onDebugToBank = callbacks.onToBank;
     this.debugCyclesButton?.addEventListener('click', () => this.onDebugCycles?.());
     this.debugClearCellButton?.addEventListener('click', () => this.onDebugClearCell?.());
+    this.debugCompleteChipButton?.addEventListener('click', () => this.onDebugCompleteChip?.());
+    this.debugCompleteBankButton?.addEventListener('click', () => this.onDebugCompleteBank?.());
     this.debugBankButton?.addEventListener('click', () => this.onDebugAdvanceBank?.());
     this.debugOfflineButton?.addEventListener('click', () => this.onDebugOffline?.());
     this.debugChipsButton?.addEventListener('click', () => this.onDebugPrestigePoints?.());
     this.debugCompleteButton?.addEventListener('click', () => this.onDebugComplete?.());
-    this.debugUnlockCellArchButton?.addEventListener('click', () => this.onDebugUnlockCellArchitecture?.());
+    this.debugNextTierButton?.addEventListener('click', () => this.onDebugNextTier?.());
+    this.debugToCellButton?.addEventListener('click', () => this.onDebugToCell?.());
+    this.debugToChipButton?.addEventListener('click', () => this.onDebugToChip?.());
+    this.debugToBankButton?.addEventListener('click', () => this.onDebugToBank?.());
   }
 
   setTitleRecord(record: BestRecord | null): void {
@@ -1048,64 +1103,87 @@ export class UI {
     this.cycles.textContent = formatNumber(state.cycles);
     this.lastPrestigeState = state;
     this.renderPrestige(state);
-    this.renderArchitectureOffer(this.deriveArchitectureOffer(state));
   }
 
-  bindArchitectureOffer(onBuy: () => void): void {
+  bindArchitecture(onBuy: (tier: 'cell' | 'chip' | 'bank') => void): void {
     this.onBuyArchitecture = onBuy;
-    this.architectureOfferButton.addEventListener('click', () => this.onBuyArchitecture?.());
   }
 
-  private deriveArchitectureOffer(state: HudState, items = this.lastShopItems): ArchitectureOffer {
-    const inCellTier = state.architectureTier === 'cell' || items.some((item) => item.group === 'cellPulse');
-    const visible = !inCellTier && state.architectureTier === 'bit';
-    const clearedCells = state.finished ? TOTAL_SECTORS : state.sector - 1;
-    const chipsCleared = Math.floor(clearedCells / MAP.cellsPerChip);
-    const unlocked =
-      state.cellArchitectureUnlocked ||
-      (chipsCleared >= CELL_ARCHITECTURE.minChipsCleared && state.cycles >= CELL_ARCHITECTURE.unlockCycles);
-    return {
-      visible,
-      unlocked,
-      affordable: visible && unlocked && state.cycles >= CELL_ARCHITECTURE.unlockCost,
-      price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
-    };
+  updateArchitecture(cards: ArchitectureCardState[]): void {
+    this.renderArchitectureCards(cards);
   }
 
-  renderArchitectureOffer(offer: ArchitectureOffer): void {
-    this.lastArchitectureOffer = offer;
-    this.architectureOfferButton.hidden = !offer.visible;
-    if (!offer.visible) {
-      this.architectureOfferButton.disabled = true;
-      this.architectureOfferButton.classList.remove('is-unlocked');
-      this.architectureOfferButton.classList.remove('is-ready');
-      return;
+  // Render the four tier cards: Bit, Cell, Chip and Bank.
+  renderArchitectureCards(cards: ArchitectureCardState[]): void {
+    this.lastArchitectureCards = cards;
+    if (this.architectureRows.size === 0) this.createArchitectureRows(cards);
+    const text = messages().architecture;
+    for (const card of cards) {
+      const row = this.architectureRows.get(card.tier);
+      if (!row) continue;
+      row.card.dataset.state = card.state;
+      row.name.textContent = text.cards[card.tier].name;
+      row.description.textContent = text.cards[card.tier].description;
+      row.state.textContent = text.states[card.state];
+      const showRequirement = card.tier !== 'bit' && card.state === 'locked';
+      row.requirement.hidden = !showRequirement;
+      if (showRequirement && card.tier !== 'bit') {
+        row.requirement.textContent = interpolate(text.requirements[card.tier], {
+          cleared: formatNumber(card.clearedUnits),
+          required: formatNumber(card.requiredUnits),
+          cycles: formatNumber(card.unlockCycles),
+        });
+      }
+      const showCost = card.tier !== 'bit' && (card.state === 'locked' || card.state === 'ready');
+      row.cost.hidden = !showCost;
+      if (showCost && card.tier !== 'bit') {
+        row.cost.textContent = interpolate(text.cost, { price: formatNumber(card.price) });
+      }
+      if (row.button) {
+        row.button.hidden = card.state !== 'ready';
+        row.button.disabled = !card.affordable;
+        row.button.textContent = text.buy;
+      }
     }
+  }
 
-    const text = messages().shop.architecture;
-    const params = {
-      chips: formatNumber(offer.chipsCleared),
-      requiredChips: formatNumber(offer.requiredChips),
-      unlockCycles: formatNumber(offer.unlockCycles),
-      price: formatNumber(offer.price),
-    };
-    const ready = offer.unlocked && offer.affordable;
-    this.architectureOfferName.textContent = text.name;
-    this.architectureOfferPrice.textContent = formatNumber(offer.price);
-    this.architectureOfferDescription.textContent = offer.unlocked
-      ? text.description
-      : interpolate(text.lockedDescription, params);
-    this.architectureOfferButton.title = ready
-      ? interpolate(text.readyTitle, params)
-      : offer.unlocked
-        ? interpolate(text.unaffordableTitle, params)
-        : interpolate(text.lockedTitle, params);
-    this.architectureOfferButton.disabled = !ready;
-    this.architectureOfferButton.classList.toggle('is-unlocked', offer.unlocked);
-    this.architectureOfferButton.classList.toggle('is-ready', ready);
+  private createArchitectureRows(cards: ArchitectureCardState[]): void {
+    this.architectureList.replaceChildren();
+    this.architectureRows.clear();
+    for (const card of cards) {
+      const article = document.createElement('article');
+      article.className = 'architecture-card';
+      article.dataset.tier = card.tier;
+      const head = document.createElement('div');
+      head.className = 'architecture-card-head';
+      const name = createText('strong', '', 'architecture-card-name');
+      const state = createText('span', '', 'architecture-card-state');
+      head.append(name, state);
+      const description = createText('p', '', 'architecture-card-description');
+      const requirement = createText('p', '', 'architecture-card-requirement');
+      const cost = createText('p', '', 'architecture-card-cost');
+      article.append(head, description, requirement, cost);
+      let button: HTMLButtonElement | null = null;
+      if (card.tier !== 'bit') {
+        const tier = card.tier;
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'architecture-buy';
+        button.hidden = true;
+        button.addEventListener('click', () => this.onBuyArchitecture?.(tier));
+        article.append(button);
+      }
+      this.architectureList.append(article);
+      this.architectureRows.set(card.tier, {
+        card: article,
+        name,
+        state,
+        description,
+        requirement,
+        cost,
+        button,
+      });
+    }
   }
 
   bindTemporaryPiercing(onBuy: () => void, onAutoBuy: (enabled: boolean) => void): void {
@@ -1132,7 +1210,7 @@ export class UI {
   // Create the buttons once. onBuy(id) is called on click.
   // Layout: Permanent Pulses in shopList, Piercing subs inside the
   // Temporaries block, and Manual Click in its own list after it.
-  createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void, offer?: ArchitectureOffer): void {
+  createShop(items: ShopItem[], onBuy: (id: UpgradeId) => void): void {
     this.shopOnBuy = onBuy;
     this.shopVisibleKey = visibleShopKey(items);
     this.shopList.replaceChildren();
@@ -1155,16 +1233,11 @@ export class UI {
       const level = createText('span', '', 'level');
       const price = createText('span', '', 'price');
       const iconType = PULSE_ICON_TYPE[item.id];
+      const tierIcon = TIER_PULSE_ICON[item.id];
       // Two lines: name and price, then description and level.
-      if (item.id === 'extraCellPulse') {
+      if (tierIcon || iconType) {
         button.className = 'has-pulse-icon';
-        const icon = createCellPulseSprite();
-        icon.className = 'pulse-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        button.prepend(icon);
-      } else if (iconType) {
-        button.className = 'has-pulse-icon';
-        const icon = createPulseSprite(iconType);
+        const icon = tierIcon ? createTierPulseSprite(tierIcon) : createPulseSprite(iconType ?? 'normal');
         icon.className = 'pulse-icon';
         icon.setAttribute('aria-hidden', 'true');
         button.prepend(icon);
@@ -1179,13 +1252,32 @@ export class UI {
       this.shopButtons.set(item.id, { button, name, description, level, price });
     };
 
-    const isCellTier = items.some((item) => item.group === 'cellPulse');
-    this.temporariesSection.hidden = isCellTier;
-    appendHeading(this.shopList, isCellTier ? 'cellPulses' : 'permanent');
+    const tierGroup = items.find(
+      (item) => item.group === 'cellPulse' || item.group === 'chipPulse' || item.group === 'bankPulse',
+    )?.group;
+    const inTier = tierGroup !== undefined;
+    const section: ShopSection =
+      tierGroup === 'cellPulse'
+        ? 'cellPulses'
+        : tierGroup === 'chipPulse'
+          ? 'chipPulses'
+          : tierGroup === 'bankPulse'
+            ? 'bankPulses'
+            : 'permanent';
+    const extraId: UpgradeId | null =
+      tierGroup === 'cellPulse'
+        ? 'extraCellPulse'
+        : tierGroup === 'chipPulse'
+          ? 'extraChipPulse'
+          : tierGroup === 'bankPulse'
+            ? 'extraBankPulse'
+            : null;
+    this.temporariesSection.hidden = inTier;
+    appendHeading(this.shopList, section);
     for (const item of items) {
       if (item.group === 'piercing' || item.id === 'clickSize' || item.id === 'clickBonus') continue;
-      const nested = isCellTier
-        ? item.id !== 'extraCellPulse'
+      const nested = inTier
+        ? item.id !== extraId
         : item.group === 'normal' || item.group === 'blast';
       appendRow(this.shopList, item, nested);
     }
@@ -1198,15 +1290,15 @@ export class UI {
       if (item.id !== 'clickSize' && item.id !== 'clickBonus') continue;
       appendRow(this.shopManualList, item, false);
     }
-    this.updateShop(items, offer);
+    this.updateShop(items);
   }
 
   // Only change text, so buttons are never replaced while the player clicks.
   // A newly unlocked group changes the visible set, so rebuild just then.
-  updateShop(items: ShopItem[], offer?: ArchitectureOffer): void {
+  updateShop(items: ShopItem[]): void {
     const visibleKey = visibleShopKey(items);
     if (this.shopOnBuy && visibleKey !== this.shopVisibleKey) {
-      this.createShop(items, this.shopOnBuy, offer);
+      this.createShop(items, this.shopOnBuy);
       return;
     }
     this.shopVisibleKey = visibleKey;
@@ -1220,9 +1312,6 @@ export class UI {
       level.textContent = interpolate(messages().shop.level, { level: item.level });
       price.textContent = item.maxed ? messages().shop.max : formatNumber(item.price);
     }
-    const nextOffer =
-      offer ?? (this.lastPrestigeState ? this.deriveArchitectureOffer(this.lastPrestigeState, items) : this.lastArchitectureOffer);
-    if (nextOffer) this.renderArchitectureOffer(nextOffer);
   }
 
   // Refresh the localized shop name and description without recreating buttons.

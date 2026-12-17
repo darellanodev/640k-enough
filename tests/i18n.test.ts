@@ -39,6 +39,8 @@ describe('translation catalog', () => {
     expect(messages().debug.title).toBe('DEBUG TOOLS');
     expect(messages().debug.cycles).toBe('+100K CPU CYCLES');
     expect(messages().debug.clearCell).toBe('CLEAR CELL');
+    expect(messages().debug.completeChip).toBe('COMPLETE CHIP');
+    expect(messages().debug.completeBank).toBe('COMPLETE BANK');
     expect(messages().debug.bank).toBe('+64 KB (1,024 CELLS)');
     expect(messages().debug.offline).toBe('SIMULATE 10M OFFLINE');
     expect(messages().debug.chips).toBe('+10 BIOS CHIPS');
@@ -48,6 +50,8 @@ describe('translation catalog', () => {
     expect(messages().debug.title).toBe('HERRAMIENTAS DEBUG');
     expect(messages().debug.cycles).toBe('+100K CICLOS DE CPU');
     expect(messages().debug.clearCell).toBe('COMPLETAR CELDA');
+    expect(messages().debug.completeChip).toBe('COMPLETAR CHIP');
+    expect(messages().debug.completeBank).toBe('COMPLETAR BANCO');
     expect(messages().debug.bank).toBe('+64 KB (1.024 CELDAS)');
     expect(messages().debug.offline).toBe('SIMULAR 10M SIN CONEXIÓN');
     expect(messages().debug.chips).toBe('+10 BIOS CHIPS');

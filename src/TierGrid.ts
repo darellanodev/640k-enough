@@ -1,25 +1,32 @@
 import {
   BITS_PER_SECTOR,
   CANVAS,
-  CELL_ARCHITECTURE,
-  CELL_SHIELD,
   COLORS,
   PIXEL,
   REWARD,
   SHIELD,
+  TIER_ARCHITECTURES,
   TOTAL_SECTORS,
 } from './config.js';
-import type { Offset } from './config.js';
-import { CellBlock } from './CellBlock.js';
+import type { Offset, TierArchitecture } from './config.js';
+import { TierBlock } from './TierBlock.js';
 import patterns from './data/patterns.json';
 import { rollHealth } from './Grid.js';
 import { Shield, pinCenter, pinCount } from './Shield.js';
 import type { KnockedPin, PinGeometry } from './Shield.js';
 import { get2d, snap } from './PixelArt.js';
-import type { CellBoardSave, CellSaveData, CellShieldSaveData, Rect } from './types.js';
+import type {
+  CellBoardSave,
+  Rect,
+  TierBoardSave,
+  UnitSaveData,
+  UnitShieldSaveData,
+} from './types.js';
 
-// What a hit on a Cell Shield did: knocked a Pin off, or dropped the loose plate.
-export type CellShieldHit =
+export type TierBoardTier = 'cell' | 'chip' | 'bank';
+
+// What a hit on a unit Shield did: knocked a Pin off, or dropped the loose plate.
+export type TierShieldHit =
   | { kind: 'pin'; shield: Shield; pin: KnockedPin }
   | { kind: 'drop'; shield: Shield };
 
@@ -27,14 +34,16 @@ function isInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
-function isValidCellShield(data: unknown): data is CellShieldSaveData {
+function isValidShield(data: unknown, config: TierArchitecture): data is UnitShieldSaveData {
+  const shield = config.shield;
+  if (!shield) return false;
   if (!data || typeof data !== 'object') return false;
-  const { c, r, w, h, pins, state } = data as Partial<Record<keyof CellShieldSaveData, unknown>>;
+  const { c, r, w, h, pins, state } = data as Partial<Record<keyof UnitShieldSaveData, unknown>>;
   if (!isInteger(c) || !isInteger(r) || !isInteger(w) || !isInteger(h)) return false;
-  if (w < CELL_SHIELD.minWidthCells || w > CELL_SHIELD.maxWidthCells) return false;
-  if (h < CELL_SHIELD.minHeightCells || h > CELL_SHIELD.maxHeightCells) return false;
+  if (w < shield.minWidthUnits || w > shield.maxWidthUnits) return false;
+  if (h < shield.minHeightUnits || h > shield.maxHeightUnits) return false;
   if (c < 0 || r < 0) return false;
-  if (c + w > CELL_ARCHITECTURE.columns || r + h > CELL_ARCHITECTURE.rows) return false;
+  if (c + w > config.columns || r + h > config.rows) return false;
   if (state !== 'active' && state !== 'loose') return false;
   if (typeof pins !== 'string' || pins.length !== pinCount(w, h)) return false;
   if (!/^[01]+$/.test(pins)) return false;
@@ -42,37 +51,45 @@ function isValidCellShield(data: unknown): data is CellShieldSaveData {
   return true;
 }
 
-function cellShieldFrom(data: CellShieldSaveData): Shield | null {
-  if (!isValidCellShield(data)) return null;
+function shieldFrom(data: UnitShieldSaveData): Shield | null {
+  if (!data || typeof data !== 'object') return null;
   return new Shield(data.c, data.r, data.w, data.h, data.pins, data.state);
 }
 
-function isValidCellRecord(data: unknown): data is CellSaveData {
+function isValidUnitRecord(data: unknown, config: TierArchitecture): data is UnitSaveData {
   if (!data || typeof data !== 'object') return false;
-  const { offset, activeBits, health, maxHealth, reward } = data as Partial<Record<keyof CellSaveData, unknown>>;
-  if (!isInteger(offset) || offset < 0 || offset >= CELL_ARCHITECTURE.cellsPerChip) return false;
-  if (!isInteger(activeBits) || activeBits < 0 || activeBits > BITS_PER_SECTOR) return false;
+  const { offset, activeBits, health, maxHealth, reward } = data as Partial<Record<keyof UnitSaveData, unknown>>;
+  if (!isInteger(offset) || offset < 0 || offset >= config.unitsPerBoard) return false;
+  const maxActiveBits = config.sectorsPerUnit * BITS_PER_SECTOR;
+  if (!isInteger(activeBits) || activeBits < 0 || activeBits > maxActiveBits) return false;
   if (!isInteger(maxHealth) || maxHealth < 1) return false;
   if (!isInteger(health) || health < 0 || health > maxHealth) return false;
   if (!isInteger(reward) || reward < 0) return false;
   return true;
 }
 
-export function isValidCellBoard(data: unknown): data is CellBoardSave {
+export function isValidTierBoard(data: unknown, tier: TierBoardTier): data is TierBoardSave {
   if (!data || typeof data !== 'object') return false;
-  const { cells, shields } = data as Partial<Record<keyof CellBoardSave, unknown>>;
-  if (!Array.isArray(cells) || cells.length !== CELL_ARCHITECTURE.cellsPerChip) return false;
-  if (!Array.isArray(shields) || shields.length > CELL_SHIELD.maxPerChip) return false;
+  const config = TIER_ARCHITECTURES[tier];
+  const { tier: boardTier, units, shields } = data as Partial<Record<keyof TierBoardSave, unknown>>;
+  if (boardTier !== tier) return false;
+  if (!Array.isArray(units) || units.length !== config.unitsPerBoard) return false;
+  if (!Array.isArray(shields)) return false;
+  if (!config.shield) {
+    if (shields.length !== 0) return false;
+  } else if (shields.length > config.shield.maxPerBoard) {
+    return false;
+  }
   const seen = new Set<number>();
-  for (const cell of cells) {
-    if (!isValidCellRecord(cell) || seen.has(cell.offset)) return false;
-    seen.add(cell.offset);
+  for (const unit of units) {
+    if (!isValidUnitRecord(unit, config) || seen.has(unit.offset)) return false;
+    seen.add(unit.offset);
   }
-  if (seen.size !== CELL_ARCHITECTURE.cellsPerChip) return false;
+  if (seen.size !== config.unitsPerBoard) return false;
   for (const shield of shields) {
-    if (!isValidCellShield(shield)) return false;
+    if (!isValidShield(shield, config)) return false;
   }
-  const covering = shields as CellShieldSaveData[];
+  const covering = shields as UnitShieldSaveData[];
   for (let i = 0; i < covering.length; i += 1) {
     for (let j = i + 1; j < covering.length; j += 1) {
       const a = covering[i];
@@ -85,12 +102,37 @@ export function isValidCellBoard(data: unknown): data is CellBoardSave {
   return true;
 }
 
-// The 4 x 4 Chip board: 16 large Cells built from the real aggregates of
-// their 512-bit sectors, plus whole-Cell shields with breakable Pins.
-export class CellGrid {
-  columns = CELL_ARCHITECTURE.columns;
-  rows = CELL_ARCHITECTURE.rows;
-  gap = CELL_ARCHITECTURE.gap;
+// Format 13 cell boards use different field names.
+export function isValidCellBoard(data: unknown): data is CellBoardSave {
+  if (!data || typeof data !== 'object') return false;
+  const { cells, shields } = data as Partial<Record<keyof CellBoardSave, unknown>>;
+  const board: TierBoardSave = {
+    tier: 'cell',
+    units: (cells ?? []) as UnitSaveData[],
+    shields: (shields ?? []) as UnitShieldSaveData[],
+  };
+  return Array.isArray(cells) && Array.isArray(shields) && isValidTierBoard(board, 'cell');
+}
+
+export function cellBoardToTierBoard(board: CellBoardSave): TierBoardSave {
+  return { tier: 'cell', units: board.cells, shields: board.shields };
+}
+
+interface UnitStats {
+  activeBits: number;
+  health: number;
+  maxHealth: number;
+  reward: number;
+  cleared: boolean;
+}
+
+// The active tier board: 4 x 4 Cells, 8 x 8 Chips or 5 x 2 Banks.
+export class TierGrid {
+  tier: TierBoardTier = 'cell';
+  config: TierArchitecture = TIER_ARCHITECTURES.cell;
+  columns = 4;
+  rows = 4;
+  gap = 12;
   tileWidth = 0;
   tileHeight = 0;
   cellWidth = 0;
@@ -99,20 +141,37 @@ export class CellGrid {
   height = 0;
   left = 0;
   top = 0;
-  chipStart = 1;
+  boardStart = 1;
 
   cache = document.createElement('canvas');
   cacheScale = 1;
   dirty = true;
   lastPrefix = '';
 
-  cells: CellBlock[] = [];
+  units: TierBlock[] = [];
   shields: Shield[] = [];
   coverage = new Map<number, Shield>();
-  pinGeometry: PinGeometry;
+  pinGeometry: PinGeometry = {
+    left: 0,
+    top: 0,
+    cellWidth: 0,
+    cellHeight: 0,
+    blockWidth: 0,
+    blockHeight: 0,
+  };
 
-  constructor() {
-    const padding = CELL_ARCHITECTURE.padding;
+  constructor(tier: TierBoardTier = 'cell') {
+    this.configure(tier);
+    this.generate(1);
+  }
+
+  configure(tier: TierBoardTier): void {
+    this.tier = tier;
+    this.config = TIER_ARCHITECTURES[tier];
+    this.columns = this.config.columns;
+    this.rows = this.config.rows;
+    this.gap = this.config.gap;
+    const padding = this.config.padding;
     const rawWidth = (CANVAS.width - padding * 2 - this.gap * (this.columns - 1)) / this.columns;
     const rawHeight = (CANVAS.height - padding * 2 - this.gap * (this.rows - 1)) / this.rows;
     this.tileWidth = Math.floor(rawWidth / PIXEL) * PIXEL;
@@ -131,84 +190,112 @@ export class CellGrid {
       blockWidth: this.tileWidth,
       blockHeight: this.tileHeight,
     };
-    this.generate(1);
+    this.units = [];
+    this.shields = [];
+    this.coverage.clear();
+    this.dirty = true;
   }
 
-  // Build the current Chip from the progression sector (cleared Cells + 1).
+  // Build the board for the tier from the progression sector.
   generate(sector: number, random: () => number = Math.random): void {
+    const config = this.config;
     const progress = Math.max(1, Math.min(TOTAL_SECTORS, Math.floor(sector)));
-    const perChip = CELL_ARCHITECTURE.cellsPerChip;
-    this.chipStart = Math.floor((progress - 1) / perChip) * perChip + 1;
-    this.cells = [];
+    const perBoard = config.unitsPerBoard;
+    const span = config.sectorsPerUnit;
+    const boardSpan = perBoard * span;
+    this.boardStart = Math.floor((progress - 1) / boardSpan) * boardSpan + 1;
+    this.units = [];
 
-    for (let offset = 0; offset < perChip; offset += 1) {
+    for (let offset = 0; offset < perBoard; offset += 1) {
       const column = offset % this.columns;
       const row = Math.floor(offset / this.columns);
       const x = this.left + column * this.cellWidth;
       const y = this.top + row * this.cellHeight;
-      const sectorIndex = this.chipStart + offset;
-      const pattern = patterns[(sectorIndex - 1) % patterns.length];
-      const patternRows = (pattern?.rows ?? []) as readonly string[];
-
-      let activeBits = 0;
-      let maxHealth = 0;
-      let reward = 0;
-      for (let r = 0; r < patternRows.length; r += 1) {
-        const line = patternRows[r] ?? '';
-        for (let c = 0; c < line.length; c += 1) {
-          if (line[c] !== '#') continue;
-          activeBits += 1;
-          const value = random() < 0.5 ? 0 : 1;
-          const health = rollHealth(sectorIndex, random);
-          maxHealth += health;
-          reward += (value === 1 ? REWARD.one : REWARD.zero) * health;
-        }
-      }
-
-      const cell = new CellBlock(
+      const unitStart = this.boardStart + offset * span;
+      const stats = this.computeUnit(unitStart, span, progress, random);
+      const pattern =
+        this.tier === 'cell' ? ((patterns[(unitStart - 1) % patterns.length]?.rows ?? []) as readonly string[]) : [];
+      const unit = new TierBlock(
         offset,
-        sectorIndex,
+        unitStart,
         x,
         y,
         this.tileWidth,
         this.tileHeight,
-        activeBits,
-        Math.max(1, maxHealth),
-        reward,
-        patternRows,
+        stats.activeBits,
+        stats.maxHealth,
+        stats.reward,
+        pattern,
       );
-      if (sectorIndex < progress) {
-        // Already cleared before entering the Cell tier mid-Chip.
-        cell.health = 0;
-        cell.activeBits = 0;
-        cell.reward = 0;
-        cell.rewarded = true;
+      if (stats.cleared) {
+        unit.health = 0;
+        unit.rewarded = true;
       }
-      this.cells.push(cell);
+      this.units.push(unit);
     }
 
     this.generateShields(random);
     this.dirty = true;
   }
 
+  private computeUnit(start: number, span: number, progress: number, random: () => number): UnitStats {
+    const end = start + span - 1;
+    if (end < progress) {
+      // Whole unit already cleared: its real stats are not needed.
+      return { activeBits: 0, health: 0, maxHealth: 1, reward: 0, cleared: true };
+    }
+    let activeBits = 0;
+    let health = 0;
+    let maxHealth = 0;
+    let reward = 0;
+    for (let sectorIndex = start; sectorIndex <= end; sectorIndex += 1) {
+      const pattern = patterns[(sectorIndex - 1) % patterns.length];
+      const patternRows = (pattern?.rows ?? []) as readonly string[];
+      const clearedSector = sectorIndex < progress;
+      for (let r = 0; r < patternRows.length; r += 1) {
+        const line = patternRows[r] ?? '';
+        for (let c = 0; c < line.length; c += 1) {
+          if (line[c] !== '#') continue;
+          const value = random() < 0.5 ? 0 : 1;
+          const hp = rollHealth(sectorIndex, random);
+          maxHealth += hp;
+          if (clearedSector) continue;
+          activeBits += 1;
+          health += hp;
+          reward += (value === 1 ? REWARD.one : REWARD.zero) * hp;
+        }
+      }
+    }
+    return {
+      activeBits,
+      health,
+      maxHealth: Math.max(1, maxHealth),
+      reward,
+      cleared: health === 0,
+    };
+  }
+
   generateShields(random: () => number = Math.random): void {
     this.shields = [];
-    for (let index = 0; index < CELL_SHIELD.maxPerChip; index += 1) {
-      if (random() >= CELL_SHIELD.baseChance) continue;
-      const shield = this.placeShield(random);
-      if (shield) this.shields.push(shield);
+    const shield = this.config.shield;
+    if (shield) {
+      for (let index = 0; index < shield.maxPerBoard; index += 1) {
+        if (random() >= shield.baseChance) continue;
+        const placed = this.placeShield(random);
+        if (placed) this.shields.push(placed);
+      }
     }
     this.rebuildCoverage();
   }
 
   placeShield(random: () => number): Shield | null {
-    for (let attempt = 0; attempt < CELL_SHIELD.placementAttempts; attempt += 1) {
+    const shield = this.config.shield;
+    if (!shield) return null;
+    for (let attempt = 0; attempt < shield.placementAttempts; attempt += 1) {
       const width =
-        CELL_SHIELD.minWidthCells +
-        Math.floor(random() * (CELL_SHIELD.maxWidthCells - CELL_SHIELD.minWidthCells + 1));
+        shield.minWidthUnits + Math.floor(random() * (shield.maxWidthUnits - shield.minWidthUnits + 1));
       const height =
-        CELL_SHIELD.minHeightCells +
-        Math.floor(random() * (CELL_SHIELD.maxHeightCells - CELL_SHIELD.minHeightCells + 1));
+        shield.minHeightUnits + Math.floor(random() * (shield.maxHeightUnits - shield.minHeightUnits + 1));
       const maxColumn = this.columns - width;
       const maxRow = this.rows - height;
       if (maxColumn < 0 || maxRow < 0) continue;
@@ -226,8 +313,8 @@ export class CellGrid {
     if (this.overlapsShield(column, row, width, height)) return false;
     for (let r = row; r < row + height; r += 1) {
       for (let c = column; c < column + width; c += 1) {
-        const cell = this.cells[r * this.columns + c];
-        if (!cell || !cell.alive) return false;
+        const unit = this.units[r * this.columns + c];
+        if (!unit || !unit.alive) return false;
         if (this.isCovered(c, r)) return false;
       }
     }
@@ -288,7 +375,7 @@ export class CellGrid {
   }
 
   // A hit on a plate: knock one Pin, or drop the loose plate.
-  hitShield(shield: Shield, px: number, py: number): CellShieldHit | null {
+  hitShield(shield: Shield, px: number, py: number): TierShieldHit | null {
     if (shield.state === 'loose') {
       if (!shield.drop()) return null;
       this.rebuildCoverage();
@@ -303,7 +390,7 @@ export class CellGrid {
 
   get aliveCount(): number {
     let count = 0;
-    for (const cell of this.cells) if (cell.alive) count += 1;
+    for (const unit of this.units) if (unit.alive) count += 1;
     return count;
   }
 
@@ -311,60 +398,60 @@ export class CellGrid {
     return this.aliveCount === 0;
   }
 
-  cellAt(px: number, py: number): CellBlock | null {
+  unitAt(px: number, py: number): TierBlock | null {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= this.columns || row < 0 || row >= this.rows) return null;
-    const cell = this.cells[row * this.columns + column];
-    return cell && cell.alive && cell.contains(px, py) ? cell : null;
+    const unit = this.units[row * this.columns + column];
+    return unit && unit.alive && unit.contains(px, py) ? unit : null;
   }
 
-  cellsInArea(px: number, py: number, pattern: readonly Offset[]): CellBlock[] {
+  unitsInArea(px: number, py: number, pattern: readonly Offset[]): TierBlock[] {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= this.columns || row < 0 || row >= this.rows) return [];
-    const found: CellBlock[] = [];
+    const found: TierBlock[] = [];
     for (const [dx, dy] of pattern) {
       const c = column + dx;
       const r = row + dy;
       if (c < 0 || c >= this.columns || r < 0 || r >= this.rows) continue;
       if (this.isCovered(c, r)) continue;
-      const cell = this.cells[r * this.columns + c];
-      if (cell && cell.alive) found.push(cell);
+      const unit = this.units[r * this.columns + c];
+      if (unit && unit.alive) found.push(unit);
     }
     return found;
   }
 
-  touches(cell: CellBlock, cx: number, cy: number, radius: number): boolean {
-    const dx = cx - Math.max(cell.x, Math.min(cx, cell.x + cell.width));
-    const dy = cy - Math.max(cell.y, Math.min(cy, cell.y + cell.height));
+  touches(unit: TierBlock, cx: number, cy: number, radius: number): boolean {
+    const dx = cx - Math.max(unit.x, Math.min(cx, unit.x + unit.width));
+    const dy = cy - Math.max(unit.y, Math.min(cy, unit.y + unit.height));
     return dx * dx + dy * dy < radius * radius;
   }
 
-  // The living Cell that touches a circle, or null. Nearby tiles only.
+  // The living unit that touches a circle, or null. Nearby tiles only.
   findCollision(
     cx: number,
     cy: number,
     radius: number,
-    skip: readonly CellBlock[] | null = null,
-  ): CellBlock | null {
+    skip: readonly TierBlock[] | null = null,
+  ): TierBlock | null {
     const firstColumn = Math.max(0, Math.floor((cx - radius - this.left) / this.cellWidth));
     const lastColumn = Math.min(this.columns - 1, Math.floor((cx + radius - this.left) / this.cellWidth));
     const firstRow = Math.max(0, Math.floor((cy - radius - this.top) / this.cellHeight));
     const lastRow = Math.min(this.rows - 1, Math.floor((cy + radius - this.top) / this.cellHeight));
 
-    let closest: CellBlock | null = null;
+    let closest: TierBlock | null = null;
     let closestDistance = radius * radius;
     for (let row = firstRow; row <= lastRow; row += 1) {
       for (let column = firstColumn; column <= lastColumn; column += 1) {
         if (this.isCovered(column, row)) continue;
-        const cell = this.cells[row * this.columns + column];
-        if (!cell || !cell.alive || (skip !== null && skip.includes(cell))) continue;
-        const dx = cx - Math.max(cell.x, Math.min(cx, cell.x + cell.width));
-        const dy = cy - Math.max(cell.y, Math.min(cy, cell.y + cell.height));
+        const unit = this.units[row * this.columns + column];
+        if (!unit || !unit.alive || (skip !== null && skip.includes(unit))) continue;
+        const dx = cx - Math.max(unit.x, Math.min(cx, unit.x + unit.width));
+        const dy = cy - Math.max(unit.y, Math.min(cy, unit.y + unit.height));
         const distance = dx * dx + dy * dy;
         if (distance < closestDistance) {
-          closest = cell;
+          closest = unit;
           closestDistance = distance;
         }
       }
@@ -372,33 +459,34 @@ export class CellGrid {
     return closest;
   }
 
-  // Damage a Cell. Returns true if it was destroyed.
-  hitCell(cell: CellBlock, amount: number): boolean {
-    const destroyed = cell.damage(amount);
+  // Damage a unit. Returns true if it was destroyed.
+  hitUnit(unit: TierBlock, amount: number): boolean {
+    const destroyed = unit.damage(amount);
     this.dirty = true;
     return destroyed;
   }
 
-  serialize(): CellBoardSave {
+  serialize(): TierBoardSave {
     return {
-      cells: this.cells.map((cell) => cell.serialize()),
+      tier: this.tier,
+      units: this.units.map((unit) => unit.serialize()),
       shields: this.shields.filter((shield) => shield.covering).map((shield) => shield.serialize()),
     };
   }
 
-  restore(board: CellBoardSave): void {
-    if (!isValidCellBoard(board)) return;
-    for (const data of board.cells) {
-      const cell = this.cells[data.offset];
-      if (!cell) continue;
-      cell.activeBits = data.activeBits;
-      cell.maxHealth = data.maxHealth;
-      cell.health = data.health;
-      cell.reward = data.reward;
-      cell.rewarded = data.health <= 0;
+  restore(board: TierBoardSave): void {
+    if (!isValidTierBoard(board, this.tier)) return;
+    for (const data of board.units) {
+      const unit = this.units[data.offset];
+      if (!unit) continue;
+      unit.activeBits = data.activeBits;
+      unit.maxHealth = data.maxHealth;
+      unit.health = data.health;
+      unit.reward = data.reward;
+      unit.rewarded = data.health <= 0;
     }
     this.shields = board.shields
-      .map((data) => cellShieldFrom(data))
+      .map((data) => shieldFrom(data))
       .filter((shield): shield is Shield => shield !== null);
     this.rebuildCoverage();
     this.dirty = true;
@@ -443,21 +531,22 @@ export class CellGrid {
     ctx.globalAlpha = 1;
   }
 
-  redrawCache(): void {
+  redrawCache(prefix: string): void {
     const ctx = get2d(this.cache);
     ctx.setTransform(this.cacheScale, 0, 0, this.cacheScale, 0, 0);
     ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
-    for (const cell of this.cells) cell.draw(ctx, this.lastPrefix);
+    for (const unit of this.units) unit.draw(ctx, prefix);
     this.drawShields(ctx);
     this.dirty = false;
   }
 
-  draw(ctx: CanvasRenderingContext2D, highlighted: readonly Rect[], prefix: string): void {
+  draw(ctx: CanvasRenderingContext2D, highlighted: readonly Rect[]): void {
+    const prefix = this.config.prefix;
     if (prefix !== this.lastPrefix) {
       this.lastPrefix = prefix;
       this.dirty = true;
     }
-    if (this.dirty) this.redrawCache();
+    if (this.dirty) this.redrawCache(prefix);
     ctx.drawImage(this.cache, 0, 0, CANVAS.width, CANVAS.height);
 
     ctx.fillStyle = COLORS.hover;

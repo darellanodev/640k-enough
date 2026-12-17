@@ -191,7 +191,8 @@ function newGame(): void {
 
 function refresh(state = game.getState()) {
   ui.update(state);
-  ui.updateShop(shop.getItems(), game.getArchitectureOffer());
+  ui.updateShop(shop.getItems());
+  ui.updateArchitecture(game.getArchitectureCards());
   ui.updateTemporaryPiercing(game.getTemporaryPiercingItem(), game.state.autoBuyPiercing);
 }
 
@@ -203,8 +204,8 @@ ui.createShop(shop.getItems(), (id) => {
     save();
   }
 });
-ui.bindArchitectureOffer(() => {
-  if (game.buyCellArchitecture()) {
+ui.bindArchitecture((tier) => {
+  if (game.buyArchitecture(tier)) {
     sound.play('buy');
     refresh();
     save();
@@ -323,6 +324,16 @@ if (DEBUG_MODE) {
       refresh();
       save();
     },
+    onCompleteChip: () => {
+      game.completeChipNow();
+      refresh();
+      save();
+    },
+    onCompleteBank: () => {
+      game.completeBankNow();
+      refresh();
+      save();
+    },
     onAdvanceBank: () => {
       game.advanceDebugBank();
       refresh();
@@ -345,8 +356,23 @@ if (DEBUG_MODE) {
       refresh();
       save();
     },
-    onUnlockCellArchitecture: () => {
-      game.debugUnlockCellArchitecture();
+    onNextTier: () => {
+      game.debugNextArchitecture();
+      refresh();
+      save();
+    },
+    onToCell: () => {
+      game.debugSetTier('cell');
+      refresh();
+      save();
+    },
+    onToChip: () => {
+      game.debugSetTier('chip');
+      refresh();
+      save();
+    },
+    onToBank: () => {
+      game.debugSetTier('bank');
       refresh();
       save();
     },

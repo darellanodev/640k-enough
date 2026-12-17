@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { HudState } from '../src/types.js';
+import type { ArchitectureCardState, HudState } from '../src/types.js';
 
 class FakeClassList {
   private values = new Set<string>();
@@ -116,7 +116,8 @@ function makeDocument() {
     'shop-list', 'shop-manual-list', 'piercing-shop-list', 'buy-temporary-piercing', 'temporary-piercing-name', 'temporary-piercing-description',
     'temporary-piercing-price', 'temporary-piercing-count', 'autobuy-piercing', 'version',
     'achievement-list', 'toast-container', 'tip-container',
-    'shop-tab', 'achievements-tab', 'shop-panel', 'achievements-panel',
+    'shop-tab', 'architecture-tab', 'achievements-tab', 'shop-panel', 'architecture-panel',
+    'architecture-list', 'achievements-panel',
     'sound-button', 'sound-icon-muted', 'sound-icon-unmuted',
     'map-icon', 'reset-button', 'title-screen-continue', 'title-screen-new',
     'offline', 'offline-elapsed', 'offline-bits', 'offline-sectors', 'offline-cycles', 'offline-collect',
@@ -136,7 +137,9 @@ function makeDocument() {
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_ns: string, tag: string) => new FakeElement(tag),
     querySelectorAll: (selector: string) => {
-      if (selector === '[role="tab"]') return [byId('shop-tab'), byId('achievements-tab'), byId('system-tab')];
+      if (selector === '[role="tab"]') {
+        return [byId('shop-tab'), byId('architecture-tab'), byId('achievements-tab'), byId('system-tab')];
+      }
       return [];
     },
     activeElement: null as unknown,
@@ -425,6 +428,8 @@ function hudState(overrides: Partial<HudState> = {}): HudState {
     autoBuyPiercing: false,
     architectureTier: 'bit',
     cellArchitectureUnlocked: false,
+    chipArchitectureUnlocked: false,
+    bankArchitectureUnlocked: false,
     chipPercentText: '0%',
     chipPercent: 0,
     bankPercentText: '0%',
@@ -616,6 +621,8 @@ describe('UI debug tools', () => {
       bindDebug: (callbacks: {
         onCycles: () => void;
         onClearCell: () => void;
+        onCompleteChip: () => void;
+        onCompleteBank: () => void;
         onAdvanceBank: () => void;
         onOffline: () => void;
         onPrestigePoints: () => void;
@@ -624,6 +631,8 @@ describe('UI debug tools', () => {
       debugTitle: FakeElement | null;
       debugCyclesButton: FakeElement | null;
       debugClearCellButton: FakeElement | null;
+      debugCompleteChipButton: FakeElement | null;
+      debugCompleteBankButton: FakeElement | null;
       debugBankButton: FakeElement | null;
       debugOfflineButton: FakeElement | null;
       debugChipsButton: FakeElement | null;
@@ -636,11 +645,16 @@ describe('UI debug tools', () => {
     expect(ui.debugBanner?.getAttribute('role')).toBe('note');
     expect(ui.debugBanner?.getAttribute('popover')).toBe('manual');
     expect(ui.debugCompleteButton?.textContent).toBe('COMPLETE 640 KB');
+    expect(ui.debugClearCellButton?.textContent).toBe('CLEAR CELL');
+    expect(ui.debugCompleteChipButton?.textContent).toBe('COMPLETE CHIP');
+    expect(ui.debugCompleteBankButton?.textContent).toBe('COMPLETE BANK');
 
-    const calls = { cycles: 0, clearCell: 0, bank: 0, offline: 0, chips: 0, complete: 0 };
+    const calls = { cycles: 0, clearCell: 0, completeChip: 0, completeBank: 0, bank: 0, offline: 0, chips: 0, complete: 0 };
     ui.bindDebug({
       onCycles: () => { calls.cycles++; },
       onClearCell: () => { calls.clearCell++; },
+      onCompleteChip: () => { calls.completeChip++; },
+      onCompleteBank: () => { calls.completeBank++; },
       onAdvanceBank: () => { calls.bank++; },
       onOffline: () => { calls.offline++; },
       onPrestigePoints: () => { calls.chips++; },
@@ -649,12 +663,14 @@ describe('UI debug tools', () => {
 
     ui.debugCyclesButton?.dispatch('click');
     ui.debugClearCellButton?.dispatch('click');
+    ui.debugCompleteChipButton?.dispatch('click');
+    ui.debugCompleteBankButton?.dispatch('click');
     ui.debugBankButton?.dispatch('click');
     ui.debugOfflineButton?.dispatch('click');
     ui.debugChipsButton?.dispatch('click');
     ui.debugCompleteButton?.dispatch('click');
 
-    expect(calls).toEqual({ cycles: 1, clearCell: 1, bank: 1, offline: 1, chips: 1, complete: 1 });
+    expect(calls).toEqual({ cycles: 1, clearCell: 1, completeChip: 1, completeBank: 1, bank: 1, offline: 1, chips: 1, complete: 1 });
   });
 
   it('creates nothing when DEBUG_MODE is off', async () => {
@@ -671,6 +687,8 @@ describe('UI debug tools', () => {
         debugTitle: FakeElement | null;
         debugCyclesButton: FakeElement | null;
         debugClearCellButton: FakeElement | null;
+        debugCompleteChipButton: FakeElement | null;
+        debugCompleteBankButton: FakeElement | null;
         debugBankButton: FakeElement | null;
         debugOfflineButton: FakeElement | null;
         debugChipsButton: FakeElement | null;
@@ -682,6 +700,8 @@ describe('UI debug tools', () => {
       expect(ui.debugTitle).toBeNull();
       expect(ui.debugCyclesButton).toBeNull();
       expect(ui.debugClearCellButton).toBeNull();
+      expect(ui.debugCompleteChipButton).toBeNull();
+      expect(ui.debugCompleteBankButton).toBeNull();
       expect(ui.debugBankButton).toBeNull();
       expect(ui.debugOfflineButton).toBeNull();
       expect(ui.debugChipsButton).toBeNull();
@@ -811,124 +831,153 @@ describe('UI victory modal', () => {
   });
 });
 
-describe('UI Cell Architecture offer', () => {
-  it('stays visible and disabled with requirement text at start, then enables and blinks reactively in updateShop', async () => {
+describe('UI Architecture tab', () => {
+  function makeCard(overrides: Partial<ArchitectureCardState> & { tier: ArchitectureCardState['tier'] }): ArchitectureCardState {
+    return {
+      state: 'locked',
+      unlocked: false,
+      affordable: false,
+      price: 0,
+      clearedUnits: 0,
+      requiredUnits: 0,
+      unlockCycles: 0,
+      ...overrides,
+    };
+  }
+
+  function makeCards(cell: Partial<ArchitectureCardState> = {}): ArchitectureCardState[] {
+    return [
+      makeCard({ tier: 'bit', state: 'active' }),
+      makeCard({ tier: 'cell', price: 15000, requiredUnits: 1, unlockCycles: 12000, ...cell }),
+      makeCard({ tier: 'chip', price: 1500000, requiredUnits: 1, unlockCycles: 1200000 }),
+      makeCard({ tier: 'bank', price: 30000000, requiredUnits: 3, unlockCycles: 25000000 }),
+    ];
+  }
+
+  it('renders four cards, updates their states, buys from Ready and refreshes copy on language switch', async () => {
     const { UI } = await import('../src/UI.js');
-    const { Shop } = await import('../src/Shop.js');
-    const { CELL_ARCHITECTURE, MAP } = await import('../src/config.js');
     const i18n = await import('../src/i18n.js');
     i18n.setLocale('en');
+    type Row = {
+      card: FakeElement;
+      name: FakeElement;
+      state: FakeElement;
+      description: FakeElement;
+      requirement: FakeElement;
+      cost: FakeElement;
+      button: FakeElement | null;
+    };
+    const ui = new UI() as unknown as {
+      bindArchitecture: (onBuy: (tier: 'cell' | 'chip' | 'bank') => void) => void;
+      updateArchitecture: (cards: ArchitectureCardState[]) => void;
+      applyLanguage: (locale: 'en' | 'es') => void;
+      architectureRows: Map<ArchitectureCardState['tier'], Row>;
+      architectureList: FakeElement;
+    };
+    let bought: string | null = null;
+    ui.bindArchitecture((tier) => { bought = tier; });
 
+    ui.updateArchitecture(makeCards());
+    expect(ui.architectureList.children).toHaveLength(4);
+    const bit = ui.architectureRows.get('bit')!;
+    const cell = ui.architectureRows.get('cell')!;
+    const chip = ui.architectureRows.get('chip')!;
+    const bank = ui.architectureRows.get('bank')!;
+    expect(bit.card.dataset.state).toBe('active');
+    expect(bit.button).toBeNull();
+    expect(bit.requirement.hidden).toBe(true);
+    expect(bit.cost.hidden).toBe(true);
+    expect(cell.card.dataset.state).toBe('locked');
+    expect(cell.state.textContent).toBe('Locked');
+    expect(cell.requirement.textContent).toContain('0 / 1');
+    expect(cell.requirement.textContent).toContain('12,000 Cycles');
+    expect(cell.cost.textContent).toBe('Cost: 15,000 Cycles');
+    expect(cell.button?.hidden).toBe(true);
+    expect(chip.card.dataset.state).toBe('locked');
+    expect(bank.card.dataset.state).toBe('locked');
+    expect(bank.requirement.textContent).toContain('0 / 3');
+
+    // Ready and affordable: the purchase button shows and works.
+    ui.updateArchitecture(makeCards({ state: 'ready', unlocked: true, affordable: true }));
+    expect(cell.card.dataset.state).toBe('ready');
+    expect(cell.state.textContent).toBe('Ready');
+    expect(cell.requirement.hidden).toBe(true);
+    expect(cell.button?.hidden).toBe(false);
+    expect(cell.button?.disabled).toBe(false);
+    expect(cell.button?.textContent).toBe('UPGRADE');
+    cell.button?.dispatch('click');
+    expect(bought).toBe('cell');
+
+    // Ready but not affordable: the button is disabled.
+    ui.updateArchitecture(makeCards({ state: 'ready', unlocked: true, affordable: false }));
+    expect(cell.button?.hidden).toBe(false);
+    expect(cell.button?.disabled).toBe(true);
+
+    // Completed: no cost and no purchase button.
+    ui.updateArchitecture(makeCards({ state: 'completed', unlocked: true }));
+    expect(cell.card.dataset.state).toBe('completed');
+    expect(cell.cost.hidden).toBe(true);
+    expect(cell.button?.hidden).toBe(true);
+
+    // Spanish copy updates in place.
+    i18n.setLocale('es');
+    ui.applyLanguage('es');
+    expect(cell.name.textContent).toBe('Arquitectura de celda');
+    expect(cell.state.textContent).toBe('Completado');
+    i18n.setLocale('en');
+    ui.applyLanguage('en');
+    expect(cell.state.textContent).toBe('Completed');
+  });
+
+  it('shows tier pulse headings and icons for Chip and Bank tiers in the shop', async () => {
+    const { UI } = await import('../src/UI.js');
+    const { Shop } = await import('../src/Shop.js');
+    const i18n = await import('../src/i18n.js');
+    i18n.setLocale('en');
+    const state = { cycles: 0, architectureTier: 'chip' as 'chip' | 'bank' | 'bit' };
     const shopGame = {
-      state: { cycles: 0, architectureTier: 'bit' as const },
+      state,
+      piercingUnlocked: false,
       spend: vi.fn(() => true),
       addPulse: vi.fn(),
       addCellPulse: vi.fn(),
+      addChipPulse: vi.fn(),
+      addBankPulse: vi.fn(),
       setPulseSpeed: vi.fn(),
       setPulseDamage: vi.fn(),
       setPulseRadius: vi.fn(),
       setCellPulseSpeed: vi.fn(),
       setCellPulseDamage: vi.fn(),
       setCellPulseRadius: vi.fn(),
+      setChipPulseSpeed: vi.fn(),
+      setChipPulseDamage: vi.fn(),
+      setChipPulseRadius: vi.fn(),
+      setBankPulseSpeed: vi.fn(),
+      setBankPulseDamage: vi.fn(),
+      setBankPulseRadius: vi.fn(),
       setUpgradeLevels: vi.fn(),
       clickSize: 0,
       clickBonus: 0,
-      piercingUnlocked: false,
     };
     const shop = new Shop(shopGame as unknown as ConstructorParameters<typeof Shop>[0]);
-
     const ui = new UI() as unknown as {
-      createShop: (items: ReturnType<typeof shop.getItems>, onBuy: () => void) => void;
-      update: (state: HudState) => void;
-      updateShop: (items: ReturnType<typeof shop.getItems>, offer?: unknown) => void;
-      bindArchitectureOffer: (onBuy: () => void) => void;
-      applyLanguage: (locale: 'en' | 'es') => void;
-      architectureOfferButton: FakeElement;
-      architectureOfferName: FakeElement;
-      architectureOfferDescription: FakeElement;
-      architectureOfferPrice: FakeElement;
-      temporariesSection: FakeElement;
+      createShop: (items: ReturnType<typeof shop.getItems>, onBuy: (id: string) => void) => void;
       shopList: FakeElement;
+      temporariesSection: FakeElement;
+      shopButtons: Map<string, { button: FakeElement }>;
     };
 
-    let bought = 0;
-    ui.bindArchitectureOffer(() => { bought++; });
     ui.createShop(shop.getItems(), () => {});
-
-    // 1. Start of run: visible in bit tier, disabled, locked description & tooltip.
-    ui.update(hudState({ sector: 1, cycles: 0, architectureTier: 'bit', cellArchitectureUnlocked: false }));
-    ui.updateShop(shop.getItems());
-
-    expect(ui.architectureOfferButton.hidden).toBe(false);
-    expect(ui.architectureOfferButton.disabled).toBe(true);
-    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(false);
-    expect(ui.architectureOfferButton.classList.contains('is-unlocked')).toBe(false);
-    expect(ui.architectureOfferName.textContent).toBe('Upgrade to Cell Architecture');
-    expect(ui.architectureOfferDescription.textContent).toContain('Requires 1 Chip cleared (0/1)');
-    expect(ui.architectureOfferDescription.textContent).toContain('12,000 Cycles');
-    expect(ui.architectureOfferButton.title).toContain('0/1');
-    expect(ui.architectureOfferButton.title).toContain('15,000');
-
-    // Language switch updates locked copy immediately.
-    i18n.setLocale('es');
-    ui.applyLanguage('es');
-    expect(ui.architectureOfferName.textContent).toBe('Mejorar a Arquitectura de Celda');
-    expect(ui.architectureOfferDescription.textContent).toContain('Requiere 1 Chip limpio (0/1)');
-    i18n.setLocale('en');
-    ui.applyLanguage('en');
-
-    // 2. Requirements met (1 Chip cleared, Cycles >= unlockCost): updateShop enables and blinks without rebuilding DOM.
-    const listChildrenBefore = [...ui.shopList.children];
-    ui.update(
-      hudState({
-        sector: MAP.cellsPerChip + 1,
-        cycles: CELL_ARCHITECTURE.unlockCost,
-        architectureTier: 'bit',
-        cellArchitectureUnlocked: true,
-      }),
-    );
-    ui.updateShop(shop.getItems());
-
-    expect(ui.shopList.children).toEqual(listChildrenBefore);
-    expect(ui.architectureOfferButton.hidden).toBe(false);
-    expect(ui.architectureOfferButton.disabled).toBe(false);
-    expect(ui.architectureOfferButton.classList.contains('is-unlocked')).toBe(true);
-    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(true);
-    expect(ui.architectureOfferDescription.textContent).toBe(i18n.messages().shop.architecture.description);
-
-    ui.architectureOfferButton.dispatch('click');
-    expect(bought).toBe(1);
-
-    // 3. Unlocked but Cycles spent below cost: stays visible, disabled, and stops blinking.
-    ui.update(
-      hudState({
-        sector: MAP.cellsPerChip + 1,
-        cycles: 500,
-        architectureTier: 'bit',
-        cellArchitectureUnlocked: true,
-      }),
-    );
-    ui.updateShop(shop.getItems());
-    expect(ui.architectureOfferButton.hidden).toBe(false);
-    expect(ui.architectureOfferButton.disabled).toBe(true);
-    expect(ui.architectureOfferButton.classList.contains('is-unlocked')).toBe(true);
-    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(false);
-
-    // 4. Migrated to cell tier: offer and temporaries hide, Cell Pulses section appears.
-    shopGame.state.architectureTier = 'cell' as unknown as 'bit';
-    ui.update(
-      hudState({
-        sector: MAP.cellsPerChip + 1,
-        cycles: 0,
-        architectureTier: 'cell',
-        cellArchitectureUnlocked: true,
-      }),
-    );
-    ui.updateShop(shop.getItems());
-
-    expect(ui.architectureOfferButton.hidden).toBe(true);
-    expect(ui.architectureOfferButton.classList.contains('is-ready')).toBe(false);
     expect(ui.temporariesSection.hidden).toBe(true);
-    expect(ui.shopList.children[0]?.textContent).toBe('Cell Pulses');
+    expect(ui.shopList.children[0].textContent).toBe('Chip Pulses');
+    expect(ui.shopButtons.get('extraCellPulse')).toBeUndefined();
+    expect(ui.shopButtons.get('extraChipPulse')?.button.children[0].tagName).toBe('CANVAS');
+    expect(ui.shopButtons.get('extraChipPulse')?.button.className).toContain('has-pulse-icon');
+
+    state.architectureTier = 'bank';
+    ui.createShop(shop.getItems(), () => {});
+    expect(ui.shopList.children[0].textContent).toBe('Bank Pulses');
+    expect(ui.shopButtons.get('extraChipPulse')).toBeUndefined();
+    expect(ui.shopButtons.get('extraBankPulse')?.button.children[0].tagName).toBe('CANVAS');
   });
 });

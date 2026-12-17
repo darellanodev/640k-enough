@@ -1,8 +1,8 @@
 import { Grid } from './Grid.js';
 import type { ShieldHit } from './Grid.js';
-import { CellGrid } from './CellGrid.js';
-import type { CellShieldHit } from './CellGrid.js';
-import type { CellBlock } from './CellBlock.js';
+import { TierGrid, cellBoardToTierBoard } from './TierGrid.js';
+import type { TierBoardTier, TierShieldHit } from './TierGrid.js';
+import type { TierBlock } from './TierBlock.js';
 import { Pulse } from './Pulse.js';
 import type { PulseEvents } from './Pulse.js';
 import { Effects } from './Effects.js';
@@ -15,7 +15,7 @@ import type { GameSave, LoadedSave } from './Save.js';
 import { get2d } from './PixelArt.js';
 import type { OfflineInput, OfflinePulse, OfflineResult } from './Offline.js';
 import type {
-  ArchitectureOffer,
+  ArchitectureCardState,
   ChipClearedEvent,
   GameState,
   HudState,
@@ -29,6 +29,9 @@ import type {
 import {
   PULSE,
   CELL_ARCHITECTURE,
+  CHIP_ARCHITECTURE,
+  BANK_ARCHITECTURE,
+  TIER_ARCHITECTURES,
   CANVAS,
   COLORS,
   PIXEL,
@@ -47,11 +50,22 @@ import {
   DEBUG,
   DEBUG_MODE,
 } from './config.js';
-import type { AchievementDefinition, SoundName, TipId } from './config.js';
+import type { AchievementDefinition, ArchitectureTier, SoundName, TipId } from './config.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
+}
+
+const TIER_ORDER: readonly ArchitectureTier[] = ['bit', 'cell', 'chip', 'bank'];
+
+function baseTierPulse(tier: TierBoardTier): { speed: number; damage: number; radius: number } {
+  const pulse = TIER_ARCHITECTURES[tier].pulse;
+  return { speed: pulse.speed, damage: pulse.damage, radius: pulse.radius };
+}
+
+function tierConfig(tier: TierBoardTier): typeof CELL_ARCHITECTURE | typeof CHIP_ARCHITECTURE | typeof BANK_ARCHITECTURE {
+  return tier === 'cell' ? CELL_ARCHITECTURE : tier === 'chip' ? CHIP_ARCHITECTURE : BANK_ARCHITECTURE;
 }
 
 // Main loop, game state and sector progression.
@@ -75,20 +89,22 @@ export class Game {
     autoBuyPiercing: false,
     architectureTier: 'bit',
     cellArchitectureUnlocked: false,
+    chipArchitectureUnlocked: false,
+    bankArchitectureUnlocked: false,
   };
   stateChanged = true;
 
   grid = new Grid();
-  cellGrid = new CellGrid();
+  tierGrid = new TierGrid('cell');
   pulseStats: Record<PulseType, { speed: number; damage: number; radius: number }> = {
     normal: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
     explosive: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
     piercing: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
   };
-  cellPulseStats = {
-    speed: CELL_ARCHITECTURE.pulse.speed,
-    damage: CELL_ARCHITECTURE.pulse.damage,
-    radius: CELL_ARCHITECTURE.pulse.radius,
+  tierPulseStats: Record<TierBoardTier, { speed: number; damage: number; radius: number }> = {
+    cell: baseTierPulse('cell'),
+    chip: baseTierPulse('chip'),
+    bank: baseTierPulse('bank'),
   };
   effects = new Effects();
   clickSize = 0; // Index in CLICK_PATTERNS
@@ -116,7 +132,7 @@ export class Game {
   // What the pulses report. Created once, not on every frame.
   pulseEvents: PulseEvents = {
     destroyed: (block) => this.collect(block),
-    cellDestroyed: (cell) => this.collectCell(cell),
+    unitDestroyed: (unit, scale) => this.collectUnit(unit, scale as TierBoardTier),
     armor: () => this.armorHit(),
     wall: () => this.onSound('wall'),
     blast: () => this.onSound('blast'),
@@ -124,8 +140,8 @@ export class Game {
     shieldDrop: (shield) => this.handleDrop(shield),
   };
 
-  get activeBoard(): Grid | CellGrid {
-    return this.state.architectureTier === 'cell' ? this.cellGrid : this.grid;
+  get activeBoard(): Grid | TierGrid {
+    return this.state.architectureTier === 'bit' ? this.grid : this.tierGrid;
   }
 
   // onStateChange(state) is called when the numbers on the HUD change.
@@ -189,7 +205,7 @@ export class Game {
     for (const pulse of this.pulses) {
       pulse.update(deltaTime, board, this.pulseEvents);
     }
-    const cleared = this.state.architectureTier === 'cell' ? this.cellGrid.cleared : this.grid.cleared;
+    const cleared = this.state.architectureTier === 'bit' ? this.grid.cleared : this.tierGrid.cleared;
     if (cleared) this.completeCell();
   }
 
@@ -207,27 +223,29 @@ export class Game {
     this.achievements.recordCycles(credited);
     this.stateChanged = true;
     this.checkAchievements();
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
   }
 
-  // A destroyed Cell pays its whole stored reward once and advances the count.
-  collectCell(cell: CellBlock): void {
-    if (cell.alive || cell.rewarded) return;
-    cell.rewarded = true;
-    const exact = cell.reward * this.cycleMultiplier + this.cycleCarry;
+  // A destroyed tier unit (Cell, Chip or Bank) pays its whole stored reward
+  // once and advances the cleared progress by its child span.
+  collectUnit(unit: TierBlock, tier: TierBoardTier): void {
+    if (unit.alive || unit.rewarded) return;
+    unit.rewarded = true;
+    const exact = unit.reward * this.cycleMultiplier + this.cycleCarry;
     const credited = Math.floor(exact);
     this.cycleCarry = exact - credited;
-    this.effects.burstRect(cell.x, cell.y, cell.width, cell.height, 1, credited);
+    this.effects.burstRect(unit.x, unit.y, unit.width, unit.height, 1, credited);
     this.onSound('one');
-    this.state.bitsLeft = Math.max(0, this.state.bitsLeft - cell.activeBits);
+    this.state.bitsLeft = Math.max(0, this.state.bitsLeft - unit.activeBits);
     this.state.cycles += credited;
-    this.achievements.recordBits(cell.activeBits);
-    this.achievements.recordSector();
+    this.achievements.recordBits(unit.activeBits);
+    const span = TIER_ARCHITECTURES[tier].sectorsPerUnit;
+    for (let index = 0; index < span; index += 1) this.achievements.recordSector();
     this.achievements.recordCycles(credited);
-    if (this.state.sector < TOTAL_SECTORS) this.state.sector++;
+    this.state.sector = Math.min(TOTAL_SECTORS, this.state.sector + span);
     this.stateChanged = true;
     this.checkAchievements();
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
   }
 
   // A hit that did not break the bit.
@@ -242,7 +260,7 @@ export class Game {
     this.onSound('pin');
     this.stateChanged = true;
     this.checkAchievements();
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
   }
 
   handleDrop(shield: Shield): void {
@@ -251,11 +269,11 @@ export class Game {
     this.onSound('plate');
     this.stateChanged = true;
     this.checkAchievements();
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
   }
 
   hitShield(shield: Shield, x: number, y: number): boolean {
-    const result: ShieldHit | CellShieldHit | null = this.activeBoard.hitShield(shield, x, y);
+    const result: ShieldHit | TierShieldHit | null = this.activeBoard.hitShield(shield, x, y);
     if (!result) return false;
     if (result.kind === 'pin') this.handlePin(result.shield, result.pin);
     else this.handleDrop(result.shield);
@@ -276,25 +294,47 @@ export class Game {
     this.stateChanged = true;
     if (!silent) {
       for (const achievement of unlocked) this.onAchievement?.(achievement);
-      this.checkCellArchitectureUnlock();
+      this.checkArchitectureUnlocks();
     }
     return unlocked;
   }
 
-  // Unlock the Cell Architecture offer permanently for the run once at least
-  // one Chip is cleared and the cycle threshold is reached.
-  private checkCellArchitectureUnlock(): void {
+  // Unlock the next architecture offer permanently for the run once its
+  // cleared-unit requirement and cycle threshold are reached.
+  private checkArchitectureUnlocks(): void {
     if (this.loading || this.offlinePending) return;
-    if (this.state.architectureTier !== 'bit' || this.state.cellArchitectureUnlocked) return;
     const clearedCells = this.state.finished ? TOTAL_SECTORS : this.state.sector - 1;
     const chipsCleared = Math.floor(clearedCells / MAP.cellsPerChip);
+    const banksCleared = Math.floor(clearedCells / (MAP.cellsPerChip * MAP.chipsPerBank));
+    let changed = false;
     if (
+      this.state.architectureTier === 'bit' &&
+      !this.state.cellArchitectureUnlocked &&
       chipsCleared >= CELL_ARCHITECTURE.minChipsCleared &&
       this.state.cycles >= CELL_ARCHITECTURE.unlockCycles
     ) {
       this.state.cellArchitectureUnlocked = true;
-      this.stateChanged = true;
+      changed = true;
     }
+    if (
+      this.state.architectureTier === 'cell' &&
+      !this.state.chipArchitectureUnlocked &&
+      banksCleared >= CHIP_ARCHITECTURE.minBanksCleared &&
+      this.state.cycles >= CHIP_ARCHITECTURE.unlockCycles
+    ) {
+      this.state.chipArchitectureUnlocked = true;
+      changed = true;
+    }
+    if (
+      this.state.architectureTier === 'chip' &&
+      !this.state.bankArchitectureUnlocked &&
+      banksCleared >= BANK_ARCHITECTURE.minBanksCleared &&
+      this.state.cycles >= BANK_ARCHITECTURE.unlockCycles
+    ) {
+      this.state.bankArchitectureUnlocked = true;
+      changed = true;
+    }
+    if (changed) this.stateChanged = true;
   }
 
   // Report a tip once, so the queue never repeats it.
@@ -306,7 +346,7 @@ export class Game {
 
   // Fire any tip that matches the current sector contents.
   checkTips(): void {
-    if (this.state.architectureTier === 'cell') return;
+    if (this.state.architectureTier !== 'bit') return;
     if (this.grid.shields.length > 0) this.emitTip('shield');
     if (this.grid.blocks.some((block) => block.armored && block.alive)) this.emitTip('protected');
     if (this.achievements.stats.sectorsCleared >= 1) this.emitTip('map');
@@ -397,7 +437,7 @@ export class Game {
   }
 
   getSaveData(): GameSave {
-    const cellTier = this.state.architectureTier === 'cell';
+    const tier = this.state.architectureTier;
     return {
       sector: this.state.sector,
       cycles: this.state.cycles,
@@ -407,19 +447,22 @@ export class Game {
       piercingUnlocked: this.piercingUnlocked,
       prestigePoints: this.prestigePoints,
       rebootCount: this.rebootCount,
-      architectureTier: this.state.architectureTier,
+      architectureTier: tier,
       cellArchitectureUnlocked: this.state.cellArchitectureUnlocked,
-      ...(cellTier ? { cellBoard: this.cellGrid.serialize() } : {}),
+      chipArchitectureUnlocked: this.state.chipArchitectureUnlocked,
+      bankArchitectureUnlocked: this.state.bankArchitectureUnlocked,
+      ...(tier !== 'bit' ? { tierBoard: this.tierGrid.serialize() } : {}),
     };
   }
 
   // The permanent pulses are the only source of offline damage.
   getOfflineInput(): OfflineInput {
+    const tier = this.state.architectureTier;
     const pulses: OfflinePulse[] = [];
-    if (this.state.architectureTier === 'cell') {
+    if (tier !== 'bit') {
       for (const pulse of this.pulses) {
-        if (pulse.scale !== 'cell') continue;
-        pulses.push({ type: 'normal', speed: pulse.speed, damage: pulse.damage, radius: pulse.radius });
+        if (pulse.temporary || pulse.scale !== tier) continue;
+        pulses.push({ type: 'normal', speed: pulse.speed, damage: pulse.damage, radius: pulse.radius, tier });
       }
       return {
         sector: this.state.sector,
@@ -427,11 +470,12 @@ export class Game {
         bitsLeft: this.state.bitsLeft,
         pulses,
         cycleMultiplier: this.cycleMultiplier,
+        tier,
       };
     }
     for (const pulse of this.pulses) {
       if (pulse.temporary || (pulse.type !== 'normal' && pulse.type !== 'explosive')) continue;
-      pulses.push({ type: pulse.type, speed: pulse.speed, damage: pulse.damage, radius: pulse.radius });
+      pulses.push({ type: pulse.type, speed: pulse.speed, damage: pulse.damage, radius: pulse.radius, tier: 'bit' });
     }
     return {
       sector: this.state.sector,
@@ -439,6 +483,7 @@ export class Game {
       bitsLeft: this.state.bitsLeft,
       pulses,
       cycleMultiplier: this.cycleMultiplier,
+      tier: 'bit',
     };
   }
 
@@ -446,22 +491,46 @@ export class Game {
   applyOffline(result: OfflineResult): void {
     this.offlinePending = true;
     const startSector = this.state.sector;
-    let fullSectors = result.sectorsCleared;
+    const tier = this.state.architectureTier;
 
-    if (result.finished) {
-      this.grid.generate(TOTAL_SECTORS);
-      this.grid.forceClear(this.grid.remaining);
-    } else {
-      const finalSector = Math.min(TOTAL_SECTORS, Math.max(startSector, result.finalSector));
-      for (let sector = startSector; sector <= finalSector; sector++) {
-        if (sector !== startSector) this.grid.generate(sector);
-        if (fullSectors > 0) {
-          this.grid.forceClear(this.grid.remaining);
-          fullSectors--;
-        } else if (sector === finalSector && result.partialBits > 0) {
-          this.grid.forceClear(result.partialBits);
+    if (tier === 'bit') {
+      let fullSectors = result.sectorsCleared;
+      if (result.finished) {
+        this.grid.generate(TOTAL_SECTORS);
+        this.grid.forceClear(this.grid.remaining);
+      } else {
+        const finalSector = Math.min(TOTAL_SECTORS, Math.max(startSector, result.finalSector));
+        for (let sector = startSector; sector <= finalSector; sector++) {
+          if (sector !== startSector) this.grid.generate(sector);
+          if (fullSectors > 0) {
+            this.grid.forceClear(this.grid.remaining);
+            fullSectors--;
+          } else if (sector === finalSector && result.partialBits > 0) {
+            this.grid.forceClear(result.partialBits);
+          }
         }
       }
+    } else {
+      const finalSector = Math.min(TOTAL_SECTORS, Math.max(startSector, result.finalSector));
+      this.tierGrid.configure(tier);
+      this.tierGrid.generate(finalSector);
+      if (result.finished) {
+        for (const unit of this.tierGrid.units) {
+          unit.health = 0;
+          unit.rewarded = true;
+        }
+      } else if (result.partialBits > 0) {
+        let remaining = result.partialBits;
+        for (const unit of this.tierGrid.units) {
+          if (remaining <= 0) break;
+          if (!unit.alive) continue;
+          const take = Math.min(remaining, unit.health);
+          unit.health -= take;
+          remaining -= take;
+          if (unit.health === 0) unit.rewarded = true;
+        }
+      }
+      this.tierGrid.dirty = true;
     }
 
     for (let index = 0; index < result.sectorsCleared; index++) this.achievements.recordSector();
@@ -486,7 +555,7 @@ export class Game {
   finishOffline(): void {
     this.offlinePending = false;
     this.checkAchievements();
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
     if (this.state.finished) this.notifyVictory();
     this.stateChanged = true;
   }
@@ -516,20 +585,23 @@ export class Game {
     this.state.finished = false;
     this.state.architectureTier = 'bit';
     this.state.cellArchitectureUnlocked = false;
+    this.state.chipArchitectureUnlocked = false;
+    this.state.bankArchitectureUnlocked = false;
     this.autoBuyPiercing = false;
     this.state.autoBuyPiercing = false;
     this.pendingAdvance = false;
     this.grid.generate(1);
-    this.cellGrid.generate(1);
+    this.tierGrid.configure('cell');
+    this.tierGrid.generate(1);
     this.pulseStats = {
       normal: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
       explosive: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
       piercing: { speed: PULSE.speed, damage: PULSE.damage, radius: PULSE.radius },
     };
-    this.cellPulseStats = {
-      speed: CELL_ARCHITECTURE.pulse.speed,
-      damage: CELL_ARCHITECTURE.pulse.damage,
-      radius: CELL_ARCHITECTURE.pulse.radius,
+    this.tierPulseStats = {
+      cell: baseTierPulse('cell'),
+      chip: baseTierPulse('chip'),
+      bank: baseTierPulse('bank'),
     };
     this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
     for (const pulse of this.pulses) this.applyPulseStats(pulse);
@@ -561,7 +633,10 @@ export class Game {
     rebootCount,
     architectureTier,
     cellArchitectureUnlocked,
+    chipArchitectureUnlocked,
+    bankArchitectureUnlocked,
     cellBoard,
+    tierBoard,
     needsRegeneration,
   }: Pick<
     LoadedSave,
@@ -578,7 +653,10 @@ export class Game {
     | 'rebootCount'
     | 'architectureTier'
     | 'cellArchitectureUnlocked'
+    | 'chipArchitectureUnlocked'
+    | 'bankArchitectureUnlocked'
     | 'cellBoard'
+    | 'tierBoard'
     | 'needsRegeneration'
   >): void {
     this.loading = true;
@@ -589,19 +667,29 @@ export class Game {
     }
     this.state.sector = sector;
     this.state.cycles = cycles;
-    this.state.architectureTier = architectureTier === 'cell' ? 'cell' : 'bit';
+    const tier: ArchitectureTier =
+      architectureTier === 'cell' || architectureTier === 'chip' || architectureTier === 'bank'
+        ? architectureTier
+        : 'bit';
+    this.state.architectureTier = tier;
     this.state.cellArchitectureUnlocked = cellArchitectureUnlocked === true;
+    this.state.chipArchitectureUnlocked = chipArchitectureUnlocked === true;
+    this.state.bankArchitectureUnlocked = bankArchitectureUnlocked === true;
     this.pendingAdvance = false;
-    this.cellPulseStats = {
-      speed: CELL_ARCHITECTURE.pulse.speed,
-      damage: CELL_ARCHITECTURE.pulse.damage,
-      radius: CELL_ARCHITECTURE.pulse.radius,
+    this.tierPulseStats = {
+      cell: baseTierPulse('cell'),
+      chip: baseTierPulse('chip'),
+      bank: baseTierPulse('bank'),
     };
-    if (this.state.architectureTier === 'cell') {
-      this.cellGrid.generate(sector);
-      if (cellBoard) this.cellGrid.restore(cellBoard);
-      this.pulses = [this.createCellPulse()];
+    if (tier !== 'bit') {
+      this.tierGrid.configure(tier);
+      this.tierGrid.generate(sector);
+      const board = tierBoard ?? (cellBoard ? cellBoardToTierBoard(cellBoard) : undefined);
+      if (board && board.tier === tier) this.tierGrid.restore(board);
+      this.pulses = [this.createTierPulse(tier)];
     } else {
+      this.tierGrid.configure('cell');
+      this.tierGrid.generate(sector);
       this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
     }
     this.autoBuyPiercing = autoBuyPiercing === true;
@@ -609,7 +697,7 @@ export class Game {
     this.piercingUnlocked = piercingUnlocked === true;
     this.piercingPurchasedThisSector = 0;
     this.setPrestige(prestigePoints ?? 0, rebootCount ?? 0);
-    if (this.state.architectureTier === 'cell') {
+    if (tier !== 'bit') {
       this.state.bitsLeft = Math.max(0, TOTAL_BITS - (sector - 1) * BITS_PER_SECTOR);
     } else {
       // Bits left comes from the sector and the grid, so they always agree.
@@ -656,74 +744,169 @@ export class Game {
     this.pulses.push(pulse);
   }
 
-  addCellPulse(): void {
-    this.pulses.push(this.createCellPulse());
+  addTierPulse(tier: TierBoardTier): void {
+    this.pulses.push(this.createTierPulse(tier));
   }
 
-  private createCellPulse(): Pulse {
-    const pulse = new Pulse('normal', false, 'cell');
-    this.applyCellPulseStats(pulse);
+  addCellPulse(): void {
+    this.addTierPulse('cell');
+  }
+
+  addChipPulse(): void {
+    this.addTierPulse('chip');
+  }
+
+  addBankPulse(): void {
+    this.addTierPulse('bank');
+  }
+
+  private createTierPulse(tier: TierBoardTier): Pulse {
+    const pulse = new Pulse('normal', false, tier);
+    this.applyTierPulseStats(pulse);
     return pulse;
   }
 
-  getArchitectureOffer(): ArchitectureOffer {
-    const visible = this.state.architectureTier === 'bit';
+  getArchitectureCards(): ArchitectureCardState[] {
+    const tier = this.state.architectureTier;
+    const currentIndex = TIER_ORDER.indexOf(tier);
     const clearedCells = this.state.finished ? TOTAL_SECTORS : this.state.sector - 1;
     const chipsCleared = Math.floor(clearedCells / MAP.cellsPerChip);
-    const unlocked = this.state.cellArchitectureUnlocked;
-    return {
-      visible,
-      unlocked,
-      affordable: visible && unlocked && this.state.cycles >= CELL_ARCHITECTURE.unlockCost,
-      price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
-    };
+    const banksCleared = Math.floor(clearedCells / (MAP.cellsPerChip * MAP.chipsPerBank));
+    const cards: ArchitectureCardState[] = [];
+    for (let index = 0; index < TIER_ORDER.length; index += 1) {
+      const cardTier = TIER_ORDER[index];
+      let unlocked = cardTier === 'bit';
+      let price = 0;
+      let clearedUnits = 0;
+      let requiredUnits = 0;
+      let unlockCycles = 0;
+      if (cardTier === 'cell') {
+        unlocked = this.state.cellArchitectureUnlocked;
+        price = CELL_ARCHITECTURE.unlockCost;
+        clearedUnits = chipsCleared;
+        requiredUnits = CELL_ARCHITECTURE.minChipsCleared;
+        unlockCycles = CELL_ARCHITECTURE.unlockCycles;
+      } else if (cardTier === 'chip') {
+        unlocked = this.state.chipArchitectureUnlocked;
+        price = CHIP_ARCHITECTURE.unlockCost;
+        clearedUnits = banksCleared;
+        requiredUnits = CHIP_ARCHITECTURE.minBanksCleared;
+        unlockCycles = CHIP_ARCHITECTURE.unlockCycles;
+      } else if (cardTier === 'bank') {
+        unlocked = this.state.bankArchitectureUnlocked;
+        price = BANK_ARCHITECTURE.unlockCost;
+        clearedUnits = banksCleared;
+        requiredUnits = BANK_ARCHITECTURE.minBanksCleared;
+        unlockCycles = BANK_ARCHITECTURE.unlockCycles;
+      }
+      let state: ArchitectureCardState['state'];
+      if (index < currentIndex) state = 'completed';
+      else if (index === currentIndex) state = 'active';
+      else if (index === currentIndex + 1) state = unlocked ? 'ready' : 'locked';
+      else state = 'locked';
+      cards.push({
+        tier: cardTier,
+        state,
+        unlocked,
+        affordable: unlocked && this.state.cycles >= price,
+        price,
+        clearedUnits,
+        requiredUnits,
+        unlockCycles,
+      });
+    }
+    return cards;
   }
 
-  buyCellArchitecture(): boolean {
-    if (this.state.architectureTier !== 'bit' || !this.state.cellArchitectureUnlocked) return false;
-    if (!this.spend(CELL_ARCHITECTURE.unlockCost)) return false;
-    this.state.architectureTier = 'cell';
-    this.pulses = [];
-    this.cellPulseStats = {
-      speed: CELL_ARCHITECTURE.pulse.speed,
-      damage: CELL_ARCHITECTURE.pulse.damage,
-      radius: CELL_ARCHITECTURE.pulse.radius,
-    };
-    this.cellGrid.generate(this.state.sector);
-    this.pendingAdvance = false;
-    this.addCellPulse();
-    this.stateChanged = true;
+  buyArchitecture(target: TierBoardTier): boolean {
+    const grade = tierConfig(target);
+    const current = this.state.architectureTier;
+    const allowed =
+      (current === 'bit' && target === 'cell' && this.state.cellArchitectureUnlocked) ||
+      (current === 'cell' && target === 'chip' && this.state.chipArchitectureUnlocked) ||
+      (current === 'chip' && target === 'bank' && this.state.bankArchitectureUnlocked);
+    if (!allowed) return false;
+    if (!this.spend(grade.unlockCost)) return false;
+    this.enterTier(target);
     this.checkAchievements();
     return true;
   }
 
-  private applyCellPulseStats(pulse: Pulse): void {
-    pulse.setSpeed(this.cellPulseStats.speed);
-    pulse.setDamage(this.cellPulseStats.damage);
-    pulse.setRadius(this.cellPulseStats.radius);
+  private enterTier(tier: TierBoardTier): void {
+    this.state.architectureTier = tier;
+    this.pulses = [];
+    this.tierPulseStats[tier] = baseTierPulse(tier);
+    this.tierGrid.configure(tier);
+    this.tierGrid.generate(this.state.sector);
+    this.pendingAdvance = false;
+    this.state.bitsLeft = Math.max(0, TOTAL_BITS - (this.state.sector - 1) * BITS_PER_SECTOR);
+    this.addTierPulse(tier);
+    this.stateChanged = true;
+  }
+
+  private applyTierPulseStats(pulse: Pulse): void {
+    const tier = pulse.scale;
+    if (tier === 'bit') return;
+    const stats = this.tierPulseStats[tier];
+    pulse.setSpeed(stats.speed);
+    pulse.setDamage(stats.damage);
+    pulse.setRadius(stats.radius);
   }
 
   setCellPulseSpeed(speed: number): void {
-    this.cellPulseStats.speed = speed;
-    for (const pulse of this.pulses) {
-      if (pulse.scale === 'cell') pulse.setSpeed(speed);
-    }
+    this.setTierPulseSpeed('cell', speed);
   }
 
   setCellPulseDamage(damage: number): void {
-    this.cellPulseStats.damage = damage;
-    for (const pulse of this.pulses) {
-      if (pulse.scale === 'cell') pulse.setDamage(damage);
-    }
+    this.setTierPulseDamage('cell', damage);
   }
 
   setCellPulseRadius(radius: number): void {
-    this.cellPulseStats.radius = radius;
+    this.setTierPulseRadius('cell', radius);
+  }
+
+  setChipPulseSpeed(speed: number): void {
+    this.setTierPulseSpeed('chip', speed);
+  }
+
+  setChipPulseDamage(damage: number): void {
+    this.setTierPulseDamage('chip', damage);
+  }
+
+  setChipPulseRadius(radius: number): void {
+    this.setTierPulseRadius('chip', radius);
+  }
+
+  setBankPulseSpeed(speed: number): void {
+    this.setTierPulseSpeed('bank', speed);
+  }
+
+  setBankPulseDamage(damage: number): void {
+    this.setTierPulseDamage('bank', damage);
+  }
+
+  setBankPulseRadius(radius: number): void {
+    this.setTierPulseRadius('bank', radius);
+  }
+
+  setTierPulseSpeed(tier: TierBoardTier, speed: number): void {
+    this.tierPulseStats[tier].speed = speed;
     for (const pulse of this.pulses) {
-      if (pulse.scale === 'cell') pulse.setRadius(radius);
+      if (pulse.scale === tier) pulse.setSpeed(speed);
+    }
+  }
+
+  setTierPulseDamage(tier: TierBoardTier, damage: number): void {
+    this.tierPulseStats[tier].damage = damage;
+    for (const pulse of this.pulses) {
+      if (pulse.scale === tier) pulse.setDamage(damage);
+    }
+  }
+
+  setTierPulseRadius(tier: TierBoardTier, radius: number): void {
+    this.tierPulseStats[tier].radius = radius;
+    for (const pulse of this.pulses) {
+      if (pulse.scale === tier) pulse.setRadius(radius);
     }
   }
 
@@ -824,16 +1007,16 @@ export class Game {
     this.launchChipConfetti();
   }
 
-  private advanceCellChip(announceChip: boolean): void {
+  private advanceTierBoard(announceChip: boolean): void {
     this.pendingAdvance = false;
     this.onSound('sector');
-    const finished = !this.state.finished && this.state.sector >= TOTAL_SECTORS;
+    const finished = this.state.sector >= TOTAL_SECTORS;
     if (!finished) {
       if (announceChip && this.state.sector % MAP.cellsPerChip === 1) {
         const chipIndex = Math.floor((this.state.sector - 1) / MAP.cellsPerChip) - 1;
         if (chipIndex >= 0) this.announceChipCleared(chipIndex);
       }
-      this.cellGrid.generate(this.state.sector);
+      this.tierGrid.generate(this.state.sector);
       for (const pulse of this.pulses) pulse.reset();
     } else {
       this.state.finished = true;
@@ -845,8 +1028,8 @@ export class Game {
 
   advanceSector(announceChip = true): void {
     if (!this.pendingAdvance || this.state.finished) return;
-    if (this.state.architectureTier === 'cell') {
-      this.advanceCellChip(announceChip);
+    if (this.state.architectureTier !== 'bit') {
+      this.advanceTierBoard(announceChip);
       return;
     }
     this.pendingAdvance = false;
@@ -870,7 +1053,7 @@ export class Game {
       this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
       this.piercingPurchasedThisSector = 0;
     }
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
     if (this.state.finished) this.notifyVictory();
     this.checkTips();
     this.stateChanged = true;
@@ -880,24 +1063,27 @@ export class Game {
   addDebugCycles(): void {
     if (!DEBUG_MODE || this.state.finished) return;
     this.state.cycles += DEBUG.cycles;
-    this.checkCellArchitectureUnlock();
+    this.checkArchitectureUnlocks();
     this.stateChanged = true;
   }
 
-  // Debug only: clear the current Cell and advance through the normal path.
+  // Debug only: clear the current board and advance through the normal path.
   clearCellNow(): void {
     if (!DEBUG_MODE || this.state.finished) return;
-    if (this.state.architectureTier === 'cell') {
+    const tier = this.state.architectureTier;
+    if (tier !== 'bit') {
       let bits = 0;
-      for (const cell of this.cellGrid.cells) {
-        if (!cell.alive) continue;
-        bits += cell.activeBits;
-        cell.health = 0;
-        cell.rewarded = true;
+      for (const unit of this.tierGrid.units) {
+        if (!unit.alive) continue;
+        bits += unit.activeBits;
+        unit.health = 0;
+        unit.rewarded = true;
       }
       this.state.bitsLeft = Math.max(0, this.state.bitsLeft - bits);
-      this.cellGrid.dirty = true;
-      this.state.sector = Math.min(TOTAL_SECTORS, this.cellGrid.chipStart + CELL_ARCHITECTURE.cellsPerChip);
+      this.tierGrid.dirty = true;
+      const cfg = TIER_ARCHITECTURES[tier];
+      const nextStart = this.tierGrid.boardStart + cfg.unitsPerBoard * cfg.sectorsPerUnit;
+      this.state.sector = Math.min(TOTAL_SECTORS, Math.max(this.state.sector, nextStart));
       this.completeCell();
       this.advanceSector(false);
       return;
@@ -909,20 +1095,85 @@ export class Game {
     this.advanceSector(false);
   }
 
-  // Debug only: jump to the last Cell and clear it through the normal path.
+  // Debug only: jump past the current chip or bank, with normal checks and unlocks.
+  private completeDebugSpan(span: number): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    const boundary = (Math.floor((this.state.sector - 1) / span) + 1) * span;
+    const target = boundary + 1;
+    const finished = target > TOTAL_SECTORS;
+    this.pendingAdvance = false;
+    this.onSound('sector');
+    if (this.state.architectureTier !== 'bit') {
+      const tier = this.state.architectureTier;
+      if (finished) {
+        this.state.sector = TOTAL_SECTORS;
+        this.state.bitsLeft = 0;
+        this.state.finished = true;
+        this.tierGrid.configure(tier);
+        this.tierGrid.generate(TOTAL_SECTORS);
+        for (const unit of this.tierGrid.units) {
+          unit.health = 0;
+          unit.rewarded = true;
+        }
+        this.tierGrid.dirty = true;
+      } else {
+        this.state.sector = target;
+        this.state.bitsLeft = TOTAL_BITS - (target - 1) * BITS_PER_SECTOR;
+        this.tierGrid.configure(tier);
+        this.tierGrid.generate(target);
+      }
+      this.pulses = this.pulses.filter((pulse) => pulse.scale === tier);
+      this.pulses.forEach((pulse) => pulse.reset());
+    } else {
+      if (finished) {
+        this.state.sector = TOTAL_SECTORS;
+        this.state.bitsLeft = 0;
+        this.state.finished = true;
+        this.grid.generate(TOTAL_SECTORS);
+        this.grid.forceClear(this.grid.remaining);
+      } else {
+        this.state.sector = target;
+        this.state.bitsLeft = TOTAL_BITS - (target - 1) * BITS_PER_SECTOR;
+        this.grid.generate(target);
+      }
+      this.pulses = this.pulses.filter((pulse) => !pulse.temporary);
+      this.pulses.forEach((pulse) => pulse.reset());
+      this.piercingPurchasedThisSector = 0;
+    }
+    this.checkAchievements();
+    this.checkArchitectureUnlocks();
+    if (this.state.finished) this.notifyVictory();
+    this.checkTips();
+    this.stateChanged = true;
+  }
+
+  // Debug only: complete the current chip.
+  completeChipNow(): void {
+    this.completeDebugSpan(MAP.cellsPerChip);
+  }
+
+  // Debug only: complete the current bank.
+  completeBankNow(): void {
+    this.completeDebugSpan(MAP.cellsPerChip * MAP.chipsPerBank);
+  }
+
+  // Debug only: jump to the last board and clear it through the normal path.
   completeDebugRun(): void {
     if (!DEBUG_MODE || this.state.finished) return;
-    if (this.state.architectureTier === 'cell') {
-      const cellsPerChip = CELL_ARCHITECTURE.cellsPerChip;
-      const lastChipStart = Math.floor((TOTAL_SECTORS - 1) / cellsPerChip) * cellsPerChip + 1;
-      this.state.sector = lastChipStart;
-      this.cellGrid.generate(lastChipStart);
+    const tier = this.state.architectureTier;
+    if (tier !== 'bit') {
+      const cfg = TIER_ARCHITECTURES[tier];
+      const span = cfg.unitsPerBoard * cfg.sectorsPerUnit;
+      const lastStart = TOTAL_SECTORS - span + 1;
+      this.state.sector = lastStart;
+      this.tierGrid.configure(tier);
+      this.tierGrid.generate(lastStart);
       let bits = 0;
-      for (const cell of this.cellGrid.cells) {
-        if (cell.alive) bits += cell.activeBits;
+      for (const unit of this.tierGrid.units) {
+        if (unit.alive) bits += unit.activeBits;
       }
       this.state.bitsLeft = bits;
-      this.pulses = this.pulses.filter((pulse) => pulse.scale === 'cell');
+      this.pulses = this.pulses.filter((pulse) => pulse.scale === tier);
       this.pulses.forEach((pulse) => pulse.reset());
       this.clearCellNow();
       return;
@@ -942,24 +1193,27 @@ export class Game {
     const startSector = this.state.sector;
     const target = startSector + DEBUG.sectors;
     this.pendingAdvance = false;
-    if (this.state.architectureTier === 'cell') {
+    if (this.state.architectureTier !== 'bit') {
+      const tier = this.state.architectureTier;
       if (target > TOTAL_SECTORS) {
         this.state.sector = TOTAL_SECTORS;
         this.state.bitsLeft = 0;
         this.state.finished = true;
-        this.cellGrid.generate(TOTAL_SECTORS);
-        for (const cell of this.cellGrid.cells) {
-          cell.health = 0;
-          cell.rewarded = true;
+        this.tierGrid.configure(tier);
+        this.tierGrid.generate(TOTAL_SECTORS);
+        for (const unit of this.tierGrid.units) {
+          unit.health = 0;
+          unit.rewarded = true;
         }
-        this.cellGrid.dirty = true;
+        this.tierGrid.dirty = true;
       } else {
         this.state.sector = target;
         this.state.bitsLeft = TOTAL_BITS - (target - 1) * BITS_PER_SECTOR;
-        this.cellGrid.generate(target);
+        this.tierGrid.configure(tier);
+        this.tierGrid.generate(target);
       }
       if (this.state.sector !== startSector) {
-        this.pulses = this.pulses.filter((pulse) => pulse.scale === 'cell');
+        this.pulses = this.pulses.filter((pulse) => pulse.scale === tier);
         this.pulses.forEach((pulse) => pulse.reset());
       }
       this.stateChanged = true;
@@ -984,11 +1238,34 @@ export class Game {
     this.stateChanged = true;
   }
 
-  // Debug only: unlock the architecture offer without spending Cycles.
-  debugUnlockCellArchitecture(): void {
-    if (!DEBUG_MODE || this.state.architectureTier !== 'bit' || this.state.cellArchitectureUnlocked) return;
-    this.state.cellArchitectureUnlocked = true;
-    this.stateChanged = true;
+  // Debug only: jump to the next architecture tier, skipping requirements.
+  debugNextArchitecture(): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    const next = TIER_ORDER[TIER_ORDER.indexOf(this.state.architectureTier) + 1];
+    if (!next || next === 'bit') return;
+    this.debugSetTier(next);
+  }
+
+  // Debug only: jump straight to a tier for free, skipping requirements.
+  debugSetTier(tier: ArchitectureTier): void {
+    if (!DEBUG_MODE || this.state.finished) return;
+    if (tier === this.state.architectureTier) return;
+    if (tier === 'cell' || tier === 'chip' || tier === 'bank') this.state.cellArchitectureUnlocked = true;
+    if (tier === 'chip' || tier === 'bank') this.state.chipArchitectureUnlocked = true;
+    if (tier === 'bank') this.state.bankArchitectureUnlocked = true;
+    if (tier === 'bit') {
+      this.state.architectureTier = 'bit';
+      this.pulses = [];
+      this.grid.generate(this.state.sector);
+      this.state.bitsLeft = Math.max(0, TOTAL_BITS - (this.state.sector - 1) * BITS_PER_SECTOR);
+      this.pendingAdvance = false;
+      this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
+      for (const pulse of this.pulses) this.applyPulseStats(pulse);
+      this.stateChanged = true;
+      return;
+    }
+    this.enterTier(tier);
+    this.checkAchievements();
   }
 
   setAutoBuyPiercing(enabled: boolean): void {
@@ -1011,13 +1288,14 @@ export class Game {
       this.hitShield(shield, x, y);
       return;
     }
-    if (this.state.architectureTier === 'cell') {
+    if (this.state.architectureTier !== 'bit') {
+      const tier = this.state.architectureTier;
       const damage = CLICK_DAMAGE + this.clickBonus;
-      for (const cell of this.cellGrid.cellsInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
-        if (this.cellGrid.hitCell(cell, damage)) this.collectCell(cell);
+      for (const unit of this.tierGrid.unitsInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
+        if (this.tierGrid.hitUnit(unit, damage)) this.collectUnit(unit, tier);
         else this.armorHit();
       }
-      if (this.cellGrid.cleared) this.completeCell();
+      if (this.tierGrid.cleared) this.completeCell();
       return;
     }
     for (const block of this.grid.blocksInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
@@ -1062,7 +1340,7 @@ export class Game {
     this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
     this.ctx.imageSmoothingEnabled = false;
     this.grid.setScale(scale);
-    this.cellGrid.setScale(scale);
+    this.tierGrid.setScale(scale);
   }
 
   draw(): void {
@@ -1073,9 +1351,9 @@ export class Game {
     this.ctx.strokeRect(1, 1, CANVAS.width - 2, CANVAS.height - 2);
 
     const pattern = CLICK_PATTERNS[this.clickSize];
-    if (this.state.architectureTier === 'cell') {
-      const highlighted: Rect[] = this.pointer === null ? [] : this.cellGrid.cellsInArea(this.pointer.x, this.pointer.y, pattern);
-      this.cellGrid.draw(this.ctx, highlighted, messages().cell.codePrefix);
+    if (this.state.architectureTier !== 'bit') {
+      const highlighted: Rect[] = this.pointer === null ? [] : this.tierGrid.unitsInArea(this.pointer.x, this.pointer.y, pattern);
+      this.tierGrid.draw(this.ctx, highlighted);
     } else {
       const highlighted = this.pointer === null ? [] : this.grid.blocksInArea(this.pointer.x, this.pointer.y, pattern);
       this.grid.draw(this.ctx, highlighted);

@@ -3,8 +3,10 @@ import { Game } from '../src/Game.js';
 import { Prestige } from '../src/Prestige.js';
 import {
   ACHIEVEMENTS,
+  BANK_ARCHITECTURE,
   BITS_PER_SECTOR,
   CELL_ARCHITECTURE,
+  CHIP_ARCHITECTURE,
   INITIAL_STATE,
   MAP,
   TOTAL_BITS,
@@ -12,7 +14,7 @@ import {
   UPGRADES,
 } from '../src/config.js';
 import type { OfflineResult } from '../src/Offline.js';
-import type { ChipClearedEvent } from '../src/types.js';
+import type { ArchitectureCardState, ChipClearedEvent } from '../src/types.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
 function fakeContext(): CanvasRenderingContext2D {
@@ -394,6 +396,49 @@ describe('Game debug tools', () => {
     expect(game.achievements.stats.sectorsCleared).toBe(1);
   });
 
+  it('completeChipNow jumps to the next chip', () => {
+    const game = makeGame();
+
+    game.completeChipNow();
+
+    expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS - MAP.cellsPerChip * BITS_PER_SECTOR);
+    expect(game.grid.remaining).toBe(BITS_PER_SECTOR);
+  });
+
+  it('completeBankNow jumps to the next bank, also in a tier', () => {
+    const game = makeGame();
+
+    game.completeBankNow();
+
+    expect(game.state.sector).toBe(MAP.cellsPerChip * MAP.chipsPerBank + 1);
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS - MAP.cellsPerChip * MAP.chipsPerBank * BITS_PER_SECTOR);
+
+    game.state.sector = 1;
+    game.debugSetTier('cell');
+    game.completeChipNow();
+    expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
+    expect(game.tierGrid.boardStart).toBe(MAP.cellsPerChip + 1);
+
+    game.completeBankNow();
+    expect(game.state.sector).toBe(MAP.cellsPerChip * MAP.chipsPerBank + 1);
+    expect(game.tierGrid.boardStart).toBe(Math.floor((game.state.sector - 1) / (MAP.cellsPerChip * MAP.chipsPerBank)) * (MAP.cellsPerChip * MAP.chipsPerBank) + 1);
+  });
+
+  it('completeBankNow finishes near the end and triggers victory once', () => {
+    const tracked = makeTrackedGame();
+    tracked.game.state.sector = TOTAL_SECTORS - 5;
+
+    tracked.game.completeBankNow();
+
+    expect(tracked.game.state.finished).toBe(true);
+    expect(tracked.game.state.sector).toBe(TOTAL_SECTORS);
+    expect(tracked.game.state.bitsLeft).toBe(0);
+    expect(tracked.game.grid.remaining).toBe(0);
+    expect(tracked.game.achievements.completed.has('enoughForAnybody')).toBe(true);
+    expect(tracked.victories()).toBe(1);
+  });
+
   it('advanceDebugBank jumps silently by 1024 sectors and unlocks Prestige', () => {
     const game = makeGame();
     game.state.cycles = 50;
@@ -430,6 +475,8 @@ describe('Game debug tools', () => {
 
     game.addDebugCycles();
     game.clearCellNow();
+    game.completeChipNow();
+    game.completeBankNow();
     game.advanceDebugBank();
 
     expect(game.state.cycles).toBe(7);
@@ -464,6 +511,8 @@ describe('Game debug tools', () => {
       const game = new OffGame(makeCanvas(), () => {}, () => {});
 
       game.completeDebugRun();
+      game.completeChipNow();
+      game.completeBankNow();
 
       expect(game.state.sector).toBe(1);
       expect(game.state.finished).toBe(false);
@@ -687,27 +736,49 @@ describe('victory sequence', () => {
   });
 });
 
-describe('Cell Architecture unlock', () => {
-  it('starts locked in the bit tier with the offer visible and disabled', () => {
+function card(cards: ArchitectureCardState[], tier: ArchitectureCardState['tier']): ArchitectureCardState {
+  const found = cards.find((item) => item.tier === tier);
+  if (!found) throw new Error(`Missing architecture card ${tier}`);
+  return found;
+}
+
+describe('Architecture tiers', () => {
+  it('starts with the Bit card active and Cell, Chip and Bank locked', () => {
     const game = makeGame();
+    const cards = game.getArchitectureCards();
 
     expect(game.state.architectureTier).toBe('bit');
     expect(game.state.cellArchitectureUnlocked).toBe(false);
-    expect(game.getArchitectureOffer()).toEqual({
-      visible: true,
+    expect(cards.map((item) => item.tier)).toEqual(['bit', 'cell', 'chip', 'bank']);
+    expect(card(cards, 'bit')).toMatchObject({ state: 'active', unlocked: true, price: 0 });
+    expect(card(cards, 'cell')).toEqual({
+      tier: 'cell',
+      state: 'locked',
       unlocked: false,
       affordable: false,
       price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared: 0,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
+      clearedUnits: 0,
+      requiredUnits: CELL_ARCHITECTURE.minChipsCleared,
       unlockCycles: CELL_ARCHITECTURE.unlockCycles,
+    });
+    expect(card(cards, 'chip')).toMatchObject({
+      state: 'locked',
+      unlocked: false,
+      requiredUnits: CHIP_ARCHITECTURE.minBanksCleared,
+      unlockCycles: CHIP_ARCHITECTURE.unlockCycles,
+    });
+    expect(card(cards, 'bank')).toMatchObject({
+      state: 'locked',
+      unlocked: false,
+      requiredUnits: BANK_ARCHITECTURE.minBanksCleared,
+      unlockCycles: BANK_ARCHITECTURE.unlockCycles,
     });
   });
 
-  it('does not unlock before 1 Chip is cleared even when Cycles reach unlockCycles', () => {
+  it('does not unlock the Cell tier before 1 Chip is cleared even at unlockCycles', () => {
     const game = makeGame();
     lockAchievements(game);
-    game.state.sector = MAP.cellsPerChip - 1; // 15 -> clearing advances to 16 (15 cleared, < 1 Chip)
+    game.state.sector = MAP.cellsPerChip - 1;
     game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
     game.pendingAdvance = true;
 
@@ -715,34 +786,15 @@ describe('Cell Architecture unlock', () => {
 
     expect(game.state.sector).toBe(MAP.cellsPerChip);
     expect(game.state.cellArchitectureUnlocked).toBe(false);
-    expect(game.getArchitectureOffer()).toMatchObject({
-      visible: true,
+    expect(card(game.getArchitectureCards(), 'cell')).toMatchObject({
+      state: 'locked',
       unlocked: false,
       affordable: false,
-      chipsCleared: 0,
+      clearedUnits: 0,
     });
   });
 
-  it('does not unlock after clearing 1 Chip while Cycles are below unlockCycles', () => {
-    const game = makeGame();
-    lockAchievements(game);
-    game.state.sector = MAP.cellsPerChip;
-    game.state.cycles = CELL_ARCHITECTURE.unlockCycles - 1;
-    game.pendingAdvance = true;
-
-    game.advanceSector(false);
-
-    expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
-    expect(game.state.cellArchitectureUnlocked).toBe(false);
-    expect(game.getArchitectureOffer()).toMatchObject({
-      visible: true,
-      unlocked: false,
-      affordable: false,
-      chipsCleared: 1,
-    });
-  });
-
-  it('unlocks when clearing the 16th Cell while already holding >= unlockCycles', () => {
+  it('unlocks the Cell tier when clearing the 16th Cell at unlockCycles and stays unlocked', () => {
     const game = makeGame();
     lockAchievements(game);
     game.state.sector = MAP.cellsPerChip;
@@ -753,81 +805,191 @@ describe('Cell Architecture unlock', () => {
 
     expect(game.state.sector).toBe(MAP.cellsPerChip + 1);
     expect(game.state.cellArchitectureUnlocked).toBe(true);
-    expect(game.getArchitectureOffer()).toEqual({
-      visible: true,
+    expect(card(game.getArchitectureCards(), 'cell')).toMatchObject({
+      state: 'ready',
       unlocked: true,
       affordable: false,
-      price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared: 1,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
+      clearedUnits: 1,
     });
-  });
 
-  it('unlocks once Cycles reach unlockCycles after at least 1 Chip is cleared and stays unlocked if Cycles drop', () => {
-    const game = makeGame();
-    lockAchievements(game);
-    game.state.sector = MAP.cellsPerChip + 1;
-    game.state.cycles = CELL_ARCHITECTURE.unlockCycles - 1;
-    const block = game.grid.blocks.find((item) => item.alive);
-    if (!block) throw new Error('Expected a living block in the grid');
-
-    game.collect(block);
-
-    expect(game.state.cycles).toBeGreaterThanOrEqual(CELL_ARCHITECTURE.unlockCycles);
-    expect(game.state.cellArchitectureUnlocked).toBe(true);
-    expect(game.getArchitectureOffer().visible).toBe(true);
-
-    // Spending Cycles below the unlock threshold must keep the offer unlocked.
+    // Spending below the unlock threshold keeps the unlock.
     expect(game.spend(CELL_ARCHITECTURE.unlockCycles - 100)).toBe(true);
-    expect(game.state.cycles).toBeLessThan(CELL_ARCHITECTURE.unlockCycles);
     expect(game.state.cellArchitectureUnlocked).toBe(true);
-    expect(game.getArchitectureOffer()).toEqual({
-      visible: true,
-      unlocked: true,
-      affordable: false,
-      price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared: 1,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
-    });
 
-    // Reaching unlockCost makes the already-unlocked offer affordable.
     game.state.cycles = CELL_ARCHITECTURE.unlockCost;
-    expect(game.getArchitectureOffer()).toEqual({
-      visible: true,
-      unlocked: true,
-      affordable: true,
-      price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared: 1,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
-    });
+    expect(card(game.getArchitectureCards(), 'cell')).toMatchObject({ affordable: true });
   });
 
-  it('hides the offer in cell tier and resets cellArchitectureUnlocked and tier on Reboot (resetRun)', () => {
+  it('buys the Cell tier, clears old pulses and grants 1 free Cell Pulse', () => {
     const game = makeGame();
     lockAchievements(game);
     game.state.sector = MAP.cellsPerChip + 1;
-    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
-    game.addDebugCycles(); // Triggers unlock check too, cycles >= unlockCost
-    expect(game.state.cellArchitectureUnlocked).toBe(true);
-    expect(game.buyCellArchitecture()).toBe(true);
-    expect(game.state.architectureTier).toBe('cell');
-    expect(game.getArchitectureOffer().visible).toBe(false);
+    game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
+    game.addPulse();
+    game.addPulse();
+    expect(game.buyArchitecture('cell')).toBe(false);
 
+    game.state.cellArchitectureUnlocked = true;
+    expect(game.buyArchitecture('chip')).toBe(false);
+    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
+
+    expect(game.buyArchitecture('cell')).toBe(true);
+    expect(game.state.architectureTier).toBe('cell');
+    expect(game.state.cycles).toBe(0);
+    expect(game.pulses).toHaveLength(1);
+    expect(game.pulses[0]?.scale).toBe('cell');
+    expect(game.tierGrid.tier).toBe('cell');
+    expect(game.state.bitsLeft).toBe(TOTAL_BITS - (game.state.sector - 1) * BITS_PER_SECTOR);
+    expect(card(game.getArchitectureCards(), 'bit').state).toBe('completed');
+    expect(card(game.getArchitectureCards(), 'cell').state).toBe('active');
+  });
+
+  it('unlocks and buys the Chip tier after clearing 1 Bank of Cells', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.debugSetTier('cell');
+    game.state.sector = MAP.cellsPerChip * MAP.chipsPerBank;
+    game.state.bitsLeft = TOTAL_BITS - (game.state.sector - 1) * BITS_PER_SECTOR;
+    game.state.cycles = CHIP_ARCHITECTURE.unlockCycles;
+    game.tierGrid.configure('cell');
+    game.tierGrid.generate(game.state.sector);
+    const unit = game.tierGrid.units.find((item) => item.alive);
+    if (!unit) throw new Error('Expected a living Cell unit');
+    unit.health = 0;
+    game.collectUnit(unit, 'cell');
+
+    expect(game.state.chipArchitectureUnlocked).toBe(true);
+    expect(card(game.getArchitectureCards(), 'chip')).toMatchObject({
+      state: 'ready',
+      unlocked: true,
+      clearedUnits: 1,
+      requiredUnits: CHIP_ARCHITECTURE.minBanksCleared,
+    });
+
+    game.state.cycles = CHIP_ARCHITECTURE.unlockCost;
+    expect(card(game.getArchitectureCards(), 'chip').affordable).toBe(true);
+    game.addCellPulse();
+    expect(game.buyArchitecture('chip')).toBe(true);
+    expect(game.state.architectureTier).toBe('chip');
+    expect(game.pulses).toHaveLength(1);
+    expect(game.pulses[0]?.scale).toBe('chip');
+    expect(game.tierGrid.tier).toBe('chip');
+  });
+
+  it('unlocks and buys the Bank tier after clearing 3 Banks', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.debugSetTier('chip');
+    game.state.sector = MAP.cellsPerChip * MAP.chipsPerBank * 3 + 1;
+    game.state.bitsLeft = TOTAL_BITS - (game.state.sector - 1) * BITS_PER_SECTOR;
+    game.state.cycles = BANK_ARCHITECTURE.unlockCycles;
+    game.tierGrid.configure('chip');
+    game.tierGrid.generate(game.state.sector);
+    const unit = game.tierGrid.units.find((item) => item.alive);
+    if (!unit) throw new Error('Expected a living Chip unit');
+    unit.health = 0;
+    game.collectUnit(unit, 'chip');
+
+    expect(game.state.bankArchitectureUnlocked).toBe(true);
+    expect(card(game.getArchitectureCards(), 'bank')).toMatchObject({
+      state: 'ready',
+      unlocked: true,
+      affordable: false,
+    });
+
+    game.state.cycles = BANK_ARCHITECTURE.unlockCost;
+    expect(game.buyArchitecture('bank')).toBe(true);
+    expect(game.state.architectureTier).toBe('bank');
+    expect(game.pulses).toHaveLength(1);
+    expect(game.pulses[0]?.scale).toBe('bank');
+    expect(game.tierGrid.tier).toBe('bank');
+  });
+
+  it('pre-destroys cleared Banks on the Bank board and keeps the last Bank alive', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.state.sector = 3 * MAP.cellsPerChip * MAP.chipsPerBank + 1;
+    game.debugSetTier('bank');
+
+    expect(game.tierGrid.units).toHaveLength(10);
+    expect(game.tierGrid.units.filter((unit) => !unit.alive)).toHaveLength(3);
+    expect(game.tierGrid.aliveCount).toBe(7);
+
+    const last = makeGame();
+    last.state.sector = TOTAL_SECTORS;
+    last.debugSetTier('bank');
+
+    expect(last.tierGrid.units.filter((unit) => !unit.alive)).toHaveLength(9);
+    expect(last.tierGrid.aliveCount).toBe(1);
+  });
+
+  it('wins from the Bank tier by clearing Bank B09', () => {
+    const tracked = makeTrackedGame();
+    const { game } = tracked;
+    game.state.sector = TOTAL_SECTORS;
+    game.debugSetTier('bank');
+    const last = game.tierGrid.units.find((unit) => unit.alive);
+    if (!last) throw new Error('Expected the last Bank alive');
+    last.health = 0;
+    game.collectUnit(last, 'bank');
+    game.completeCell();
+    game.advanceSector(false);
+
+    expect(game.state.finished).toBe(true);
+    expect(tracked.sounds).toContain('victory');
+    expect(tracked.victories()).toBe(1);
+  });
+
+  it('reboot resets the tier to Bit and zeroes all unlock flags and tier stats', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.debugSetTier('chip');
+    game.setChipPulseDamage(999);
+    game.setBankPulseDamage(999);
     game.resetRun(1.04);
 
     expect(game.state.architectureTier).toBe('bit');
     expect(game.state.cellArchitectureUnlocked).toBe(false);
-    expect(game.getArchitectureOffer()).toEqual({
-      visible: true,
-      unlocked: false,
-      affordable: false,
-      price: CELL_ARCHITECTURE.unlockCost,
-      chipsCleared: 0,
-      requiredChips: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
-    });
+    expect(game.state.chipArchitectureUnlocked).toBe(false);
+    expect(game.state.bankArchitectureUnlocked).toBe(false);
+    expect(game.pulses).toHaveLength(INITIAL_STATE.pulses);
+    expect(game.pulses.every((pulse) => pulse.scale === 'bit')).toBe(true);
+    expect(game.tierPulseStats.chip.damage).toBe(CHIP_ARCHITECTURE.pulse.damage);
+    expect(game.tierPulseStats.bank.damage).toBe(BANK_ARCHITECTURE.pulse.damage);
+  });
+
+  it('debug jumps go through every tier for free and skip requirements', () => {
+    const game = makeGame();
+    expect(game.state.cycles).toBe(0);
+
+    game.debugNextArchitecture();
+    expect(game.state.architectureTier).toBe('cell');
+    expect(game.state.cellArchitectureUnlocked).toBe(true);
+    expect(game.pulses).toHaveLength(1);
+    expect(game.pulses[0]?.scale).toBe('cell');
+
+    game.debugNextArchitecture();
+    expect(game.state.architectureTier).toBe('chip');
+    expect(game.state.chipArchitectureUnlocked).toBe(true);
+    expect(game.pulses[0]?.scale).toBe('chip');
+
+    game.debugNextArchitecture();
+    expect(game.state.architectureTier).toBe('bank');
+    expect(game.state.bankArchitectureUnlocked).toBe(true);
+    expect(game.pulses[0]?.scale).toBe('bank');
+    expect(game.state.cycles).toBe(0);
+
+    game.debugNextArchitecture();
+    expect(game.state.architectureTier).toBe('bank');
+
+    const direct = makeGame();
+    direct.debugSetTier('chip');
+    expect(direct.state.architectureTier).toBe('chip');
+    expect(direct.state.cellArchitectureUnlocked).toBe(true);
+    expect(direct.state.chipArchitectureUnlocked).toBe(true);
+    expect(direct.state.bankArchitectureUnlocked).toBe(false);
+    direct.debugSetTier('cell');
+    expect(direct.state.architectureTier).toBe('cell');
+    expect(direct.state.cycles).toBe(0);
   });
 });

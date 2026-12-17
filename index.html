@@ -82,17 +82,13 @@
       <aside class="shop">
         <div class="tabs" role="tablist" aria-label="Sidebar" data-i18n-aria="achievements.sidebarAria">
           <button type="button" class="tab" id="shop-tab" role="tab" aria-selected="true" aria-controls="shop-panel" data-i18n="shop.tab">Shop</button>
+          <button type="button" class="tab" id="architecture-tab" role="tab" aria-selected="false" aria-controls="architecture-panel" tabindex="-1" data-i18n="architecture.tab">Arch.</button>
           <button type="button" class="tab" id="achievements-tab" role="tab" aria-selected="false" aria-controls="achievements-panel" tabindex="-1" data-i18n="achievements.tab">Awards</button>
           <button type="button" class="tab" id="system-tab" role="tab" aria-selected="false" aria-controls="system-panel" tabindex="-1" data-i18n="prestige.tab">System</button>
         </div>
 
         <section id="shop-panel" role="tabpanel" aria-labelledby="shop-tab">
           <p class="shop-note" data-i18n="shop.pricesNote">Prices in CPU Cycles.</p>
-          <button type="button" id="architecture-offer" class="architecture-offer" disabled>
-            <strong id="architecture-offer-name"></strong>
-            <span id="architecture-offer-price" class="price"></span>
-            <span id="architecture-offer-description" class="architecture-offer-desc"></span>
-          </button>
           <ul id="shop-list"></ul>
           <div id="temporaries-section" class="temporaries">
             <div class="temporaries-head">
@@ -114,6 +110,11 @@
           <ul id="shop-manual-list"></ul>
           <p class="shop-note save-note" data-i18n="shop.savedNote">Your game is saved automatically.</p>
           <button type="button" id="reset-button" class="reset" data-i18n="shop.reset">Reset game</button>
+        </section>
+
+        <section id="architecture-panel" role="tabpanel" aria-labelledby="architecture-tab" hidden>
+          <p class="shop-note" data-i18n="architecture.note">Step up from bits to Cells, Chips and Banks. Each tier has its own board and pulses.</p>
+          <div id="architecture-list" class="architecture-list"></div>
         </section>
 
         <section id="achievements-panel" role="tabpanel" aria-labelledby="achievements-tab" hidden>

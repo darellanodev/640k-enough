@@ -99,17 +99,50 @@ export function createPulseSprite(type: PulseType): HTMLCanvasElement {
   return sprite;
 }
 
-export function createCellPulseSprite(): HTMLCanvasElement {
+const TIER_PULSE_SHAPES: Record<'cell' | 'chip' | 'bank', string[]> = {
+  cell: CELL_PULSE_SHAPE,
+  chip: [
+    '..xxxxxx..',
+    '.xhhhhxx..',
+    'xhhxxxxxx.',
+    'xhxxxxxxxs',
+    'xxxxxxsxxs',
+    'xxxxxxsxxs',
+    'xxxxxxsxxs',
+    '.xxxxxxxss',
+    '..xxxxss..',
+    '....ss....',
+  ],
+  bank: [
+    '...xxxxxx...',
+    '..xhhhhxx...',
+    '.xhhxxxxxx..',
+    'xhxxxxxxxss.',
+    'xxxxxxxxxxxs',
+    'xxxxxxxxxxxs',
+    'xxxxxxxxxxss',
+    '.xxxxxxxxss.',
+    '..xxxxxxss..',
+    '...xxxxss...',
+    '....xxss....',
+    '.....ss.....',
+  ],
+};
+const TIER_PULSE_COLORS: Record<'cell' | 'chip' | 'bank', [ColorName, ColorName, ColorName]> = {
+  cell: ['cellPulse', 'cellPulseLight', 'cellPulseShade'],
+  chip: ['chipPulse', 'chipPulseLight', 'chipPulseShade'],
+  bank: ['bankPulse', 'bankPulseLight', 'bankPulseShade'],
+};
+
+export function createTierPulseSprite(tier: 'cell' | 'chip' | 'bank'): HTMLCanvasElement {
+  const shape = TIER_PULSE_SHAPES[tier];
+  const [base, light, shade] = TIER_PULSE_COLORS[tier].map((name) => COLORS[name]);
   const sprite = document.createElement('canvas');
-  sprite.width = CELL_PULSE_SHAPE[0].length;
-  sprite.height = CELL_PULSE_SHAPE.length;
+  sprite.width = shape[0].length;
+  sprite.height = shape.length;
   const ctx = get2d(sprite);
-  const colors: Record<string, string> = {
-    x: COLORS.cellPulse,
-    h: COLORS.cellPulseLight,
-    s: COLORS.cellPulseShade,
-  };
-  CELL_PULSE_SHAPE.forEach((row, y) => {
+  const colors: Record<string, string> = { x: base, h: light, s: shade };
+  shape.forEach((row, y) => {
     [...row].forEach((code, x) => {
       if (code === '.') return;
       ctx.fillStyle = colors[code];
@@ -117,4 +150,8 @@ export function createCellPulseSprite(): HTMLCanvasElement {
     });
   });
   return sprite;
+}
+
+export function createCellPulseSprite(): HTMLCanvasElement {
+  return createTierPulseSprite('cell');
 }

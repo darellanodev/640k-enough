@@ -50,6 +50,13 @@ export const COLORS = {
   cellPulse: '#5CC8DA',
   cellPulseLight: '#B7EEF5',
   cellPulseShade: '#2C7E91',
+  // Chip and Bank Pulses: one distinct color per higher tier.
+  chipPulse: '#A78BFA',
+  chipPulseLight: '#DDD6FE',
+  chipPulseShade: '#6D4FC4',
+  bankPulse: '#F472B6',
+  bankPulseLight: '#FBCFE8',
+  bankPulseShade: '#9D3C6E',
   // Protected bits: a steel frame and one pip per hit left.
   armor: '#8B9BB4',
   armorLight: '#B4C0D4',
@@ -135,17 +142,83 @@ export const SHIELD = {
   maxFallingPlates: 4,
 };
 
-// Memory architecture scales. Only 'bit' and 'cell' are playable in this build;
-// 'chip' and 'bank' are reserved for later steps.
+// Memory architecture scales: Bit (32x24 Bits), Cell (4x4 Cells),
+// Chip (8x8 Chips) and Bank (5x2 Banks). All four are playable.
 export type ArchitectureTier = 'bit' | 'cell' | 'chip' | 'bank';
 
+export interface TierPulseConfig {
+  speed: number;
+  damage: number;
+  radius: number;
+  maxRadius: number;
+}
+
+export interface TierShieldConfig {
+  baseChance: number;
+  maxPerBoard: number;
+  minWidthUnits: number;
+  maxWidthUnits: number;
+  minHeightUnits: number;
+  maxHeightUnits: number;
+  placementAttempts: number;
+}
+
+export interface TierArchitecture {
+  tier: 'cell' | 'chip' | 'bank';
+  prefix: string;
+  unlockCycles: number;
+  unlockCost: number;
+  minChipsCleared?: number;
+  minBanksCleared?: number;
+  cellsPerChip?: number;
+  columns: number;
+  rows: number;
+  unitsPerBoard: number;
+  childUnits: number;
+  sectorsPerUnit: number;
+  gap: number;
+  padding: number;
+  pulse: TierPulseConfig;
+  damagePerLevel: number;
+  speedPerLevel: number;
+  radiusPerLevel: number;
+  shield: TierShieldConfig | null;
+}
+
+// Cell-scale shields: plates over whole Cells of the current 4 x 4 Chip.
+export const CELL_SHIELD: TierShieldConfig = {
+  baseChance: 0.7,
+  maxPerBoard: 1,
+  minWidthUnits: 1,
+  maxWidthUnits: 2,
+  minHeightUnits: 1,
+  maxHeightUnits: 2,
+  placementAttempts: 30,
+};
+
+// Chip-scale shields: plates over whole Chips of the current 8 x 8 Bank.
+export const CHIP_SHIELD: TierShieldConfig = {
+  baseChance: 0.7,
+  maxPerBoard: 1,
+  minWidthUnits: 1,
+  maxWidthUnits: 2,
+  minHeightUnits: 1,
+  maxHeightUnits: 2,
+  placementAttempts: 30,
+};
+
 export const CELL_ARCHITECTURE = {
+  tier: 'cell' as const,
+  prefix: 'CELL',
   unlockCycles: 12000,
   minChipsCleared: 1,
   unlockCost: 15000,
   columns: 4,
   rows: 4,
   cellsPerChip: 16,
+  unitsPerBoard: 16,
+  childUnits: 1,
+  sectorsPerUnit: 1,
   gap: 12,
   padding: 24,
   pulse: {
@@ -157,17 +230,63 @@ export const CELL_ARCHITECTURE = {
   damagePerLevel: 10,
   speedPerLevel: 0.1,
   radiusPerLevel: 2,
-};
+  shield: CELL_SHIELD,
+} satisfies TierArchitecture;
 
-// Cell-scale shields: plates over whole Cells of the current 4 x 4 Chip.
-export const CELL_SHIELD = {
-  baseChance: 0.7,
-  maxPerChip: 1,
-  minWidthCells: 1,
-  maxWidthCells: 2,
-  minHeightCells: 1,
-  maxHeightCells: 2,
-  placementAttempts: 30,
+export const CHIP_ARCHITECTURE = {
+  tier: 'chip' as const,
+  prefix: 'C',
+  unlockCycles: 1_200_000,
+  minBanksCleared: 1,
+  unlockCost: 1_500_000,
+  columns: 8,
+  rows: 8,
+  unitsPerBoard: 64,
+  childUnits: 16,
+  sectorsPerUnit: 16,
+  gap: 8,
+  padding: 16,
+  pulse: {
+    speed: 300,
+    damage: 1200,
+    radius: 16,
+    maxRadius: 30,
+  },
+  damagePerLevel: 200,
+  speedPerLevel: 0.1,
+  radiusPerLevel: 2,
+  shield: CHIP_SHIELD,
+} satisfies TierArchitecture;
+
+export const BANK_ARCHITECTURE = {
+  tier: 'bank' as const,
+  prefix: 'B',
+  unlockCycles: 25_000_000,
+  minBanksCleared: 3,
+  unlockCost: 30_000_000,
+  columns: 5,
+  rows: 2,
+  unitsPerBoard: 10,
+  childUnits: 64,
+  sectorsPerUnit: 1024,
+  gap: 12,
+  padding: 24,
+  pulse: {
+    speed: 280,
+    damage: 16000,
+    radius: 18,
+    maxRadius: 34,
+  },
+  damagePerLevel: 2500,
+  speedPerLevel: 0.1,
+  radiusPerLevel: 2,
+  shield: null,
+} satisfies TierArchitecture;
+
+export const TIER_ARCHITECTURES: Record<'cell' | 'chip' | 'bank', TierArchitecture> = {
+  cell: CELL_ARCHITECTURE,
+  chip: CHIP_ARCHITECTURE,
+  bank: BANK_ARCHITECTURE,
 };
 
 // Currency (CPU Cycles) given when a bit is destroyed.
@@ -204,10 +323,25 @@ export type UpgradeId =
   | 'cellPulseDamage'
   | 'cellPulseSpeed'
   | 'cellPulseSize'
+  | 'extraChipPulse'
+  | 'chipPulseDamage'
+  | 'chipPulseSpeed'
+  | 'chipPulseSize'
+  | 'extraBankPulse'
+  | 'bankPulseDamage'
+  | 'bankPulseSpeed'
+  | 'bankPulseSize'
   | 'clickSize'
   | 'clickBonus';
 
-export type UpgradeGroup = 'general' | 'normal' | 'blast' | 'piercing' | 'cellPulse';
+export type UpgradeGroup =
+  | 'general'
+  | 'normal'
+  | 'blast'
+  | 'piercing'
+  | 'cellPulse'
+  | 'chipPulse'
+  | 'bankPulse';
 
 export interface Upgrade {
   id: UpgradeId;
@@ -236,6 +370,14 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: 'cellPulseDamage', group: 'cellPulse', basePrice: 800, growth: 2.1, maxLevel: Infinity },
   { id: 'cellPulseSpeed', group: 'cellPulse', basePrice: 600, growth: 1.95, maxLevel: 15 },
   { id: 'cellPulseSize', group: 'cellPulse', basePrice: 900, growth: 4.6, maxLevel: 6 },
+  { id: 'extraChipPulse', group: 'chipPulse', basePrice: 250_000, growth: 2.2, maxLevel: 9 },
+  { id: 'chipPulseDamage', group: 'chipPulse', basePrice: 100_000, growth: 2.1, maxLevel: Infinity },
+  { id: 'chipPulseSpeed', group: 'chipPulse', basePrice: 80_000, growth: 1.95, maxLevel: 15 },
+  { id: 'chipPulseSize', group: 'chipPulse', basePrice: 120_000, growth: 4.6, maxLevel: 6 },
+  { id: 'extraBankPulse', group: 'bankPulse', basePrice: 5_000_000, growth: 2.2, maxLevel: 9 },
+  { id: 'bankPulseDamage', group: 'bankPulse', basePrice: 2_000_000, growth: 2.1, maxLevel: Infinity },
+  { id: 'bankPulseSpeed', group: 'bankPulse', basePrice: 1_500_000, growth: 1.95, maxLevel: 15 },
+  { id: 'bankPulseSize', group: 'bankPulse', basePrice: 2_500_000, growth: 4.6, maxLevel: 6 },
 ];
 
 export interface TemporaryUpgrade {
@@ -381,7 +523,7 @@ export const DEBUG = {
 
 export const SAVE = {
   key: '640k-enough-save',
-  format: 13, // Increase if the shape of the saved data changes.
+  format: 14, // Increase if the shape of the saved data changes.
   intervalMs: 5000,
 };
 

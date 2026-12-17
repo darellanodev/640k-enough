@@ -145,9 +145,10 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 4.4 Tabs
 
-- Container: `.tabs` 3-column grid (Shop / Awards / System labels), `gap: 6px`.
+- Container: `.tabs` 4-column grid (Shop / Arch. / Awards / System labels), `gap: 4px`, inside the 260 px sidebar. Labels are short so English and Spanish fit without wrapping; icons accompany the labels in the tab buttons.
 - Roles/states: `role="tablist/tab/tabpanel"`, `aria-selected`, `aria-controls`, `hidden` on inactive panel.
 - Visual: inactive = muted; active = accent border/text.
+- Architecture panel: shows the tier note and four tier cards in order Bit, Cell, Chip, Bank. Each card shows its name, description, state (`Completed`, `Active`, `Ready` or `Locked`), requirements when locked, and cost when ready. The Ready card contains the purchase button with the standard full-width button style; Ready uses a blinking accent outline, disabled on reduced motion. Completed and Active cards are informational; Locked cards stay muted. The old architecture offer is not shown in the Shop panel.
 
 ### 4.5 Toasts
 
@@ -189,7 +190,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Canvas: logical `960x600` (`8/5`), CSS scaled; `cursor: crosshair`; touch-action `manipulation`.
 - Bit blocks: raised pixel tile (light top/left, shade bottom/right). `0` is dark slate, `1` is green. Protected bits add steel frame + pips (one pip per health left).
 - Hover target: cyan outline (`hover #06B6D4`).
-- Pulses: 6x6 sprite pixels scaled to radius; normal yellow, blast coral, piercing violet.
+- Pulses: 6x6 sprite pixels scaled to radius; normal yellow, blast coral, piercing violet, Cell purple, Chip violet-blue and Bank pink.
+- Tier boards: the active tier draws its board inside the same canvas frame. Cell boards show 4 x 4 Cells, Chip boards 8 x 8 Chips and Bank boards 5 x 2 Banks. Each unit shows a label and an integrity bar; cleared units stay dark. Cell boards keep shield plates, Chip boards use `CHIP_SHIELD` plates and Bank boards have no shields.
 - Floating numbers: cyan `+reward` glyphs.
 - Particles: square pixels, colored by bit value, shrink over life.
 - Chip confetti: one-shot burst of 48 hard-edged 16 px square pixels from a six-color palette, spawned along the bottom and right edges of the Chip toast card when it appears or updates so the card does not hide them. Fixed preallocated pool (96), gentle gravity 55, 3.2 s life, chunky squares snapped to the pixel grid, no fade blur or per-frame allocations.

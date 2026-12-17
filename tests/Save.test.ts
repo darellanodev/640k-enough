@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BITS_PER_SECTOR, RECORD, SAVE, TOTAL_BITS, UPGRADES } from '../src/config.js';
+import { BITS_PER_SECTOR, RECORD, SAVE, TIER_ARCHITECTURES, TOTAL_BITS, UPGRADES } from '../src/config.js';
 import { calculateOffline, offlineElapsedSeconds } from '../src/Offline.js';
 import {
   readSave,
@@ -12,6 +12,7 @@ import {
   writeSave,
 } from '../src/Save.js';
 import type { SaveData } from '../src/Save.js';
+import type { TierBoardSave } from '../src/types.js';
 
 // Loose on purpose: some tests remove fields to look like an old save.
 function storedSave(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -330,6 +331,8 @@ function saveData(overrides: Partial<SaveData> = {}): SaveData {
     rebootCount: 0,
     architectureTier: 'bit',
     cellArchitectureUnlocked: false,
+    chipArchitectureUnlocked: false,
+    bankArchitectureUnlocked: false,
     levels: {},
     introSeen: false,
     tips: [],
@@ -423,6 +426,121 @@ describe('prestige save', () => {
         piercingUnlocked: false,
         ...storedSave(),
       }),
+    );
+
+    expect(readSave()).toBeNull();
+  });
+});
+
+describe('architecture save', () => {
+  function validBoard(tier: 'cell' | 'chip' | 'bank'): TierBoardSave {
+    const count = TIER_ARCHITECTURES[tier].unitsPerBoard;
+    return {
+      tier,
+      units: Array.from({ length: count }, (_, offset) => ({
+        offset,
+        activeBits: 0,
+        health: 1,
+        maxHealth: 1,
+        reward: 0,
+      })),
+      shields: [],
+    };
+  }
+
+  function rawSave(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      format: 14,
+      autoBuyPiercing: false,
+      piercingUnlocked: false,
+      prestigePoints: 0,
+      rebootCount: 0,
+      architectureTier: 'bit',
+      cellArchitectureUnlocked: false,
+      chipArchitectureUnlocked: false,
+      bankArchitectureUnlocked: false,
+      ...storedSave(),
+      ...overrides,
+    };
+  }
+
+  it('loads a format 13 save with the legacy cellBoard as a Cell tier save', () => {
+    const board = validBoard('cell');
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify(
+        rawSave({
+          format: 13,
+          architectureTier: 'cell',
+          cellArchitectureUnlocked: true,
+          cellBoard: { cells: board.units, shields: [] },
+        }),
+      ),
+    );
+
+    const save = readSave();
+    expect(save?.format).toBe(13);
+    expect(save?.architectureTier).toBe('cell');
+    expect(save?.cellArchitectureUnlocked).toBe(true);
+    expect(save?.chipArchitectureUnlocked).toBe(false);
+    expect(save?.cellBoard?.cells).toHaveLength(16);
+    expect(save?.tierBoard).toBeUndefined();
+  });
+
+  it('round-trips Cell, Chip and Bank boards in format 14', () => {
+    expect(SAVE.format).toBe(14);
+    for (const tier of ['cell', 'chip', 'bank'] as const) {
+      const board = validBoard(tier);
+      writeSave(
+        saveData({
+          architectureTier: tier,
+          cellArchitectureUnlocked: true,
+          chipArchitectureUnlocked: tier !== 'cell',
+          bankArchitectureUnlocked: tier === 'bank',
+          tierBoard: board,
+        }),
+      );
+
+      const save = readSave();
+      expect(save?.format).toBe(14);
+      expect(save?.architectureTier).toBe(tier);
+      expect(save?.tierBoard).toEqual(board);
+      expect(save?.cellArchitectureUnlocked).toBe(true);
+      expect(save?.chipArchitectureUnlocked).toBe(tier !== 'cell');
+      expect(save?.bankArchitectureUnlocked).toBe(tier === 'bank');
+    }
+
+    writeSave(saveData());
+    const bit = readSave();
+    expect(bit?.architectureTier).toBe('bit');
+    expect(bit?.tierBoard).toBeUndefined();
+  });
+
+  it('rejects a format 14 save with an invalid tier board', () => {
+    const cellBoard = validBoard('cell');
+    const badCases: Record<string, unknown>[] = [
+      { architectureTier: 'chip', tierBoard: cellBoard },
+      { architectureTier: 'bank', tierBoard: { ...validBoard('bank'), shields: [{ c: 0, r: 0, w: 1, h: 1, pins: '0', state: 'active' }] } },
+      { architectureTier: 'chip', tierBoard: { ...validBoard('chip'), units: validBoard('chip').units.slice(1) } },
+      { architectureTier: 'bit', tierBoard: cellBoard },
+      { architectureTier: 'ram' },
+    ];
+    for (const overrides of badCases) {
+      localStorage.setItem(SAVE.key, JSON.stringify(rawSave(overrides)));
+      expect(readSave()).toBeNull();
+    }
+  });
+
+  it('rejects a format 13 save in the Cell tier without a cellBoard', () => {
+    localStorage.setItem(
+      SAVE.key,
+      JSON.stringify(
+        rawSave({
+          format: 13,
+          architectureTier: 'cell',
+          cellArchitectureUnlocked: true,
+        }),
+      ),
     );
 
     expect(readSave()).toBeNull();

@@ -1,5 +1,7 @@
 import {
   CELL_ARCHITECTURE,
+  CHIP_ARCHITECTURE,
+  BANK_ARCHITECTURE,
   DAMAGE_PER_LEVEL,
   PULSE,
   RADIUS_PER_LEVEL,
@@ -21,12 +23,20 @@ export type ShopGame = Pick<
   | 'spend'
   | 'addPulse'
   | 'addCellPulse'
+  | 'addChipPulse'
+  | 'addBankPulse'
   | 'setPulseDamage'
   | 'setPulseSpeed'
   | 'setPulseRadius'
   | 'setCellPulseDamage'
   | 'setCellPulseSpeed'
   | 'setCellPulseRadius'
+  | 'setChipPulseDamage'
+  | 'setChipPulseSpeed'
+  | 'setChipPulseRadius'
+  | 'setBankPulseDamage'
+  | 'setBankPulseSpeed'
+  | 'setBankPulseRadius'
   | 'setUpgradeLevels'
   | 'clickSize'
   | 'clickBonus'
@@ -50,6 +60,8 @@ const TYPE_BY_GROUP: Partial<Record<UpgradeGroup, PulseType>> = {
   blast: 'explosive',
   piercing: 'piercing',
   cellPulse: 'normal',
+  chipPulse: 'normal',
+  bankPulse: 'normal',
 };
 
 // Display order in the shop: each pulse purchase first, its sub-upgrades
@@ -71,6 +83,14 @@ const DISPLAY_ORDER: readonly UpgradeId[] = [
   'cellPulseDamage',
   'cellPulseSpeed',
   'cellPulseSize',
+  'extraChipPulse',
+  'chipPulseDamage',
+  'chipPulseSpeed',
+  'chipPulseSize',
+  'extraBankPulse',
+  'bankPulseDamage',
+  'bankPulseSpeed',
+  'bankPulseSize',
   'clickSize',
   'clickBonus',
 ];
@@ -95,8 +115,9 @@ export class Shop {
   // any sub-upgrade level above zero also keeps the group visible.
   // Cell Pulses are only visible when architecture tier is 'cell'.
   isGroupUnlocked(group: UpgradeGroup): boolean {
+    const tier = this.game.state.architectureTier;
     if (group === 'normal') {
-      if (this.game.state.architectureTier === 'cell') return false;
+      if (tier !== 'bit') return false;
       return (
         this.levels.extraPulse >= 1 ||
         this.levels.normalPulseDamage > 0 ||
@@ -105,7 +126,7 @@ export class Shop {
       );
     }
     if (group === 'blast') {
-      if (this.game.state.architectureTier === 'cell') return false;
+      if (tier !== 'bit') return false;
       return (
         this.levels.explosivePulse >= 1 ||
         this.levels.explosivePulseDamage > 0 ||
@@ -114,7 +135,7 @@ export class Shop {
       );
     }
     if (group === 'piercing') {
-      if (this.game.state.architectureTier === 'cell') return false;
+      if (tier !== 'bit') return false;
       return (
         this.game.piercingUnlocked === true ||
         this.levels.piercingPulseDamage > 0 ||
@@ -122,15 +143,15 @@ export class Shop {
         this.levels.piercingPulseSize > 0
       );
     }
-    if (group === 'cellPulse') {
-      return this.game.state.architectureTier === 'cell';
-    }
+    if (group === 'cellPulse') return tier === 'cell';
+    if (group === 'chipPulse') return tier === 'chip';
+    if (group === 'bankPulse') return tier === 'bank';
     return true;
   }
 
   isUpgradeVisible(upgrade: Upgrade): boolean {
     if (
-      this.game.state.architectureTier === 'cell' &&
+      this.game.state.architectureTier !== 'bit' &&
       (upgrade.id === 'extraPulse' || upgrade.id === 'explosivePulse')
     ) {
       return false;
@@ -155,6 +176,8 @@ export class Shop {
     if (id === 'extraPulse') this.game.addPulse();
     if (id === 'explosivePulse') this.game.addPulse('explosive');
     if (id === 'extraCellPulse') this.game.addCellPulse();
+    if (id === 'extraChipPulse') this.game.addChipPulse();
+    if (id === 'extraBankPulse') this.game.addBankPulse();
     if (id === 'clickSize') this.game.clickSize = this.levels[id];
     if (id === 'clickBonus') this.game.clickBonus = this.levels[id];
     this.applyTypedUpgrade(id);
@@ -163,8 +186,8 @@ export class Shop {
   private applyTypedUpgrade(id: UpgradeId): void {
     const upgrade = UPGRADES.find((item) => item.id === id);
     if (!upgrade) return;
-    if (upgrade.group === 'cellPulse') {
-      this.applyCellTypedUpgrade(upgrade);
+    if (upgrade.group === 'cellPulse' || upgrade.group === 'chipPulse' || upgrade.group === 'bankPulse') {
+      this.applyTierTypedUpgrade(upgrade);
       return;
     }
     const type = TYPE_BY_GROUP[upgrade.group];
@@ -184,27 +207,35 @@ export class Shop {
     }
   }
 
-  // Cell Pulse stats come from CELL_ARCHITECTURE.pulse with per-level steps.
-  private applyCellTypedUpgrade(upgrade: Upgrade): void {
+  // Tier Pulse stats come from their architecture config with per-level steps.
+  private applyTierTypedUpgrade(upgrade: Upgrade): void {
+    const tier =
+      upgrade.group === 'cellPulse' ? 'cell' : upgrade.group === 'chipPulse' ? 'chip' : 'bank';
+    const config =
+      tier === 'cell' ? CELL_ARCHITECTURE : tier === 'chip' ? CHIP_ARCHITECTURE : BANK_ARCHITECTURE;
     const level = this.levels[upgrade.id];
     if (upgrade.id.endsWith('Damage')) {
-      this.game.setCellPulseDamage(
-        CELL_ARCHITECTURE.pulse.damage + level * CELL_ARCHITECTURE.damagePerLevel,
-      );
+      const value = config.pulse.damage + level * config.damagePerLevel;
+      if (tier === 'cell') this.game.setCellPulseDamage(value);
+      else if (tier === 'chip') this.game.setChipPulseDamage(value);
+      else this.game.setBankPulseDamage(value);
       return;
     }
     if (upgrade.id.endsWith('Speed')) {
-      this.game.setCellPulseSpeed(
-        CELL_ARCHITECTURE.pulse.speed * (1 + level * CELL_ARCHITECTURE.speedPerLevel),
-      );
+      const value = config.pulse.speed * (1 + level * config.speedPerLevel);
+      if (tier === 'cell') this.game.setCellPulseSpeed(value);
+      else if (tier === 'chip') this.game.setChipPulseSpeed(value);
+      else this.game.setBankPulseSpeed(value);
       return;
     }
     if (upgrade.id.endsWith('Size')) {
       const radius = Math.min(
-        CELL_ARCHITECTURE.pulse.maxRadius,
-        CELL_ARCHITECTURE.pulse.radius + level * CELL_ARCHITECTURE.radiusPerLevel,
+        config.pulse.maxRadius,
+        config.pulse.radius + level * config.radiusPerLevel,
       );
-      this.game.setCellPulseRadius(radius);
+      if (tier === 'cell') this.game.setCellPulseRadius(radius);
+      else if (tier === 'chip') this.game.setChipPulseRadius(radius);
+      else this.game.setBankPulseRadius(radius);
     }
   }
 

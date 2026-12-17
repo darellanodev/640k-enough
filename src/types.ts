@@ -38,6 +38,8 @@ export interface GameState {
   autoBuyPiercing: boolean;
   architectureTier: ArchitectureTier;
   cellArchitectureUnlocked: boolean;
+  chipArchitectureUnlocked: boolean;
+  bankArchitectureUnlocked: boolean;
 }
 
 // A temporary upgrade that lasts until the current Cell is cleared.
@@ -49,17 +51,6 @@ export interface TemporaryPiercingItem {
   limit: number;
   affordable: boolean;
   canBuy: boolean;
-}
-
-// What the Shop offer needs to show the architecture upgrade.
-export interface ArchitectureOffer {
-  visible: boolean;
-  unlocked: boolean;
-  affordable: boolean;
-  price: number;
-  chipsCleared: number;
-  requiredChips: number;
-  unlockCycles: number;
 }
 
 // Plain data shown in the victory modal after clearing 640 KB.
@@ -78,8 +69,8 @@ export interface ChipClearedEvent {
   totalKb: number;
 }
 
-// Saved state of one Cell of the 4 x 4 Chip board.
-export interface CellSaveData {
+// Saved state of one unit on a tier board (Cell, Chip or Bank).
+export interface UnitSaveData {
   offset: number;
   activeBits: number;
   health: number;
@@ -87,8 +78,8 @@ export interface CellSaveData {
   reward: number;
 }
 
-// Saved state of a Cell-scale Shield (coordinates in whole Cells).
-export interface CellShieldSaveData {
+// Saved state of a unit-scale Shield (coordinates in whole units).
+export interface UnitShieldSaveData {
   c: number;
   r: number;
   w: number;
@@ -97,10 +88,31 @@ export interface CellShieldSaveData {
   state: 'active' | 'loose';
 }
 
-// Saved form of the current Chip board (save format 13).
+// Saved form of a tier board (save format 14).
+export interface TierBoardSave {
+  tier: 'cell' | 'chip' | 'bank';
+  units: UnitSaveData[];
+  shields: UnitShieldSaveData[];
+}
+
+// Legacy names kept for the format 13 Cell board and old imports.
+export type CellSaveData = UnitSaveData;
+export type CellShieldSaveData = UnitShieldSaveData;
 export interface CellBoardSave {
   cells: CellSaveData[];
   shields: CellShieldSaveData[];
+}
+
+// One card of the Architecture tab: a tier and its current state.
+export interface ArchitectureCardState {
+  tier: ArchitectureTier;
+  state: 'completed' | 'active' | 'ready' | 'locked';
+  unlocked: boolean;
+  affordable: boolean;
+  price: number;
+  clearedUnits: number;
+  requiredUnits: number;
+  unlockCycles: number;
 }
 
 // What the HUD shows: the game state plus text ready to display.

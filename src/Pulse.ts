@@ -1,8 +1,8 @@
-import { CANVAS, CELL_ARCHITECTURE, PULSE, SQUARE } from './config.js';
-import { snap, createPulseSprite, createCellPulseSprite } from './PixelArt.js';
+import { CANVAS, PULSE, SQUARE, TIER_ARCHITECTURES } from './config.js';
+import { snap, createPulseSprite, createTierPulseSprite } from './PixelArt.js';
 import type { BitBlock } from './BitBlock.js';
-import type { CellBlock } from './CellBlock.js';
-import type { CellGrid } from './CellGrid.js';
+import type { TierBlock } from './TierBlock.js';
+import type { TierGrid } from './TierGrid.js';
 import type { Grid } from './Grid.js';
 import type { KnockedPin, Shield } from './Shield.js';
 import type { PulseType } from './types.js';
@@ -10,18 +10,19 @@ import type { PulseType } from './types.js';
 // What a pulse reports while it moves. Game gives one set of handlers to all pulses.
 export interface PulseEvents {
   destroyed(block: BitBlock): void;
-  cellDestroyed?(cell: CellBlock): void;
-  armor(block?: BitBlock | CellBlock): void;
+  unitDestroyed?(unit: TierBlock, scale: PulseScale): void;
+  armor(block?: BitBlock | TierBlock): void;
   wall(): void;
   blast(): void;
   shieldPin?(shield: Shield, pin: KnockedPin): void;
   shieldDrop?(shield: Shield): void;
 }
 
-export type PulseScale = 'bit' | 'cell';
+export type PulseScale = 'bit' | 'cell' | 'chip' | 'bank';
+type TierScale = Exclude<PulseScale, 'bit'>;
 
 const sprites: Partial<Record<PulseType, HTMLCanvasElement>> = {}; // One per type, shared by all pulses
-let cellSprite: HTMLCanvasElement | null = null;
+const tierSprites: Partial<Record<TierScale, HTMLCanvasElement>> = {};
 
 // An electric pulse, drawn as a ball. It bounces on walls and blocks by itself.
 export class Pulse {
@@ -50,8 +51,8 @@ export class Pulse {
     this.type = type;
     this.temporary = temporary;
     this.scale = scale;
-    if (scale === 'cell') {
-      const base = CELL_ARCHITECTURE.pulse;
+    if (scale !== 'bit') {
+      const base = TIER_ARCHITECTURES[scale].pulse;
       this.radius = base.radius;
       this.speed = base.speed;
       this.damage = base.damage;
@@ -90,7 +91,7 @@ export class Pulse {
   }
 
   setRadius(radius: number): void {
-    const maxRadius = this.scale === 'cell' ? CELL_ARCHITECTURE.pulse.maxRadius : PULSE.maxRadius;
+    const maxRadius = this.scale === 'bit' ? PULSE.maxRadius : TIER_ARCHITECTURES[this.scale].pulse.maxRadius;
     this.radius = Math.min(maxRadius, Math.max(1, radius));
     this.keepInside();
   }
@@ -101,13 +102,13 @@ export class Pulse {
   }
 
   // Handlers report what happened: destroyed, armor, wall, blast, shieldPin and shieldDrop.
-  update(deltaTime: number, grid: Grid | CellGrid, events: PulseEvents): void {
+  update(deltaTime: number, grid: Grid | TierGrid, events: PulseEvents): void {
     this.idleTime += deltaTime;
 
     // Move in small steps so a fast pulse cannot jump over a block.
     // Never use fewer steps than the base radius would produce.
     const distance = this.speed * deltaTime;
-    const baseRadius = this.scale === 'cell' ? CELL_ARCHITECTURE.pulse.radius : PULSE.radius;
+    const baseRadius = this.scale === 'bit' ? PULSE.radius : TIER_ARCHITECTURES[this.scale].pulse.radius;
     const baseStep = Math.max(1, baseRadius / 2);
     const stepSize = Math.max(1, Math.min(this.radius / 2, baseStep));
     const steps = Math.max(1, Math.ceil(distance / stepSize));
@@ -132,7 +133,7 @@ export class Pulse {
     this.y = Math.min(CANVAS.height - this.radius, Math.max(this.radius, this.y));
   }
 
-  moveAxis(position: 'x' | 'y', velocity: 'vx' | 'vy', time: number, grid: Grid | CellGrid, events: PulseEvents): void {
+  moveAxis(position: 'x' | 'y', velocity: 'vx' | 'vy', time: number, grid: Grid | TierGrid, events: PulseEvents): void {
     const previous = this[position];
     this[position] += this[velocity] * time;
 
@@ -153,14 +154,14 @@ export class Pulse {
       if (result?.kind === 'drop') events.shieldDrop?.(result.shield);
     }
 
-    if (this.scale === 'cell') {
+    if (this.scale !== 'bit') {
       if (!this.bouncedThisStep) {
-        const cellGrid = grid as CellGrid;
+        const tierGrid = grid as TierGrid;
         let bounced = false;
         for (let guard = 0; guard < 128; guard++) {
-          const cell = cellGrid.findCollision(this.x, this.y, this.radius);
-          if (!cell) break;
-          const keepsGoing = this.resolveCellHit(cell, cellGrid, events);
+          const unit = tierGrid.findCollision(this.x, this.y, this.radius);
+          if (!unit) break;
+          const keepsGoing = this.resolveUnitHit(unit, tierGrid, events);
           if (!keepsGoing) {
             bounced = true;
             break;
@@ -237,14 +238,14 @@ export class Pulse {
     return false;
   }
 
-  // Spend reserve on one Cell. Leftover power carries past a destroyed Cell.
-  resolveCellHit(cell: CellBlock, grid: CellGrid, events: PulseEvents): boolean {
+  // Spend reserve on one unit. Leftover power carries past a destroyed unit.
+  resolveUnitHit(unit: TierBlock, grid: TierGrid, events: PulseEvents): boolean {
     this.idleTime = 0;
-    const amount = Math.min(this.remainingPower, cell.health);
-    const destroyed = grid.hitCell(cell, amount);
+    const amount = Math.min(this.remainingPower, unit.health);
+    const destroyed = grid.hitUnit(unit, amount);
     this.remainingPower -= amount;
-    if (destroyed) events.cellDestroyed?.(cell);
-    else events.armor(cell);
+    if (destroyed) events.unitDestroyed?.(unit, this.scale);
+    else events.armor(unit);
     if (destroyed && this.remainingPower > 0) return true;
     this.replenish();
     return false;
@@ -293,11 +294,10 @@ export class Pulse {
 
   draw(ctx: CanvasRenderingContext2D): void {
     let sprite: HTMLCanvasElement;
-    if (this.scale === 'cell') {
-      cellSprite ??= createCellPulseSprite();
-      sprite = cellSprite;
-    } else {
+    if (this.scale === 'bit') {
       sprite = (sprites[this.type] ??= createPulseSprite(this.type));
+    } else {
+      sprite = (tierSprites[this.scale] ??= createTierPulseSprite(this.scale));
     }
     const size = this.radius * 2;
     ctx.drawImage(sprite, snap(this.x - this.radius), snap(this.y - this.radius), size, size);

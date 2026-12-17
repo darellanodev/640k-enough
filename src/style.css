@@ -398,34 +398,89 @@ strong {
   display: none;
 }
 
-.shop .architecture-offer {
+/* Architecture tab: one card per tier, Bit to Bank. */
+.architecture-list {
+  display: grid;
+  gap: 8px;
   margin-top: 8px;
 }
 
-.shop .architecture-offer-desc {
-  grid-column: 1 / -1;
-  text-align: left;
+.architecture-card {
+  padding: 5px 8px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.architecture-card [hidden] {
+  display: none;
+}
+
+.architecture-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.architecture-card-name {
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.architecture-card-state {
+  color: var(--muted);
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.architecture-card-description,
+.architecture-card-requirement,
+.architecture-card-cost {
+  margin-top: 2px;
   color: var(--muted);
   font-size: 16px;
   line-height: 1.15;
 }
 
-.shop .architecture-offer.is-unlocked {
+.architecture-card-cost {
+  color: var(--cyan);
+}
+
+.architecture-card[data-state='active'] {
+  border-color: var(--accent);
+}
+
+.architecture-card[data-state='active'] .architecture-card-state {
+  color: var(--accent);
+}
+
+.architecture-card[data-state='completed'] {
   border-color: var(--star);
 }
 
-.shop .architecture-offer.is-ready {
+.architecture-card[data-state='completed'] .architecture-card-state {
+  color: var(--star);
+}
+
+.architecture-card[data-state='ready'] {
   border-color: var(--star);
   background: rgba(242, 204, 96, 0.1);
   animation: architecture-blink 1s steps(1) infinite;
 }
 
-.shop .architecture-offer.is-ready strong {
+.architecture-card[data-state='ready'] .architecture-card-name,
+.architecture-card[data-state='ready'] .architecture-card-state {
   color: var(--star);
 }
 
-.shop .architecture-offer.is-ready .architecture-offer-desc {
-  color: var(--text);
+.architecture-card .architecture-buy {
+  margin-top: 6px;
+  text-align: center;
+  grid-template-columns: 1fr;
+  color: var(--bg);
+  background: var(--star);
+  border-color: var(--star);
 }
 
 @keyframes architecture-blink {
@@ -491,8 +546,8 @@ strong {
 
 .tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
   margin-top: 4px;
 }
 
@@ -500,9 +555,12 @@ strong {
 .tabs .tab {
   display: block;
   width: auto;
+  min-width: 0;
+  padding: 3px 2px;
   text-align: center;
   color: var(--muted);
   box-shadow: none;
+  white-space: nowrap;
 }
 
 .tabs .tab[aria-selected='true'] {
@@ -1152,7 +1210,7 @@ button.map-card:focus-visible,
 
 @media (prefers-reduced-motion: reduce) {
   .map-here-label,
-  .shop .architecture-offer.is-ready {
+  .architecture-card[data-state='ready'] {
     animation: none;
   }
 

@@ -1,10 +1,10 @@
 import { COLORS, PIXEL } from './config.js';
 import { drawGlyphs, snap } from './PixelArt.js';
-import type { CellSaveData } from './types.js';
+import type { UnitSaveData } from './types.js';
 
-// One Cell of the 4 x 4 Chip board. Its health and reward are the real sums
-// of the 512 bits of its sector index.
-export class CellBlock {
+// One unit of a tier board: a Cell (4 x 4), a Chip (8 x 8) or a Bank (5 x 2).
+// Its health and reward are the real sums of the bits below it.
+export class TierBlock {
   offset: number;
   sector: number;
   x: number;
@@ -28,7 +28,7 @@ export class CellBlock {
     activeBits: number,
     maxHealth: number,
     reward: number,
-    pattern: readonly string[],
+    pattern: readonly string[] = [],
   ) {
     this.offset = offset;
     this.sector = sector;
@@ -47,7 +47,7 @@ export class CellBlock {
     return this.health > 0;
   }
 
-  // Returns true only when this hit destroys the Cell.
+  // Returns true only when this hit destroys the unit.
   damage(amount: number): boolean {
     if (!this.alive) return false;
     this.health = Math.max(0, this.health - amount);
@@ -58,7 +58,7 @@ export class CellBlock {
     return px >= this.x && px < this.x + this.width && py >= this.y && py < this.y + this.height;
   }
 
-  serialize(): CellSaveData {
+  serialize(): UnitSaveData {
     return {
       offset: this.offset,
       activeBits: this.activeBits,
@@ -68,11 +68,16 @@ export class CellBlock {
     };
   }
 
+  private code(prefix: string): string {
+    const number = this.offset < 10 ? `0${this.offset}` : `${this.offset}`;
+    return prefix === 'CELL' ? `${prefix} ${number}` : `${prefix}${number}`;
+  }
+
   draw(ctx: CanvasRenderingContext2D, prefix: string): void {
     const x = snap(this.x);
     const y = snap(this.y);
     const { width, height } = this;
-    const code = `${prefix} ${this.offset < 10 ? '0' : ''}${this.offset}`;
+    const code = this.code(prefix);
 
     if (!this.alive) {
       ctx.fillStyle = COLORS.backgroundDot;
@@ -92,7 +97,11 @@ export class CellBlock {
     ctx.fillStyle = COLORS.number;
     drawGlyphs(ctx, code, x + width / 2, y + PIXEL * 8);
 
-    this.drawPattern(ctx, x, y, stateColor);
+    if (this.pattern.length > 0) {
+      this.drawPattern(ctx, x, y, stateColor);
+    } else {
+      this.drawUnitMark(ctx, x, y, width, height, stateColor);
+    }
 
     const inset = PIXEL * 6;
     const barX = snap(x + inset);
@@ -116,6 +125,27 @@ export class CellBlock {
     ctx.fillStyle = shade;
     ctx.fillRect(x + PIXEL, y + height - PIXEL, width - PIXEL, PIXEL);
     ctx.fillRect(x + width - PIXEL, y + PIXEL, PIXEL, height - PIXEL);
+  }
+
+  // Simple pixel block for Chip and Bank units that have no bit pattern.
+  private drawUnitMark(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    color: string,
+  ): void {
+    const insetX = snap(Math.max(PIXEL * 6, width * 0.22));
+    const insetY = snap(PIXEL * 14);
+    const markW = width - insetX * 2;
+    const markH = Math.max(PIXEL * 4, snap(height - insetY - PIXEL * 12));
+    if (markW <= 0 || markH <= 0) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(snap(x + insetX), snap(y + insetY), PIXEL, markH);
+    ctx.fillRect(snap(x + width - insetX - PIXEL), snap(y + insetY), PIXEL, markH);
+    ctx.fillRect(snap(x + insetX), snap(y + insetY), markW, PIXEL);
+    ctx.fillRect(snap(x + insetX), snap(y + insetY + markH - PIXEL), markW, PIXEL);
   }
 
   private drawPattern(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
