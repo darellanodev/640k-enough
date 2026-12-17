@@ -28,14 +28,14 @@ The save SHALL store `lastSeenAt` as a millisecond timestamp and SHALL increase 
 - **THEN** no offline progress is calculated and no summary modal is shown
 
 ### Requirement: Offline calculation
-The system SHALL calculate offline progress with a pure, deterministic model that uses only permanent normal and explosive pulses, their current speed, damage and radius, and the sector health rules. The model SHALL apply `OFFLINE.efficiency`, SHALL stop adding time at `OFFLINE.maxHours`, and SHALL NOT depend on clicks, temporary pulses or piercing pulses. The hit rate SHALL be calibrated so one base Normal pulse produces about 0.80 raw hits per second. With the default efficiency of 0.65, 60 seconds SHALL yield about 30-35 bits and 600 seconds SHALL yield about 310 bits, never multiple complete Cells. The model SHALL apply the Cycle multiplier supplied in `OfflineInput.cycleMultiplier` to the CPU Cycles earned, and it SHALL use a factor of 1 when the multiplier is absent or invalid.
+The system SHALL calculate offline progress with a pure, deterministic model that uses the active architecture tier's pulses and unit health rules. In the `bit` tier it SHALL use only permanent normal and explosive pulses, their current speed, damage and radius, and the sector health rules; in the `cell`, `chip` and `bank` tiers it SHALL use the active tier's pulse count and stats with the health of that tier's units (Cells, Chips or Banks), including protected health and shields where the tier has shields. The model SHALL apply `OFFLINE.efficiency`, SHALL stop adding time at `OFFLINE.maxHours`, and SHALL NOT depend on clicks, temporary pulses or piercing pulses. For the base bit tier the hit rate SHALL be calibrated so one base Normal pulse produces about 0.80 raw hits per second; with the default efficiency of 0.65, 60 seconds SHALL yield about 30-35 bits and 600 seconds SHALL yield about 310 bits, never multiple complete Cells. The model SHALL apply the Cycle multiplier supplied in `OfflineInput.cycleMultiplier` to the CPU Cycles earned, and it SHALL use a factor of 1 when the multiplier is absent or invalid.
 
 #### Scenario: Calibrated base pulse
-- **WHEN** one base Normal pulse is active for 60 seconds with the default efficiency
+- **WHEN** one base Normal pulse is active in the bit tier for 60 seconds with the default efficiency
 - **THEN** the result clears about 30-35 bits and earns about 60-65 CPU Cycles
 
 #### Scenario: Ten-minute absence
-- **WHEN** one base Normal pulse is active for 600 seconds with the default efficiency
+- **WHEN** one base Normal pulse is active in the bit tier for 600 seconds with the default efficiency
 - **THEN** the result clears about 310 bits, stays below one complete Cell, and reports no cleared sectors
 
 #### Scenario: Normal absence
@@ -46,13 +46,17 @@ The system SHALL calculate offline progress with a pure, deterministic model tha
 - **WHEN** the elapsed time exceeds `OFFLINE.maxHours`
 - **THEN** the result uses only `OFFLINE.maxHours` of progress and marks itself as capped
 
-#### Scenario: Partial current sector
-- **WHEN** the saved sector still has living bits
-- **THEN** the calculation charges only the remaining health of that sector before moving to later sectors
+#### Scenario: Partial current unit
+- **WHEN** the saved run still has a partially damaged current unit in the active tier
+- **THEN** the calculation charges only the remaining health of that unit before moving to later units
 
 #### Scenario: Armor and shields add time
-- **WHEN** the sector range has protected bits or shield plates
-- **THEN** the calculated cost includes their extra health and pin time, while the earned Cycles still follow the normal bit rewards
+- **WHEN** the range has protected bits or shield plates
+- **THEN** the calculated cost includes their extra health and pin time, while the earned Cycles still follow the normal rewards
+
+#### Scenario: Tier pulse model
+- **WHEN** the offline input is from the `cell`, `chip` or `bank` tier
+- **THEN** the model uses that tier's pulse count and stats and that tier's unit health
 
 #### Scenario: Prestige multiplier applies to offline Cycles
 - **WHEN** the offline input has a Cycle multiplier greater than 1
@@ -78,15 +82,15 @@ Applying an offline result SHALL immediately persist the updated run with `lastS
 - **AND** reloading grants no additional offline progress for the time the summary was open
 
 ### Requirement: Offline application
-Applying an offline result SHALL advance the run through Cells, Chips and Banks, destroy the requested bits in scan order, add the earned CPU Cycles, and clamp progress at `TOTAL_BITS` and sector 10,240. It SHALL NOT play sounds, spawn effects, call sector auto-buy, spend CPU Cycles on temporary pulses, or depend on `autoBuyPiercing`.
+Applying an offline result SHALL advance the run through the active tier's units (Cells, Chips or Banks), destroy the requested progress in scan order, add the earned CPU Cycles, and clamp progress at `TOTAL_BITS` and sector 10,240. It SHALL NOT play sounds, spawn effects, call sector auto-buy, spend CPU Cycles on temporary pulses, or depend on `autoBuyPiercing`.
 
-#### Scenario: Partial sector bits
-- **WHEN** an offline result destroys fewer bits than the current sector has left
-- **THEN** the first living bits in scan order are destroyed and the run stays in the same sector
+#### Scenario: Partial unit progress
+- **WHEN** an offline result destroys less than the current unit has left
+- **THEN** the earliest living progress in scan order is destroyed and the run stays in the same unit
 
-#### Scenario: Full sector advancement
-- **WHEN** an offline result clears the current sector
-- **THEN** the next sector starts and its bits are applied before any later sector
+#### Scenario: Full unit advancement
+- **WHEN** an offline result clears the current unit
+- **THEN** the next unit starts and its progress is applied before any later unit
 
 #### Scenario: Final cap
 - **WHEN** an offline result would pass the last bit of the game

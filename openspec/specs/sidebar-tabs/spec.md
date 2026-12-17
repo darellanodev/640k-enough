@@ -7,24 +7,25 @@ Define the right sidebar's Shop, Awards and System tabs, their accessible tab se
 ## Requirements
 
 ### Requirement: Right sidebar exposes Shop, Awards and System tabs
-The right sidebar SHALL present exactly three tabs whose labels come from the active locale (English `Shop`, `Awards` and `System`, Spanish `Tienda`, `Logros` and `Sistema`), and it SHALL show only the panel for the selected tab.
+The right sidebar SHALL present exactly four tabs whose labels come from the active locale (English `Shop`, `Arch.`, `Awards` and `System`; Spanish `Tienda`, `Arq.`, `Logros` and `Sistema`), and it SHALL show only the panel for the selected tab.
 
 #### Scenario: Default tab on load
 - **WHEN** the page loads
 - **THEN** the Shop tab is selected and the Shop panel is visible
-- **AND** the Awards and System panels are hidden
+- **AND** the Architecture, Awards and System panels are hidden
 
 #### Scenario: Switching between tabs
 - **WHEN** the player selects the Awards tab
 - **THEN** the Awards panel becomes visible
-- **AND** the Shop and System panels become hidden
+- **AND** the Shop, Architecture and System panels become hidden
+- **AND** selecting the Architecture tab shows the Architecture panel
 - **AND** selecting the System tab shows the System panel
 - **AND** selecting the Shop tab restores the Shop panel
 
 #### Scenario: Tab labels follow the active locale
 - **WHEN** the active locale is Spanish
-- **THEN** the three tabs are labeled `Tienda`, `Logros` and `Sistema`
-- **AND** switching back to English restores `Shop`, `Awards` and `System`
+- **THEN** the four tabs are labeled `Tienda`, `Arq.`, `Logros` and `Sistema`
+- **AND** switching back to English restores `Shop`, `Arch.`, `Awards` and `System`
 
 ### Requirement: Tabs use accessible tab semantics
 The tab controls and their panels MUST use accessible tab semantics and MUST be operable from the keyboard.
@@ -38,7 +39,7 @@ The tab controls and their panels MUST use accessible tab semantics and MUST be 
 
 #### Scenario: Keyboard navigation
 - **WHEN** a tab has focus
-- **THEN** `ArrowLeft` and `ArrowRight` move selection between the three tabs
+- **THEN** `ArrowLeft` and `ArrowRight` move selection between the four tabs
 - **AND** `Home` selects the first tab and `End` selects the last tab
 - **AND** selecting a tab moves focus to the selected tab
 
@@ -58,7 +59,9 @@ pixel-art pulse icon SHALL appear before the text of only the three main
 pulse purchases (Extra Pulse, Blast Pulse and temporary Piercing Pulse);
 no icon SHALL appear on sub-upgrades or Manual Click items. Locked
 sub-upgrades and their nested rows SHALL NOT be listed. The old
-General/Normal/Blast/Piercing group headings SHALL NOT appear.
+General/Normal/Blast/Piercing group headings SHALL NOT appear. The
+architecture upgrade SHALL NOT appear in the Shop tab; it lives in the
+Architecture tab.
 
 #### Scenario: Rendering shop upgrades nested by pulse type
 - **WHEN** the Shop tab is rendered
@@ -91,6 +94,10 @@ General/Normal/Blast/Piercing group headings SHALL NOT appear.
 - **WHEN** the player buys an available upgrade through the Shop flow
 - **THEN** the purchase succeeds and the listed price, level and disabled
   state refresh without replacing the buttons being clicked
+
+#### Scenario: No architecture upgrade in Shop
+- **WHEN** the Shop tab is rendered in any tier
+- **THEN** no architecture upgrade button appears in the Shop panel
 
 ### Requirement: Achievements tab lists achievements by category
 The Achievements tab SHALL show a vertical grouped list of every achievement, grouped by its category and showing its status and reward. Category headings, achievement names, descriptions, and status labels SHALL use the active locale.

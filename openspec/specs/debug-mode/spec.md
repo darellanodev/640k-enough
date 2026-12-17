@@ -13,7 +13,8 @@ The game SHALL have a single boolean flag `DEBUG_MODE` in `src/config.ts` (start
 
 #### Scenario: Flag on shows Debug Tools at the end of the System tab
 - **WHEN** the game loads with `DEBUG_MODE = true`
-- **THEN** a visually separated "Debug Tools" section with 6 full-width buttons appears after the Reboot button in the System tab
+- **THEN** a visually separated "Debug Tools" section with full-width buttons appears after the Reboot button in the System tab
+- **AND** the buttons include the existing actions plus the architecture tier jumps
 - **AND** the button texts come from `src/i18n.ts` in EN and ES and follow language changes
 
 ### Requirement: Complete 640 KB jumps to the end and triggers victory
@@ -93,12 +94,28 @@ With `DEBUG_MODE` on, the chips button SHALL add `DEBUG.prestigePoints` (10) BIO
 - **AND** after saving and reloading, chips and multiplier are still 10 and 1.4
 
 ### Requirement: No save-format or normal-play behavior change
-Debug actions SHALL modify only normal game state and persist through the usual save flow. `SAVE.format` SHALL stay 12, and no balance, combat, prestige-formula or offline rule SHALL change.
+Debug actions SHALL modify only normal game state and persist through the usual save flow. They SHALL NOT add debug-only fields to the save, and no balance, combat, prestige-formula or offline rule SHALL change because of debug tooling.
 
 #### Scenario: Saves stay compatible
 - **WHEN** any debug action runs and the game saves
-- **THEN** the save keeps format 12 with the same fields
-- **AND** the same save loads unchanged in a build with `DEBUG_MODE = false`
+- **THEN** the save uses the same current format with the same fields as normal play
+- **AND** the save still loads unchanged in a build with `DEBUG_MODE = false`
+
+### Requirement: Debug architecture tier controls
+With `DEBUG_MODE` enabled, Debug Tools SHALL provide a `Next Architecture Tier` action and direct actions to jump to the Cell, Chip and Bank tiers. Each jump SHALL skip the tier's requirements and cost, set the architecture tier, remove pulses from the previous tier, and grant 1 free pulse of the target tier.
+
+#### Scenario: Next Architecture Tier advances one step
+- **WHEN** the player presses Next Architecture Tier from the `bit` tier
+- **THEN** the tier becomes `cell`, prior pulses are removed and 1 Cell Pulse is active
+
+#### Scenario: Direct jump to Bank
+- **WHEN** the player presses the Bank jump
+- **THEN** the tier becomes `bank` and 1 Bank Pulse is active
+- **AND** the 5×2 board is shown immediately
+
+#### Scenario: Debug jumps are hidden when the flag is off
+- **WHEN** `DEBUG_MODE` is `false`
+- **THEN** the architecture jump actions do not exist in the DOM
 
 ### Requirement: Persistent DEBUG MODE banner
 
