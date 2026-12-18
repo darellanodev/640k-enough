@@ -326,7 +326,7 @@ describe('UI shop sections', () => {
     const permanentHeading = ui.shopList.children[0];
     expect(permanentHeading.dataset.section).toBe('permanent');
     expect(permanentHeading.textContent).toBe('Permanent Pulses');
-    expect(rowNames(ui.shopList)).toEqual(['Extra Pulse', 'Blast Pulse']);
+    expect(rowNames(ui.shopList)).toEqual(['Normal Pulse', 'Blast Pulse']);
     expect(ui.piercingShopList.children).toEqual([]);
     const manualHeading = ui.shopManualList.children[0];
     expect(manualHeading.dataset.section).toBe('manualClick');
@@ -355,18 +355,18 @@ describe('UI shop sections', () => {
     ui.createShop(unlocked, () => {});
 
     expect(rowNames(ui.shopList)).toEqual([
-      'Extra Pulse',
-      'Normal Damage',
-      'Normal Speed',
-      'Normal Size',
+      'Normal Pulse',
+      '+ Damage',
+      '+ Speed',
+      '+ Size',
       'Blast Pulse',
-      'Blast Damage',
-      'Blast Speed',
-      'Blast Size',
+      '+ Damage',
+      '+ Speed',
+      '+ Size',
     ]);
     const nestedRows = ui.shopList.children.filter((row) => row.className.includes('shop-sub-item'));
     expect(nestedRows.length).toBe(6);
-    expect(rowNames(ui.piercingShopList)).toEqual(['Piercing Damage', 'Piercing Speed', 'Piercing Size']);
+    expect(rowNames(ui.piercingShopList)).toEqual(['+ Damage', '+ Speed', '+ Size']);
     expect(ui.piercingShopList.children.every((row) => row.className.includes('shop-sub-item'))).toBe(true);
     expect(rowIcons(ui.shopList).length).toBe(2);
     expect(rowIcons(ui.piercingShopList).length).toBe(0);

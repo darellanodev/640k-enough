@@ -55,7 +55,7 @@ describe('Economy opening', () => {
       'clickBonus',
     ];
 
-    expect(openingIds.map((id) => findUpgrade(id).basePrice)).toEqual([50, 80, 120, 100, 60]);
+    expect(openingIds.map((id) => findUpgrade(id).basePrice)).toEqual([20, 80, 120, 100, 60]);
 
     const firstLevelCost = openingIds.reduce((sum, id) => sum + findUpgrade(id).basePrice, 0);
     const startingRewards =
@@ -117,7 +117,7 @@ describe('Economy Extra Pulse', () => {
   it('makes all 49 levels reachable within total run income', () => {
     const extraPulse = findUpgrade('extraPulse');
 
-    expect(extraPulse.basePrice).toBe(50);
+    expect(extraPulse.basePrice).toBe(20);
     expect(extraPulse.maxLevel).toBe(49);
     expect(extraPulse.growth).toBe(1.22);
     expect(costSum(extraPulse)).toBeLessThan(48_000_000);
@@ -127,7 +127,7 @@ describe('Economy Extra Pulse', () => {
     const extraPulse = findUpgrade('extraPulse');
 
     expect([priceAt(extraPulse, 0), priceAt(extraPulse, 1), priceAt(extraPulse, 2)]).toEqual([
-      50, 61, 74,
+      20, 24, 29,
     ]);
   });
 });

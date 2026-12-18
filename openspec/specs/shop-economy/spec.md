@@ -2,11 +2,10 @@
 
 ## Purpose
 Shop pricing and level caps for 640K Enough: an agile opening funded by early achievements, capped upgrades staggered across the run, reachable Extra Pulse, and safe save loading when caps change.
-
 ## Requirements
-
 ### Requirement: Agile opening preserved
-The first purchases SHALL stay cheap enough that achievements earned in the first minutes fund a dynamic opening. In particular, the first levels of Extra Pulse, Normal Speed, Normal Damage, Click Size, and Click Bonus SHALL remain at their current low `basePrice` values (50, 80, 120, 100, and 60 respectively).
+
+The first purchases SHALL stay cheap enough that achievements earned in the first minutes fund a dynamic opening. In particular, the first levels of Normal Pulse (`extraPulse`), Normal Speed, Normal Damage, Click Size, and Click Bonus SHALL remain at their low `basePrice` values (20, 80, 120, 100, and 60 respectively).
 
 #### Scenario: First achievements buy the opening upgrades
 - **WHEN** a new player earns the starting achievements (first bit, first byte, first Cell, and first pin)
@@ -24,15 +23,16 @@ Buying every finite-cap upgrade to its maximum SHALL cost between 10M and 14M Cy
 - **THEN** the Normal total is below the Blast total, and the Blast total is below the Piercing total
 
 ### Requirement: Extra Pulse is reachable at level 49
-Extra Pulse SHALL keep `basePrice` 50 and `maxLevel` 49, and its `growth` SHALL be lowered (about 1.22) so the full curve costs about 4M Cycles instead of 8.4e11. All 49 levels SHALL be reachable within total run income (~48M Cycles), keeping the Overclocked achievement attainable.
+
+Normal Pulse (`extraPulse`) SHALL keep `basePrice` 20 and `maxLevel` 49, and its `growth` SHALL remain about 1.22 so the full curve costs below 48M Cycles. All 49 levels SHALL be reachable within total run income (~48M Cycles), keeping the Overclocked achievement attainable.
 
 #### Scenario: Full Extra Pulse curve fits total income
 - **WHEN** the total cost of all 49 Extra Pulse levels is summed
-- **THEN** the total is below 48,000,000 Cycles
+- **THEN** it is below 48,000,000 Cycles
 
 #### Scenario: Opening Extra Pulse prices stay low
-- **WHEN** the first Extra Pulse prices are computed
-- **THEN** level 1 costs 50 and the early curve still starts with a low-price sequence (50, 61, 74)
+- **WHEN** the first three Extra Pulse prices are computed
+- **THEN** levels 1, 2 and 3 cost 20, 24 and 29 Cycles respectively
 
 ### Requirement: Level caps match mechanics
 Speed upgrades SHALL have `maxLevel` 15 and Click Bonus SHALL have `maxLevel` 20. Size upgrades SHALL keep `maxLevel` 6 because radius is capped at `PULSE.maxRadius` 12 (base radius 6, +1 per level). Piercing Pulse Damage SHALL keep `maxLevel` 5 because maximum bit health is 6.
@@ -76,3 +76,4 @@ Loading any save format from 1 to 10 SHALL NOT fail when `maxLevel` values chang
 #### Scenario: Saved level below a raised cap is kept
 - **WHEN** a save with a level below the new `maxLevel` is loaded
 - **THEN** the loaded level is unchanged and loading succeeds
+

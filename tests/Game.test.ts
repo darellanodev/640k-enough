@@ -150,11 +150,15 @@ describe('temporary piercing pulse', () => {
   it('counts temporary pulses for pulse achievements', () => {
     const game = makeGame();
     fund(game);
-    expect(game.pulses).toHaveLength(1);
+    expect(game.pulses).toHaveLength(0);
 
     game.buyTemporaryPiercing();
+    expect(game.pulses).toHaveLength(1);
+    expect(game.achievements.completed.has('secondPulse')).toBe(false);
 
+    game.addPulse('normal');
     expect(game.pulses).toHaveLength(2);
+    game.checkAchievements();
     expect(game.achievements.completed.has('secondPulse')).toBe(true);
   });
 

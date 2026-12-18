@@ -46,7 +46,10 @@ starting point of this game.
   the game while open; close it with **CLOSE** or Escape. The System Intro still
   opens automatically on **NEW GAME** and the first run, and there is no replay
   button.
-- One pulse (an electric ball) bounces on its own and breaks bits.
+- A new game or Reboot starts with no pulses. Click (or tap) bits yourself until
+  you can buy your first **Normal Pulse** in the Shop for 20 CPU Cycles. Each
+  pulse (an electric ball) bounces on its own and breaks bits. Buying a Cell,
+  Chip or Bank architecture still gives one free pulse of the new tier.
 - Click (or tap) a bit to break it yourself.
 - A `1` gives 3 CPU Cycles. A `0` gives 1 CPU Cycle.
 - Each Cell uses one of 10 cyclic visual bit patterns on a 32 x 24 grid.
@@ -58,12 +61,13 @@ starting point of this game.
   clicks and blasts. Every hit or click knocks off the nearest **Pin**. With no
   Pins left the plate is loose, and the next hit drops it, exposing the bits.
 - Use the four tabs on the right (below the game on small screens). **Shop** sells
-  upgrades in three sections. **Permanent Pulses** shows Extra Pulse with its
-  Normal **Damage**, **Speed** and **Size** upgrades nested below, and Blast Pulse
-  with its Blast upgrades nested below; each group of sub-upgrades appears after
-  the first pulse of that type. **Temporary Pulses** shows the Piercing Pulse
-  purchase (with **Auto-buy**) and its Piercing sub-upgrades nested below after
-  the first temporary Piercing Pulse. **Manual Click** comes last with Click Size
+  upgrades in three sections. **Permanent Pulses** shows Normal Pulse with its
+  **+ Damage**, **+ Speed** and **+ Size** upgrades nested below, and Blast Pulse
+  with its own **+ Damage**, **+ Speed** and **+ Size** upgrades nested below;
+  each group of sub-upgrades appears after the first pulse of that type.
+  **Temporary Pulses** shows the Piercing Pulse purchase (with **Auto-buy**) and
+  its **+ Damage**, **+ Speed** and **+ Size** upgrades nested below after the
+  first temporary Piercing Pulse. **Manual Click** comes last with Click Size
   and Click Bonus. The three main pulse buttons show a pulse icon. Sub-upgrades
   stay visible for the rest of the run once unlocked. Upgrade prices stretch
   across the whole run: the first minutes stay cheap
@@ -221,9 +225,22 @@ npm run preview    # serve the production build
 | **0.28.2** (done) | Fixed bank tier board rendering (missing 'B' glyph in PixelArt GLYPHS crashed TierBlock.draw, causing black canvas in bank tier). Fixed architecture description typos in EN/ES. Added integration test for Bank tier activation mid-game. |
 | **0.28.3** (done) | Rebalanced Cell, Chip and Bank architecture tiers and Bank upgrade base prices (`src/config.ts`, `src/i18n.ts`), and fixed `TierGrid` to assign remaining `stats.health` to partially cleared units. |
 | **0.28.4** (done) | Rebalanced Cell, Chip and Bank pacing and tier upgrade prices for the deterministic balance targets, and updated the balance analysis. |
+| **0.28.5** (done) | Zero-pulse start with a 20-Cycle first Normal Pulse and shorter nested shop labels. |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.28.5
+
+- New games and Reboots start with no active pulses in the Bit tier. Click bits
+  until you can buy your first Normal Pulse, now priced at 20 CPU Cycles.
+- Cell, Chip and Bank architecture upgrades still grant one free pulse of the
+  new tier.
+- Renamed Extra Pulse to Normal Pulse (Pulso normal in Spanish) and shortened
+  nested pulse upgrades to `+ Damage` / `+ Speed` / `+ Size` (`+ Daño` /
+  `+ Velocidad` / `+ Tamaño`). Descriptions, upgrade keys and save format 14
+  stay unchanged; old Bit saves with no extra pulses load with no pulses.
+- Updated the economy and pulse tests, plus the How to Play text.
 
 ### 0.28.1
 

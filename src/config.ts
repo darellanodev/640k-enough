@@ -297,7 +297,7 @@ export const REWARD = {
 
 export const INITIAL_STATE = {
   cycles: 0,
-  pulses: 1,
+  pulses: 0,
 };
 
 // Small help cards shown once, when each mechanic first matters.
@@ -353,7 +353,7 @@ export interface Upgrade {
 
 // The order here is the order shown in the Shop. Reorder with care.
 export const UPGRADES: readonly Upgrade[] = [
-  { id: 'extraPulse', group: 'general', basePrice: 50, growth: 1.22, maxLevel: 49 },
+  { id: 'extraPulse', group: 'general', basePrice: 20, growth: 1.22, maxLevel: 49 },
   { id: 'explosivePulse', group: 'general', basePrice: 600, growth: 3.2, maxLevel: 5 },
   { id: 'clickSize', group: 'general', basePrice: 100, growth: 3.5, maxLevel: 4 },
   { id: 'clickBonus', group: 'general', basePrice: 60, growth: 1.55, maxLevel: 20 },
