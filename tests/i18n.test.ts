@@ -102,10 +102,25 @@ describe('translation catalog', () => {
     expect(messages().help.title).toBe('How to Play');
     expect(messages().help.close).toBe('CLOSE');
     expect(messages().help.objectiveTitle).toBe('OBJECTIVE');
+    expect(messages().help.architectureTitle).toBe('ARCHITECTURE');
+    expect(messages().help.architecture).toContain('Bit to Cell, Chip and Bank');
     setLocale('es');
     expect(messages().help.title).toBe('Cómo jugar');
     expect(messages().help.close).toBe('CERRAR');
+    expect(messages().help.architectureTitle).toBe('ARQUITECTURA');
+    expect(messages().help.architecture).toContain('Bit a Celda, Chip y Banco');
     expect(messages().help.progressTitle).toBe('SIN CONEXIÓN Y REBOOT');
+  });
+
+  it('has single-cost architecture copy and localized achievement rewards', () => {
+    setLocale('en');
+    expect(messages().architecture.requirements.bank).toBe('Banks cleared: {cleared} / {required}');
+    expect(messages().architecture.requirements.bank).not.toContain('Cycles');
+    expect(messages().achievements.reward).toBe('+{reward} Cycles');
+    setLocale('es');
+    expect(messages().architecture.requirements.bank).toBe('Bancos liberados: {cleared} / {required}');
+    expect(messages().architecture.requirements.bank).not.toContain('Ciclos');
+    expect(messages().achievements.reward).toBe('+{reward} Ciclos');
   });
 
   it('uses short sidebar tab labels in both languages', () => {

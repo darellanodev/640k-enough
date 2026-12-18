@@ -226,9 +226,22 @@ npm run preview    # serve the production build
 | **0.28.3** (done) | Rebalanced Cell, Chip and Bank architecture tiers and Bank upgrade base prices (`src/config.ts`, `src/i18n.ts`), and fixed `TierGrid` to assign remaining `stats.health` to partially cleared units. |
 | **0.28.4** (done) | Rebalanced Cell, Chip and Bank pacing and tier upgrade prices for the deterministic balance targets, and updated the balance analysis. |
 | **0.28.5** (done) | Zero-pulse start with a 20-Cycle first Normal Pulse and shorter nested shop labels. |
+| **0.29.0** (done) | Achievement card layout and reward copy, Architecture block in the Help modal, and single-cost architecture unlocks (Cell, Chip and Bank use cleared units plus `unlockCost`) |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.29.0
+
+- Fixed achievement cards so name, state, description and reward render as
+  separate blocks with clear hierarchy. Rewards now show `+5,000 Cycles`
+  (`+5.000 Ciclos` in Spanish).
+- Added an Architecture block to the How to Play modal explaining that moving
+  up from Bit to Cell, Chip and Bank breaks much larger blocks and pays far
+  more CPU Cycles.
+- Unified architecture unlocks: Cell, Chip and Bank now require only their
+  cleared-unit requirement and a single `unlockCost` (`15,000`, `700,000` and
+  `4,000,000` Cycles). Locked cards no longer show a second Cycles threshold.
 
 ### 0.28.5
 

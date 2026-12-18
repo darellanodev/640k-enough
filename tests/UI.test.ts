@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { AchievementItem } from '../src/Achievements.js';
 import type { ArchitectureCardState, HudState } from '../src/types.js';
 
 class FakeClassList {
@@ -840,7 +841,6 @@ describe('UI Architecture tab', () => {
       price: 0,
       clearedUnits: 0,
       requiredUnits: 0,
-      unlockCycles: 0,
       ...overrides,
     };
   }
@@ -848,9 +848,9 @@ describe('UI Architecture tab', () => {
   function makeCards(cell: Partial<ArchitectureCardState> = {}): ArchitectureCardState[] {
     return [
       makeCard({ tier: 'bit', state: 'active' }),
-      makeCard({ tier: 'cell', price: 15000, requiredUnits: 1, unlockCycles: 12000, ...cell }),
-      makeCard({ tier: 'chip', price: 1500000, requiredUnits: 1, unlockCycles: 1200000 }),
-      makeCard({ tier: 'bank', price: 30000000, requiredUnits: 3, unlockCycles: 25000000 }),
+      makeCard({ tier: 'cell', price: 15000, requiredUnits: 1, ...cell }),
+      makeCard({ tier: 'chip', price: 1500000, requiredUnits: 1 }),
+      makeCard({ tier: 'bank', price: 30000000, requiredUnits: 3 }),
     ];
   }
 
@@ -889,8 +889,7 @@ describe('UI Architecture tab', () => {
     expect(bit.cost.hidden).toBe(true);
     expect(cell.card.dataset.state).toBe('locked');
     expect(cell.state.textContent).toBe('Locked');
-    expect(cell.requirement.textContent).toContain('0 / 1');
-    expect(cell.requirement.textContent).toContain('12,000 Cycles');
+    expect(cell.requirement.textContent).toBe('Chips cleared: 0 / 1');
     expect(cell.cost.textContent).toBe('Cost: 15,000 Cycles');
     expect(cell.button?.hidden).toBe(true);
     expect(chip.card.dataset.state).toBe('locked');
@@ -979,5 +978,53 @@ describe('UI Architecture tab', () => {
     expect(ui.shopList.children[0].textContent).toBe('Bank Pulses');
     expect(ui.shopButtons.get('extraChipPulse')).toBeUndefined();
     expect(ui.shopButtons.get('extraBankPulse')?.button.children[0].tagName).toBe('CANVAS');
+  });
+});
+
+describe('UI achievement cards', () => {
+  beforeAll(() => {
+    (globalThis as unknown as { document: unknown }).document = makeDocument();
+  });
+
+  afterEach(async () => {
+    const { setLocale } = await import('../src/i18n.js');
+    setLocale('en');
+  });
+
+  it('renders name, state, description and localized reward as separate blocks', async () => {
+    const { UI } = await import('../src/UI.js');
+    const { ACHIEVEMENTS } = await import('../src/config.js');
+    const i18n = await import('../src/i18n.js');
+    i18n.setLocale('en');
+    const base = ACHIEVEMENTS.find((item) => item.id === 'processorPower');
+    if (!base) throw new Error('Expected processorPower achievement');
+    const ui = new UI() as unknown as {
+      createAchievements: (items: AchievementItem[]) => void;
+      applyLanguage: (locale: 'en' | 'es') => void;
+      achievementRows: Map<string, { row: FakeElement; state: FakeElement; reward: FakeElement }>;
+    };
+    ui.createAchievements([{ ...base, completed: true }]);
+    const view = ui.achievementRows.get('processorPower');
+    if (!view) throw new Error('Expected an achievement row');
+    expect(view.row.classList.contains('completed')).toBe(true);
+    const head = view.row.children[0];
+    if (!head) throw new Error('Expected an achievement header');
+    expect(head.className).toBe('achievement-head');
+    expect(head.children[0]?.tagName).toBe('STRONG');
+    expect(head.children[0]?.textContent).toBe('Processor Power');
+    expect(head.children[1]?.className).toBe('achievement-status');
+    expect(head.children[1]?.textContent).toBe('Unlocked');
+    expect(view.row.children[1]?.className).toBe('achievement-description');
+    expect(view.row.children[1]?.textContent).toBe('Earn 50,000 total CPU Cycles.');
+    expect(view.row.children[2]?.className).toBe('achievement-reward');
+    expect(view.reward.textContent).toBe('+5,000 Cycles');
+
+    i18n.setLocale('es');
+    ui.applyLanguage('es');
+    const localized = ui.achievementRows.get('processorPower');
+    if (!localized) throw new Error('Expected a localized achievement row');
+    expect(localized.state.textContent).toBe('Desbloqueado');
+    expect(localized.reward.textContent).toBe('+5.000 Ciclos');
+    expect(localized.row.children[1]?.textContent).toBe('Gana 50.000 Ciclos de CPU en total.');
   });
 });

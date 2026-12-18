@@ -73,9 +73,9 @@ const en = {
       locked: 'Locked',
     },
     requirements: {
-      cell: 'Chips cleared: {cleared} / {required} · Reach {cycles} Cycles',
-      chip: 'Banks cleared: {cleared} / {required} · Reach {cycles} Cycles',
-      bank: 'Banks cleared: {cleared} / {required} · Reach {cycles} Cycles',
+      cell: 'Chips cleared: {cleared} / {required}',
+      chip: 'Banks cleared: {cleared} / {required}',
+      bank: 'Banks cleared: {cleared} / {required}',
     },
     cost: 'Cost: {price} Cycles',
     buy: 'UPGRADE',
@@ -92,6 +92,7 @@ const en = {
     locked: 'Locked',
     toastKicker: 'Achievement unlocked',
     toastReward: '+{reward} CPU Cycles',
+    reward: '+{reward} Cycles',
     categories: {
       memory: 'Memory Milestones',
       shields: 'Shields & Pins',
@@ -194,6 +195,8 @@ const en = {
     bits: "Click bits to break them. '0' pays 1 CPU Cycle and '1' pays 3. Protected bits have armor and need several hits. Shields block pulses: break their Pins to drop the plate.",
     pulsesTitle: 'PULSES',
     pulses: 'Your pulses bounce on their own. Buy more in the Shop. Blast pulses hit a 3x3 area, and temporary Piercing pulses pass through bits. You can also click bits yourself.',
+    architectureTitle: 'ARCHITECTURE',
+    architecture: 'Open the Arch. tab and climb from Bit to Cell, Chip and Bank. Each higher tier breaks ever larger blocks (512 bits, then 16x and 64x bigger) and pays far more CPU Cycles.',
     progressTitle: 'OFFLINE & REBOOT',
     progress: 'Progress continues while you are away. Clear 64 KB to Reboot and earn BIOS Chips: each one adds +4% CPU Cycles forever.',
     extras: 'The LOCATION card opens the 640K RAM Map. Achievements live in the sidebar.',
@@ -363,9 +366,9 @@ const es: Messages = {
       locked: 'Bloqueado',
     },
     requirements: {
-      cell: 'Chips liberados: {cleared} / {required} · Alcanza {cycles} Ciclos',
-      chip: 'Bancos liberados: {cleared} / {required} · Alcanza {cycles} Ciclos',
-      bank: 'Bancos liberados: {cleared} / {required} · Alcanza {cycles} Ciclos',
+      cell: 'Chips liberados: {cleared} / {required}',
+      chip: 'Bancos liberados: {cleared} / {required}',
+      bank: 'Bancos liberados: {cleared} / {required}',
     },
     cost: 'Coste: {price} Ciclos',
     buy: 'MEJORAR',
@@ -382,6 +385,7 @@ const es: Messages = {
     locked: 'Bloqueado',
     toastKicker: 'Logro desbloqueado',
     toastReward: '+{reward} Ciclos de CPU',
+    reward: '+{reward} Ciclos',
     categories: {
       memory: 'Hitos de memoria',
       shields: 'Escudos y Pines',
@@ -484,6 +488,8 @@ const es: Messages = {
     bits: 'Haz clic en los bits para romperlos. Los «0» pagan 1 Ciclo de CPU y los «1» pagan 3. Los bits protegidos tienen armadura y aguantan varios golpes. Los Escudos bloquean los pulsos: rompe sus Pines para tirar la placa.',
     pulsesTitle: 'PULSOS',
     pulses: 'Tus pulsos rebotan solos. Compra más en la Tienda. Los explosivos golpean un área de 3x3 y los perforantes temporales atraviesan los bits. También puedes hacer clic en los bits.',
+    architectureTitle: 'ARQUITECTURA',
+    architecture: 'Abre la pestaña Arq. y sube de Bit a Celda, Chip y Banco. Cada nivel superior destruye bloques mucho mayores (512 bits, luego 16 y 64 veces más grandes) y paga muchos más Ciclos de CPU.',
     progressTitle: 'SIN CONEXIÓN Y REBOOT',
     progress: 'El progreso sigue mientras no estás. Completa 64 KB para reiniciar y ganar BIOS Chips: cada uno suma +4% de Ciclos de CPU para siempre.',
     extras: 'La tarjeta UBICACIÓN abre el Mapa de RAM de 640K. Los logros están en la barra lateral.',
@@ -623,6 +629,7 @@ export function formatNumber(value: number, fractionDigits = 0): string {
     formatter = new Intl.NumberFormat(activeLocale === 'es' ? 'es-ES' : 'en-US', {
       minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
+      useGrouping: true,
     });
     numberFormats.set(key, formatter);
   }

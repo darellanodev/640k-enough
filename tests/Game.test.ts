@@ -763,27 +763,24 @@ describe('Architecture tiers', () => {
       price: CELL_ARCHITECTURE.unlockCost,
       clearedUnits: 0,
       requiredUnits: CELL_ARCHITECTURE.minChipsCleared,
-      unlockCycles: CELL_ARCHITECTURE.unlockCycles,
     });
     expect(card(cards, 'chip')).toMatchObject({
       state: 'locked',
       unlocked: false,
       requiredUnits: CHIP_ARCHITECTURE.minBanksCleared,
-      unlockCycles: CHIP_ARCHITECTURE.unlockCycles,
     });
     expect(card(cards, 'bank')).toMatchObject({
       state: 'locked',
       unlocked: false,
       requiredUnits: BANK_ARCHITECTURE.minBanksCleared,
-      unlockCycles: BANK_ARCHITECTURE.unlockCycles,
     });
   });
 
-  it('does not unlock the Cell tier before 1 Chip is cleared even at unlockCycles', () => {
+  it('does not unlock the Cell tier before 1 Chip is cleared even with enough Cycles', () => {
     const game = makeGame();
     lockAchievements(game);
     game.state.sector = MAP.cellsPerChip - 1;
-    game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
     game.pendingAdvance = true;
 
     game.advanceSector(false);
@@ -798,11 +795,11 @@ describe('Architecture tiers', () => {
     });
   });
 
-  it('unlocks the Cell tier when clearing the 16th Cell at unlockCycles and stays unlocked', () => {
+  it('unlocks the Cell tier when clearing the 16th Cell at unlock cost and stays unlocked', () => {
     const game = makeGame();
     lockAchievements(game);
     game.state.sector = MAP.cellsPerChip;
-    game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
     game.pendingAdvance = true;
 
     game.advanceSector(false);
@@ -812,13 +809,14 @@ describe('Architecture tiers', () => {
     expect(card(game.getArchitectureCards(), 'cell')).toMatchObject({
       state: 'ready',
       unlocked: true,
-      affordable: false,
+      affordable: true,
       clearedUnits: 1,
     });
 
-    // Spending below the unlock threshold keeps the unlock.
-    expect(game.spend(CELL_ARCHITECTURE.unlockCycles - 100)).toBe(true);
+    // Spending below the unlock cost keeps the unlock.
+    expect(game.spend(CELL_ARCHITECTURE.unlockCost - 100)).toBe(true);
     expect(game.state.cellArchitectureUnlocked).toBe(true);
+    expect(card(game.getArchitectureCards(), 'cell').affordable).toBe(false);
 
     game.state.cycles = CELL_ARCHITECTURE.unlockCost;
     expect(card(game.getArchitectureCards(), 'cell')).toMatchObject({ affordable: true });
@@ -828,7 +826,7 @@ describe('Architecture tiers', () => {
     const game = makeGame();
     lockAchievements(game);
     game.state.sector = MAP.cellsPerChip + 1;
-    game.state.cycles = CELL_ARCHITECTURE.unlockCycles;
+    game.state.cycles = CELL_ARCHITECTURE.unlockCost;
     game.addPulse();
     game.addPulse();
     expect(game.buyArchitecture('cell')).toBe(false);
@@ -854,7 +852,7 @@ describe('Architecture tiers', () => {
     game.debugSetTier('cell');
     game.state.sector = MAP.cellsPerChip * MAP.chipsPerBank;
     game.state.bitsLeft = TOTAL_BITS - (game.state.sector - 1) * BITS_PER_SECTOR;
-    game.state.cycles = CHIP_ARCHITECTURE.unlockCycles;
+    game.state.cycles = CHIP_ARCHITECTURE.unlockCost;
     game.tierGrid.configure('cell');
     game.tierGrid.generate(game.state.sector);
     const unit = game.tierGrid.units.find((item) => item.alive);
@@ -886,7 +884,7 @@ describe('Architecture tiers', () => {
     game.debugSetTier('chip');
     game.state.sector = MAP.cellsPerChip * MAP.chipsPerBank * 3 + 1;
     game.state.bitsLeft = TOTAL_BITS - (game.state.sector - 1) * BITS_PER_SECTOR;
-    game.state.cycles = BANK_ARCHITECTURE.unlockCycles;
+    game.state.cycles = BANK_ARCHITECTURE.unlockCost;
     game.tierGrid.configure('chip');
     game.tierGrid.generate(game.state.sector);
     const unit = game.tierGrid.units.find((item) => item.alive);
@@ -898,7 +896,7 @@ describe('Architecture tiers', () => {
     expect(card(game.getArchitectureCards(), 'bank')).toMatchObject({
       state: 'ready',
       unlocked: true,
-      affordable: false,
+      affordable: true,
     });
 
     game.state.cycles = BANK_ARCHITECTURE.unlockCost;

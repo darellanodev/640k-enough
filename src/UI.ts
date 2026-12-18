@@ -1131,7 +1131,6 @@ export class UI {
         row.requirement.textContent = interpolate(text.requirements[card.tier], {
           cleared: formatNumber(card.clearedUnits),
           required: formatNumber(card.requiredUnits),
-          cycles: formatNumber(card.unlockCycles),
         });
       }
       const showCost = card.tier !== 'bit' && (card.state === 'locked' || card.state === 'ready');
@@ -1346,11 +1345,14 @@ export class UI {
         const row = document.createElement('li');
         row.className = 'achievement';
         row.dataset.id = item.id;
+        const head = document.createElement('div');
+        head.className = 'achievement-head';
         const name = createText('strong', text.name);
-        const state = createText('span', '', 'achievement-state');
-        const description = createText('span', text.description);
+        const state = createText('span', '', 'achievement-status');
+        head.append(name, state);
+        const description = createText('p', text.description, 'achievement-description');
         const reward = createText('span', '', 'achievement-reward');
-        row.append(name, state, description, reward);
+        row.append(head, description, reward);
         this.achievementList.append(row);
         this.achievementRows.set(item.id, { row, state, reward });
       }
@@ -1367,9 +1369,9 @@ export class UI {
       view.state.textContent = item.completed
         ? messages().achievements.unlocked
         : messages().achievements.locked;
-      view.reward.textContent = item.completed
-        ? `+${formatNumber(item.reward)}`
-        : formatNumber(item.reward);
+      view.reward.textContent = interpolate(messages().achievements.reward, {
+        reward: formatNumber(item.reward),
+      });
     }
   }
 

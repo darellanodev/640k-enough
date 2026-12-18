@@ -300,7 +300,7 @@ export class Game {
   }
 
   // Unlock the next architecture offer permanently for the run once its
-  // cleared-unit requirement and cycle threshold are reached.
+  // cleared-unit requirement and Cycle cost are reached.
   private checkArchitectureUnlocks(): void {
     if (this.loading || this.offlinePending) return;
     const clearedCells = this.state.finished ? TOTAL_SECTORS : this.state.sector - 1;
@@ -311,7 +311,7 @@ export class Game {
       this.state.architectureTier === 'bit' &&
       !this.state.cellArchitectureUnlocked &&
       chipsCleared >= CELL_ARCHITECTURE.minChipsCleared &&
-      this.state.cycles >= CELL_ARCHITECTURE.unlockCycles
+      this.state.cycles >= CELL_ARCHITECTURE.unlockCost
     ) {
       this.state.cellArchitectureUnlocked = true;
       changed = true;
@@ -320,7 +320,7 @@ export class Game {
       this.state.architectureTier === 'cell' &&
       !this.state.chipArchitectureUnlocked &&
       banksCleared >= CHIP_ARCHITECTURE.minBanksCleared &&
-      this.state.cycles >= CHIP_ARCHITECTURE.unlockCycles
+      this.state.cycles >= CHIP_ARCHITECTURE.unlockCost
     ) {
       this.state.chipArchitectureUnlocked = true;
       changed = true;
@@ -329,7 +329,7 @@ export class Game {
       this.state.architectureTier === 'chip' &&
       !this.state.bankArchitectureUnlocked &&
       banksCleared >= BANK_ARCHITECTURE.minBanksCleared &&
-      this.state.cycles >= BANK_ARCHITECTURE.unlockCycles
+      this.state.cycles >= BANK_ARCHITECTURE.unlockCost
     ) {
       this.state.bankArchitectureUnlocked = true;
       changed = true;
@@ -779,25 +779,21 @@ export class Game {
       let price = 0;
       let clearedUnits = 0;
       let requiredUnits = 0;
-      let unlockCycles = 0;
       if (cardTier === 'cell') {
         unlocked = this.state.cellArchitectureUnlocked;
         price = CELL_ARCHITECTURE.unlockCost;
         clearedUnits = chipsCleared;
         requiredUnits = CELL_ARCHITECTURE.minChipsCleared;
-        unlockCycles = CELL_ARCHITECTURE.unlockCycles;
       } else if (cardTier === 'chip') {
         unlocked = this.state.chipArchitectureUnlocked;
         price = CHIP_ARCHITECTURE.unlockCost;
         clearedUnits = banksCleared;
         requiredUnits = CHIP_ARCHITECTURE.minBanksCleared;
-        unlockCycles = CHIP_ARCHITECTURE.unlockCycles;
       } else if (cardTier === 'bank') {
         unlocked = this.state.bankArchitectureUnlocked;
         price = BANK_ARCHITECTURE.unlockCost;
         clearedUnits = banksCleared;
         requiredUnits = BANK_ARCHITECTURE.minBanksCleared;
-        unlockCycles = BANK_ARCHITECTURE.unlockCycles;
       }
       let state: ArchitectureCardState['state'];
       if (index < currentIndex) state = 'completed';
@@ -812,7 +808,6 @@ export class Game {
         price,
         clearedUnits,
         requiredUnits,
-        unlockCycles,
       });
     }
     return cards;

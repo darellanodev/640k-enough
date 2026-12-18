@@ -839,7 +839,7 @@ class SimEngine {
       this.tier === 'bit' &&
       !this.cellUnlocked &&
       chipsCleared >= CELL_ARCHITECTURE.minChipsCleared &&
-      this.cycles >= CELL_ARCHITECTURE.unlockCycles
+      this.cycles >= CELL_ARCHITECTURE.unlockCost
     ) {
       this.cellUnlocked = true;
     }
@@ -847,7 +847,7 @@ class SimEngine {
       this.tier === 'cell' &&
       !this.chipUnlocked &&
       banksCleared >= CHIP_ARCHITECTURE.minBanksCleared &&
-      this.cycles >= CHIP_ARCHITECTURE.unlockCycles
+      this.cycles >= CHIP_ARCHITECTURE.unlockCost
     ) {
       this.chipUnlocked = true;
     }
@@ -855,7 +855,7 @@ class SimEngine {
       this.tier === 'chip' &&
       !this.bankUnlocked &&
       banksCleared >= BANK_ARCHITECTURE.minBanksCleared &&
-      this.cycles >= BANK_ARCHITECTURE.unlockCycles
+      this.cycles >= BANK_ARCHITECTURE.unlockCost
     ) {
       this.bankUnlocked = true;
     }

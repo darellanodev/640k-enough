@@ -166,7 +166,6 @@ export interface TierShieldConfig {
 export interface TierArchitecture {
   tier: 'cell' | 'chip' | 'bank';
   prefix: string;
-  unlockCycles: number;
   unlockCost: number;
   minChipsCleared?: number;
   minBanksCleared?: number;
@@ -210,7 +209,6 @@ export const CHIP_SHIELD: TierShieldConfig = {
 export const CELL_ARCHITECTURE = {
   tier: 'cell' as const,
   prefix: 'CELL',
-  unlockCycles: 12000,
   minChipsCleared: 1,
   unlockCost: 15000,
   columns: 4,
@@ -236,7 +234,6 @@ export const CELL_ARCHITECTURE = {
 export const CHIP_ARCHITECTURE = {
   tier: 'chip' as const,
   prefix: 'C',
-  unlockCycles: 500_000,
   minBanksCleared: 1,
   unlockCost: 700_000,
   columns: 8,
@@ -261,7 +258,6 @@ export const CHIP_ARCHITECTURE = {
 export const BANK_ARCHITECTURE = {
   tier: 'bank' as const,
   prefix: 'B',
-  unlockCycles: 3_000_000,
   minBanksCleared: 3,
   unlockCost: 4_000_000,
   columns: 5,

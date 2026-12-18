@@ -720,6 +720,7 @@ strong {
 
 .achievement-head {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
@@ -730,19 +731,22 @@ strong {
 }
 
 .achievement-reward {
+  display: block;
+  margin-top: 4px;
   color: var(--cyan);
   white-space: nowrap;
 }
 
 .achievement-description {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--muted);
 }
 
 .achievement-status {
-  display: inline-block;
-  margin-top: 3px;
+  flex: none;
   color: var(--muted);
+  font-size: 16px;
+  white-space: nowrap;
 }
 
 .achievement.completed .achievement-status {

@@ -112,7 +112,6 @@ export interface ArchitectureCardState {
   price: number;
   clearedUnits: number;
   requiredUnits: number;
-  unlockCycles: number;
 }
 
 // What the HUD shows: the game state plus text ready to display.

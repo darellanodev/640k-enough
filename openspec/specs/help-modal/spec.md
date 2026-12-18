@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the Help dialog that replaces the INTRO replay control: a compact `?` button in the top bar opens a pixel-art modal that pauses the running game and explains the essentials (objective, bits and shields, pulses and clicks, offline progress and Reboot, RAM Map and achievements), with a full-width CLOSE/CERRAR button and Escape-to-close.
+Define the Help dialog that replaces the INTRO replay control: a compact `?` button in the top bar opens a pixel-art modal that pauses the running game and explains the essentials (objective, bits and shields, pulses and clicks, architecture tiers, offline progress and Reboot, RAM Map and achievements), with a full-width CLOSE/CERRAR button and Escape-to-close.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ Activating the Help button SHALL open a pixel-art modal and pause the running ga
 
 ### Requirement: Help modal content explains the essentials
 
-The Help modal SHALL present short, scannable instructions covering the objective, bits and shields, pulses and clicks, offline progress and Reboot, and where to find the RAM Map and achievements. All text SHALL come from the translation catalog.
+The Help modal SHALL present short, scannable instructions covering the objective, bits and shields, pulses and clicks, architecture tiers, offline progress and Reboot, and where to find the RAM Map and achievements. All text SHALL come from the translation catalog.
 
 #### Scenario: Core rules are listed
 
@@ -51,6 +51,7 @@ The Help modal SHALL present short, scannable instructions covering the objectiv
 - **THEN** it states that the goal is to clear 640 KB in 10,240 cells
 - **AND** it explains `0` bits, `1` bits, protected bits and breaking shield Pins
 - **AND** it describes Normal, Blast and Piercing pulses and manual clicks
+- **AND** it explains that moving up the architecture layers Bit -> Cell -> Chip -> Bank breaks larger blocks and pays far more Cycles
 - **AND** it mentions offline progress and the permanent Reboot multiplier
 
 #### Scenario: Map and achievements are referenced

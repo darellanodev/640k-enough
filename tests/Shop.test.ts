@@ -289,13 +289,11 @@ describe('Shop architecture rebalance', () => {
     expect(CELL_ARCHITECTURE.pulse.speed).toBe(360);
     expect(CELL_ARCHITECTURE.damagePerLevel).toBe(50);
 
-    expect(CHIP_ARCHITECTURE.unlockCycles).toBe(500_000);
     expect(CHIP_ARCHITECTURE.unlockCost).toBe(700_000);
     expect(CHIP_ARCHITECTURE.pulse.damage).toBe(1200);
     expect(CHIP_ARCHITECTURE.pulse.speed).toBe(340);
     expect(CHIP_ARCHITECTURE.damagePerLevel).toBe(250);
 
-    expect(BANK_ARCHITECTURE.unlockCycles).toBe(3_000_000);
     expect(BANK_ARCHITECTURE.unlockCost).toBe(4_000_000);
     expect(BANK_ARCHITECTURE.pulse.damage).toBe(18_000);
     expect(BANK_ARCHITECTURE.pulse.speed).toBe(320);

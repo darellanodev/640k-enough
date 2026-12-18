@@ -116,6 +116,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Canvas frame (`#game-canvas`):** same 3 px border + hard shadow.
 - **Inner cards (`.achievement`, `.map-card`):** background `--bg`, border `2px solid var(--border)`, hard shadow `2px`/`3px` offset.
 - **Completed achievement:** `.achievement.completed` gets accent border and full opacity (`1`); default locked opacity is `0.75`.
+- **Achievement card layout:** `.achievement-head` is a baseline-aligned flex row with the `20px` accent name on the left and the muted state on the right; the muted description sits below (`margin-top: 4px`), and the cyan reward line (`+5,000 Cycles`) is a separate block line (`margin-top: 4px`).
 - **Current map card:** `.map-card.map-here` uses cyan border and `YOU ARE HERE` label.
 
 ### 4.2 Buttons
@@ -148,7 +149,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Container: `.tabs` 4-column grid (Shop / Arch. / Awards / System labels), `gap: 4px`, inside the 260 px sidebar. Labels are short so English and Spanish fit without wrapping; icons accompany the labels in the tab buttons.
 - Roles/states: `role="tablist/tab/tabpanel"`, `aria-selected`, `aria-controls`, `hidden` on inactive panel.
 - Visual: inactive = muted; active = accent border/text.
-- Architecture panel: shows the tier note and four tier cards in order Bit, Cell, Chip, Bank. Each card shows its name, description, state (`Completed`, `Active`, `Ready` or `Locked`), requirements when locked, and cost when ready. The Ready card contains the purchase button with the standard full-width button style; Ready uses a blinking accent outline, disabled on reduced motion. Completed and Active cards are informational; Locked cards stay muted. The old architecture offer is not shown in the Shop panel.
+- Architecture panel: shows the tier note and four tier cards in order Bit, Cell, Chip, Bank. Each card shows its name, description, state (`Completed`, `Active`, `Ready` or `Locked`), cleared-unit requirement and single cost when locked, and cost when ready. Unlock readiness uses the same `unlockCost` shown as the price, so no second Cycles threshold appears. The Ready card contains the purchase button with the standard full-width button style; Ready uses a blinking accent outline, disabled on reduced motion. Completed and Active cards are informational; Locked cards stay muted. The old architecture offer is not shown in the Shop panel.
 
 ### 4.5 Toasts
 
@@ -224,7 +225,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 - Native `<dialog class="help">`, opened from the compact `?` button in the title bar. It fills the viewport as a transparent grid and centers `.help-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape closes it like CLOSE.
 - Panel: `width: min(92vw, 560px)`, `max-height: 90vh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
-- Content: a `24px` accent title and four short blocks with cyan uppercase `14px` headings: objective, bits, pulses, and offline/Reboot. A muted extras line with a top border points to the Location card and the achievements, followed by a full-width accent CLOSE button in the standard hard-shadow style.
+- Content: a `24px` accent title and five short blocks with cyan uppercase `14px` headings: objective, bits, pulses, architecture tiers (Bit to Cell, Chip and Bank break larger blocks and pay more Cycles), and offline/Reboot. A muted extras line with a top border points to the Location card and the achievements, followed by a full-width accent CLOSE button in the standard hard-shadow style.
 - The game pauses while open and resumes on close only if it was running before. Copy is short and scannable, and follows the active language instantly.
 
 ### 4.13 Debug Banner
