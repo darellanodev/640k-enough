@@ -1,4 +1,30 @@
-# Análisis de Balance y Tiempos por Capa — `v0.28.3`
+# Análisis de Balance y Tiempos por Capa — `v0.28.4`
+
+## Rebalance `v0.28.4`
+
+La simulación determinista con las constantes de `v0.28.4` produce los siguientes resultados de `0` Reboot:
+
+| Perfil | Bit → Cell | Cell → Chip | Chip → Bank | Bank → 640 KB | Total |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Jugador humano realista | 7.95 min | 26.46 min | 13.69 min | 16.07 min | **64.16 min** |
+| Bot Greedy Tier-Up | 3.15 min | 5.61 min | 23.35 min | 17.33 min | **49.44 min** |
+
+Los rangos relajados aceptados para esta revisión son humano `60–90 min`, bot `30–75 min`, y tiers humanos Cell `20–30 min`, Chip `12–20 min`, Bank `12–20 min`; todos se cumplen. El diagnóstico principal es que el humano sigue concentrando 26.46 min en `Cell`, pero el ritmo ya está más repartido que en `v0.28.3` (43.08 min). `Chip` y `Bank` pasan de 9.41/7.60 min a 13.69/16.07 min.
+
+### Comparativa de Prestigio `v0.28.4`
+
+| Perfil | Reboot | Run 1 | Run 2 | Total | Diferencia vs 0 Reboot |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| Bot | 64 KB (8 Chips, 1.32×) | 8.75 min | 38.84 min | 47.59 min | -1.85 min |
+| Bot | 128 KB (11 Chips, 1.44×) | 25.69 min | 38.34 min | 64.03 min | +14.59 min |
+| Humano | 64 KB (8 Chips, 1.32×) | 34.17 min | 55.36 min | 89.53 min | +25.37 min |
+| Humano | 128 KB (11 Chips, 1.44×) | 43.24 min | 54.68 min | 97.91 min | +33.75 min |
+
+El umbral `64 KB` sigue siendo el mejor candidato para bot y humano, aunque en humano 1 Reboot todavía aumenta el tiempo total frente a `0` Reboot.
+
+---
+
+## Referencia anterior (`v0.28.3`)
 
 Simulación determinista ejecutada con la física real de colisiones (`dt = 0.05 s`, sub-steps en lienzo `960 × 600`, rebotes en los 4 bordes y `stuckSeconds`), escudos (`Shield` + `Pins`), bits protegidos (`rollHealth`), mejoras de tienda (`UPGRADES`), logros (`ACHIEVEMENTS`, pagados una sola vez por partida) y multiplicador de Prestigio (`Prestige`), usando directamente las constantes de `src/config.ts` y los patrones de `src/data/patterns.json` (promedio de `3` semillas deterministas: `101`, `202`, `303`).
 

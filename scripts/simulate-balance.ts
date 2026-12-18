@@ -1452,7 +1452,7 @@ function simulateOneReboot(profile: ProfileKind, rebootKb: number, seeds: number
 const SEEDS = [101, 202, 303];
 const REBOOT_THRESHOLDS = [64, 128, 192, 256];
 
-console.log('=== 640K Enough v0.28.3 Balance Simulation (3 seeds average) ===\n');
+console.log('=== 640K Enough v0.28.4 Balance Simulation (3 seeds average) ===\n');
 
 for (const profile of ['greedy', 'human'] as const) {
   const label = profile === 'greedy' ? 'Greedy Tier-Up Bot (0.05s)' : 'Realistic Human (22s + clicks)';

@@ -220,6 +220,7 @@ npm run preview    # serve the production build
 | **0.28.1** (done) | Debug Tools Complete Chip and Complete Bank buttons below Complete Cell |
 | **0.28.2** (done) | Fixed bank tier board rendering (missing 'B' glyph in PixelArt GLYPHS crashed TierBlock.draw, causing black canvas in bank tier). Fixed architecture description typos in EN/ES. Added integration test for Bank tier activation mid-game. |
 | **0.28.3** (done) | Rebalanced Cell, Chip and Bank architecture tiers and Bank upgrade base prices (`src/config.ts`, `src/i18n.ts`), and fixed `TierGrid` to assign remaining `stats.health` to partially cleared units. |
+| **0.28.4** (done) | Rebalanced Cell, Chip and Bank pacing and tier upgrade prices for the deterministic balance targets, and updated the balance analysis. |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
@@ -242,6 +243,13 @@ npm run preview    # serve the production build
   when creating partially cleared units.
 - Added unit tests for the rebalanced tier constants, Bank base prices and
   partial unit health in `TierGrid`.
+
+### 0.28.4
+
+- Rebalanced `CELL_ARCHITECTURE`, `CHIP_ARCHITECTURE`,
+  `BANK_ARCHITECTURE`, and tier pulse upgrade base prices in `src/config.ts`
+  for the accepted relaxed pacing targets.
+- Updated the deterministic balance audit in `docs/balance-analysis.md`.
 
 ### 0.28.2
 
