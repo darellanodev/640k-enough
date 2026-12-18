@@ -182,7 +182,11 @@ export interface TierArchitecture {
   speedPerLevel: number;
   radiusPerLevel: number;
   shield: TierShieldConfig | null;
+  segmented: boolean;
 }
+
+// Chip and Bank units show their health as separate quarters with micro-rewards.
+export const UNIT_SEGMENTS = 4;
 
 // Cell-scale shields: plates over whole Cells of the current 4 x 4 Chip.
 export const CELL_SHIELD: TierShieldConfig = {
@@ -229,6 +233,7 @@ export const CELL_ARCHITECTURE = {
   speedPerLevel: 0.1,
   radiusPerLevel: 2,
   shield: CELL_SHIELD,
+  segmented: false,
 } satisfies TierArchitecture;
 
 export const CHIP_ARCHITECTURE = {
@@ -253,6 +258,7 @@ export const CHIP_ARCHITECTURE = {
   speedPerLevel: 0.1,
   radiusPerLevel: 2,
   shield: CHIP_SHIELD,
+  segmented: true,
 } satisfies TierArchitecture;
 
 export const BANK_ARCHITECTURE = {
@@ -277,6 +283,7 @@ export const BANK_ARCHITECTURE = {
   speedPerLevel: 0.1,
   radiusPerLevel: 2,
   shield: null,
+  segmented: true,
 } satisfies TierArchitecture;
 
 export const TIER_ARCHITECTURES: Record<'cell' | 'chip' | 'bank', TierArchitecture> = {
@@ -397,6 +404,10 @@ export type TemporaryUpgradeId = keyof typeof TEMPORARY_UPGRADES;
 export const SPEED_PER_LEVEL = 0.1;
 export const DAMAGE_PER_LEVEL = 1;
 export const RADIUS_PER_LEVEL = 1;
+export const SIZE_DAMAGE_PER_LEVEL = 0.15;
+
+// Tier clicks deal this fraction of the tier pulse's base damage per click point.
+export const CLICK_ARCHITECTURE_FACTOR = 0.1;
 
 export type AchievementCategoryId = 'memory' | 'shields' | 'pulses' | 'cycles';
 
@@ -611,6 +622,8 @@ export const EFFECTS = {
   maxNumbers: 40,
   numberLife: 0.7,
   numberRise: 34, // pixels per second
+  maxFlashes: 16,
+  flashLife: 0.18, // seconds
 };
 
 // All sounds are made by code. Each note: frequency (Hz), start and length (seconds).
@@ -644,6 +657,7 @@ export const SOUND = {
     zero: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[330, 0, 0.06]] },
     one: { wave: 'square', gain: 0.18, minGap: 0.05, notes: [[494, 0, 0.04], [659, 0.04, 0.06]] },
     armor: { wave: 'square', gain: 0.14, minGap: 0.06, notes: [[262, 0, 0.035]] },
+    segment: { wave: 'triangle', gain: 0.16, minGap: 0.06, notes: [[659, 0, 0.035], [880, 0.035, 0.05]] },
     pin: { wave: 'square', gain: 0.16, minGap: 0.05, notes: [[392, 0, 0.035]] },
     plate: { wave: 'sawtooth', gain: 0.28, minGap: 0.2, notes: [[147, 0, 0.16], [98, 0.04, 0.18]] },
     blast: { wave: 'sawtooth', gain: 0.25, minGap: 0.12, notes: [[110, 0, 0.12], [73, 0.03, 0.14]] },

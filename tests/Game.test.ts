@@ -7,10 +7,14 @@ import {
   BITS_PER_SECTOR,
   CELL_ARCHITECTURE,
   CHIP_ARCHITECTURE,
+  CLICK_ARCHITECTURE_FACTOR,
+  CLICK_DAMAGE,
   INITIAL_STATE,
   MAP,
+  TIER_ARCHITECTURES,
   TOTAL_BITS,
   TOTAL_SECTORS,
+  UNIT_SEGMENTS,
   UPGRADES,
 } from '../src/config.js';
 import type { OfflineResult } from '../src/Offline.js';
@@ -1011,5 +1015,107 @@ describe('Architecture tiers', () => {
     direct.debugSetTier('cell');
     expect(direct.state.architectureTier).toBe('cell');
     expect(direct.state.cycles).toBe(0);
+  });
+});
+
+describe('segmented unit rewards and architecture clicks', () => {
+  it('pays Chip rewards in quarters with feedback and never pays them twice after restore', () => {
+    const tracked = makeTrackedGame();
+    const { game, sounds } = tracked;
+    lockAchievements(game);
+    game.debugSetTier('chip');
+    const unit = game.tierGrid.units.find((item) => item.alive);
+    if (!unit) throw new Error('Expected a living Chip unit');
+
+    expect(unit.segmented).toBe(true);
+    const reward = unit.reward;
+    const firstPaid = Math.floor(reward / UNIT_SEGMENTS);
+    const target = Math.floor((unit.maxHealth * (UNIT_SEGMENTS - 1)) / UNIT_SEGMENTS);
+    expect(game.tierGrid.hitUnit(unit, unit.health - target)).toBe(false);
+    const before = sounds.length;
+    expect(game.handleUnitDamaged(unit)).toBe(true);
+
+    expect(unit.paidQuarters).toBe(1);
+    expect(game.state.cycles).toBe(firstPaid);
+    expect(sounds.slice(before)).toEqual(['segment']);
+    expect(game.effects.flashes.some((flash) => flash.life > 0)).toBe(true);
+    expect(game.effects.numbers.some((number) => number.life > 0 && number.text === `+${firstPaid}`)).toBe(true);
+
+    const board = game.tierGrid.serialize();
+    const restored = makeGame();
+    lockAchievements(restored);
+    restored.debugSetTier('chip');
+    restored.tierGrid.restore(board);
+    const copy = restored.tierGrid.units[unit.offset];
+    if (!copy) throw new Error('Expected the restored Chip unit');
+    expect(copy.health).toBe(unit.health);
+    expect(copy.paidQuarters).toBe(1);
+
+    copy.health = 0;
+    restored.collectUnit(copy, 'chip');
+    expect(restored.state.cycles).toBe(reward - firstPaid);
+    expect(game.state.cycles + restored.state.cycles).toBe(reward);
+  });
+
+  it('pays several quarters crossed in one hit as one combined reward', () => {
+    const tracked = makeTrackedGame();
+    const { game, sounds } = tracked;
+    lockAchievements(game);
+    game.debugSetTier('bank');
+    const unit = game.tierGrid.units.find((item) => item.alive);
+    if (!unit) throw new Error('Expected a living Bank unit');
+
+    const reward = unit.reward;
+    const target = Math.floor(unit.maxHealth * 0.2);
+    expect(game.tierGrid.hitUnit(unit, unit.health - target)).toBe(false);
+    expect(unit.emptiedQuarters).toBe(3);
+    const before = sounds.length;
+    expect(game.handleUnitDamaged(unit)).toBe(true);
+    const expected = Math.floor((reward * 3) / UNIT_SEGMENTS);
+
+    expect(game.state.cycles).toBe(expected);
+    expect(sounds.slice(before)).toEqual(['segment']);
+    expect(game.effects.numbers.some((number) => number.life > 0 && number.text === `+${expected}`)).toBe(true);
+
+    expect(game.tierGrid.hitUnit(unit, unit.health)).toBe(true);
+    const onKill = sounds.length;
+    game.collectUnit(unit, 'bank');
+    expect(game.state.cycles).toBe(reward);
+    expect(sounds.slice(onKill)).toEqual(['one']);
+    expect(game.effects.numbers.some((number) => number.life > 0 && number.text === `+${reward - expected}`)).toBe(true);
+  });
+
+  it('keeps Cell health continuous and marks only Chip and Bank units as segmented', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    for (const tier of ['cell', 'chip', 'bank'] as const) {
+      game.debugSetTier(tier);
+      const unit = game.tierGrid.units.find((item) => item.alive);
+      if (!unit) throw new Error(`Expected a living ${tier} unit`);
+      expect(unit.segmented).toBe(TIER_ARCHITECTURES[tier].segmented);
+    }
+  });
+
+  it('scales manual click damage by architecture tier and click bonus', () => {
+    const game = makeGame();
+    lockAchievements(game);
+    game.clickBonus = 2;
+
+    for (const tier of ['cell', 'chip', 'bank'] as const) {
+      game.debugSetTier(tier);
+      game.tierGrid.shields = [];
+      game.tierGrid.rebuildCoverage();
+      const unit = game.tierGrid.units.find((item) => item.alive);
+      if (!unit) throw new Error(`Expected a living ${tier} unit`);
+      const before = unit.health;
+      const expected =
+        (CLICK_DAMAGE + game.clickBonus) *
+        TIER_ARCHITECTURES[tier].pulse.damage *
+        CLICK_ARCHITECTURE_FACTOR;
+
+      game.clickAt(unit.x + unit.width / 2, unit.y + unit.height / 2);
+
+      expect(before - unit.health).toBe(expected);
+    }
   });
 });

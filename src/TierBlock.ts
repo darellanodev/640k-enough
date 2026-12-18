@@ -1,4 +1,4 @@
-import { COLORS, PIXEL } from './config.js';
+import { COLORS, PIXEL, UNIT_SEGMENTS } from './config.js';
 import { drawGlyphs, snap } from './PixelArt.js';
 import type { UnitSaveData } from './types.js';
 
@@ -17,6 +17,8 @@ export class TierBlock {
   reward: number;
   pattern: readonly string[];
   rewarded = false;
+  segmented: boolean;
+  paidQuarters = 0;
 
   constructor(
     offset: number,
@@ -29,6 +31,7 @@ export class TierBlock {
     maxHealth: number,
     reward: number,
     pattern: readonly string[] = [],
+    segmented = false,
   ) {
     this.offset = offset;
     this.sector = sector;
@@ -41,10 +44,22 @@ export class TierBlock {
     this.health = maxHealth;
     this.reward = reward;
     this.pattern = pattern;
+    this.segmented = segmented;
   }
 
   get alive(): boolean {
     return this.health > 0;
+  }
+
+  // Quarters already emptied, derived from current health so saves stay in sync.
+  get emptiedQuarters(): number {
+    if (!this.segmented || this.maxHealth <= 0) return 0;
+    const emptied = Math.floor(((this.maxHealth - this.health) * UNIT_SEGMENTS) / this.maxHealth);
+    return Math.max(0, Math.min(UNIT_SEGMENTS, emptied));
+  }
+
+  syncPaidQuarters(): void {
+    this.paidQuarters = this.emptiedQuarters;
   }
 
   // Returns true only when this hit destroys the unit.
@@ -108,6 +123,10 @@ export class TierBlock {
     const barW = width - inset * 2;
     const barY = snap(y + height - PIXEL * 8);
     const barH = PIXEL * 3;
+    if (this.segmented) {
+      this.drawSegmentBar(ctx, barX, barY, barW, barH, ratio, stateColor);
+      return;
+    }
     ctx.fillStyle = COLORS.zeroShade;
     ctx.fillRect(barX, barY, barW, barH);
     ctx.fillStyle = stateColor;
@@ -115,6 +134,35 @@ export class TierBlock {
     ctx.fillStyle = COLORS.border;
     ctx.fillRect(barX, barY, barW, PIXEL);
     ctx.fillRect(barX, barY + barH - PIXEL, barW, PIXEL);
+  }
+
+  private drawSegmentBar(
+    ctx: CanvasRenderingContext2D,
+    barX: number,
+    barY: number,
+    barW: number,
+    barH: number,
+    ratio: number,
+    color: string,
+  ): void {
+    const gap = PIXEL;
+    const usable = barW - gap * (UNIT_SEGMENTS - 1);
+    const segW = Math.max(PIXEL, Math.floor(usable / UNIT_SEGMENTS / PIXEL) * PIXEL);
+    const totalW = segW * UNIT_SEGMENTS + gap * (UNIT_SEGMENTS - 1);
+    let x = snap(barX + (barW - totalW) / 2);
+    for (let index = 0; index < UNIT_SEGMENTS; index += 1) {
+      const fill = Math.max(0, Math.min(1, ratio * UNIT_SEGMENTS - index));
+      ctx.fillStyle = COLORS.zeroShade;
+      ctx.fillRect(x, barY, segW, barH);
+      if (fill > 0) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, barY, snap(segW * fill), barH);
+      }
+      ctx.fillStyle = COLORS.border;
+      ctx.fillRect(x, barY, segW, PIXEL);
+      ctx.fillRect(x, barY + barH - PIXEL, segW, PIXEL);
+      x += segW + gap;
+    }
   }
 
   private drawFrame(ctx: CanvasRenderingContext2D, x: number, y: number, light: string, shade: string): void {

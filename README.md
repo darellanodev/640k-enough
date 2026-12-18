@@ -227,9 +227,27 @@ npm run preview    # serve the production build
 | **0.28.4** (done) | Rebalanced Cell, Chip and Bank pacing and tier upgrade prices for the deterministic balance targets, and updated the balance analysis. |
 | **0.28.5** (done) | Zero-pulse start with a 20-Cycle first Normal Pulse and shorter nested shop labels. |
 | **0.29.0** (done) | Achievement card layout and reward copy, Architecture block in the Help modal, and single-cost architecture unlocks (Cell, Chip and Bank use cleared units plus `unlockCost`) |
+| **0.30.0** (done) | Segmented health bars and quarter rewards for Chip and Bank units, architecture-scaled manual clicks, and Size upgrade damage bonus |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.30.0
+
+- Chip and Bank units now show four health segments. Emptying a segment pays
+  its share of the unit reward right away with a floating number, a short flash
+  and a light sound. Cell health stays continuous.
+- One hit that empties several segments pays them together with a single
+  floating number, flash and sound. The last segment keeps the full destruction
+  sound and explosion. Save loading and scale changes derive paid segments from
+  remaining health, so rewards are never paid twice.
+- Manual click damage now scales with the active architecture tier and includes
+  the click bonus: `(CLICK_DAMAGE + clickBonus) × tier pulse damage × 0.1`.
+  Click bonus descriptions now say "per unit clicked".
+- `+ Size` now adds 15% damage per level for bits and every architecture tier,
+  and all Size upgrade descriptions in English and Spanish mention the bonus.
+- Added tests for segmented payouts, combined rewards, save/restore safety, Cell
+  behavior, click scaling and Size damage bonus.
 
 ### 0.29.0
 

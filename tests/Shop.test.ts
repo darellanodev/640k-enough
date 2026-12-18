@@ -1,7 +1,14 @@
 ﻿import { describe, it, expect, vi } from 'vitest';
 import { Shop } from '../src/Shop.js';
 import type { ShopGame } from '../src/Shop.js';
-import { BANK_ARCHITECTURE, CELL_ARCHITECTURE, CHIP_ARCHITECTURE, PULSE, UPGRADES } from '../src/config.js';
+import {
+  BANK_ARCHITECTURE,
+  CELL_ARCHITECTURE,
+  CHIP_ARCHITECTURE,
+  PULSE,
+  SIZE_DAMAGE_PER_LEVEL,
+  UPGRADES,
+} from '../src/config.js';
 
 const extraPulse = UPGRADES.find((upgrade) => upgrade.id === 'extraPulse');
 if (!extraPulse) throw new Error('The extraPulse upgrade is missing from config.ts');
@@ -95,8 +102,36 @@ describe('Shop per-type upgrades', () => {
     expect(game.setPulseSpeed).toHaveBeenCalledWith('explosive', PULSE.speed * 1.3);
     expect(game.setPulseRadius).toHaveBeenCalledWith('piercing', PULSE.radius + 4);
     expect(game.setPulseRadius).toHaveBeenCalledWith('explosive', PULSE.radius + 1);
-    expect(game.setPulseDamage).not.toHaveBeenCalledWith('explosive', expect.anything());
+    expect(game.setPulseDamage).toHaveBeenCalledWith(
+      'explosive',
+      PULSE.damage * (1 + SIZE_DAMAGE_PER_LEVEL),
+    );
     expect(game.setPulseSpeed).not.toHaveBeenCalledWith('normal', expect.anything());
+  });
+
+  it('adds a damage bonus per size level to bit and tier pulses', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+
+    shop.load({
+      normalPulseDamage: 2,
+      normalPulseSize: 2,
+      cellPulseDamage: 2,
+      cellPulseSize: 2,
+      bankPulseSize: 6,
+    });
+
+    expect(game.setPulseDamage).toHaveBeenCalledWith(
+      'normal',
+      (PULSE.damage + 2) * (1 + 2 * SIZE_DAMAGE_PER_LEVEL),
+    );
+    expect(game.setCellPulseDamage).toHaveBeenCalledWith(
+      (CELL_ARCHITECTURE.pulse.damage + 2 * CELL_ARCHITECTURE.damagePerLevel) *
+        (1 + 2 * SIZE_DAMAGE_PER_LEVEL),
+    );
+    expect(game.setBankPulseDamage).toHaveBeenLastCalledWith(
+      BANK_ARCHITECTURE.pulse.damage * (1 + 6 * SIZE_DAMAGE_PER_LEVEL),
+    );
   });
 
   it('applies permanent unlock upgrades by adding a pulse of that type', () => {

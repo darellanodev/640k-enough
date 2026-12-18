@@ -226,8 +226,10 @@ export class TierGrid {
         stats.maxHealth,
         stats.reward,
         pattern,
+        config.segmented,
       );
       unit.health = stats.health;
+      unit.syncPaidQuarters();
       if (stats.cleared) {
         unit.rewarded = true;
       }
@@ -484,6 +486,7 @@ export class TierGrid {
       unit.health = data.health;
       unit.reward = data.reward;
       unit.rewarded = data.health <= 0;
+      unit.syncPaidQuarters();
     }
     this.shields = board.shields
       .map((data) => shieldFrom(data))

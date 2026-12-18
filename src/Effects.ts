@@ -45,6 +45,14 @@ interface Confetti {
   color: number;
 }
 
+interface Flash {
+  life: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 // Particles, floating numbers and falling Shield pieces. Objects are created
 // once and reused, so nothing new is allocated while the game runs.
 export class Effects {
@@ -59,11 +67,15 @@ export class Effects {
   confetti: Confetti[] = Array.from({ length: CHIP_TOAST.maxConfetti }, (): Confetti => ({
     life: 0, x: 0, y: 0, vx: 0, vy: 0, color: 0,
   }));
+  flashes: Flash[] = Array.from({ length: EFFECTS.maxFlashes }, (): Flash => ({
+    life: 0, x: 0, y: 0, width: 0, height: 0,
+  }));
   nextParticle = 0;
   nextNumber = 0;
   nextPin = 0;
   nextPlate = 0;
   nextConfetti = 0;
+  nextFlash = 0;
 
   // Turns every pool item off. Used when a run restarts.
   clear(): void {
@@ -72,6 +84,7 @@ export class Effects {
     for (const pin of this.pins) pin.life = 0;
     for (const plate of this.plates) plate.life = 0;
     for (const piece of this.confetti) piece.life = 0;
+    for (const flash of this.flashes) flash.life = 0;
   }
 
   // One fan of thick square pixels from the toast bottom and right edges.
@@ -127,12 +140,28 @@ export class Effects {
       particle.value = value;
     }
 
+    this.popup(x, y, width, height, reward);
+  }
+
+  // Floating Cycles text only, used when a unit quarter is emptied.
+  popup(x: number, y: number, width: number, height: number, reward: number): void {
     const number = this.numbers[this.nextNumber];
     this.nextNumber = (this.nextNumber + 1) % this.numbers.length;
     number.life = EFFECTS.numberLife;
-    number.x = centerX;
-    number.y = centerY;
+    number.x = x + width / 2;
+    number.y = y + height / 2;
     number.text = `+${reward}`;
+  }
+
+  // Short pixel flash over a unit tile when a quarter is emptied.
+  flash(x: number, y: number, width: number, height: number): void {
+    const flash = this.flashes[this.nextFlash];
+    this.nextFlash = (this.nextFlash + 1) % this.flashes.length;
+    flash.life = EFFECTS.flashLife;
+    flash.x = x;
+    flash.y = y;
+    flash.width = width;
+    flash.height = height;
   }
 
   fallPin(x: number, y: number): void {
@@ -199,9 +228,14 @@ export class Effects {
       piece.x += piece.vx * deltaTime;
       piece.y += piece.vy * deltaTime;
     }
+    for (const flash of this.flashes) {
+      if (flash.life <= 0) continue;
+      flash.life -= deltaTime;
+    }
   }
 
   draw(ctx: CanvasRenderingContext2D): void {
+    this.drawFlashes(ctx);
     this.drawPlates(ctx);
     this.drawPins(ctx);
     this.drawConfetti(ctx);
@@ -213,6 +247,16 @@ export class Effects {
       if (number.life <= 0) continue;
       ctx.globalAlpha = number.life / EFFECTS.numberLife;
       drawGlyphs(ctx, number.text, number.x, number.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawFlashes(ctx: CanvasRenderingContext2D): void {
+    ctx.fillStyle = COLORS.oneLight;
+    for (const flash of this.flashes) {
+      if (flash.life <= 0) continue;
+      ctx.globalAlpha = (flash.life / EFFECTS.flashLife) * 0.4;
+      ctx.fillRect(snap(flash.x), snap(flash.y), flash.width, flash.height);
     }
     ctx.globalAlpha = 1;
   }

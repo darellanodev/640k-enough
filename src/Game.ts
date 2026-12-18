@@ -39,8 +39,10 @@ import {
   BITS_PER_SECTOR,
   TOTAL_SECTORS,
   CLICK_DAMAGE,
+  CLICK_ARCHITECTURE_FACTOR,
   CLICK_PATTERNS,
   INITIAL_STATE,
+  UNIT_SEGMENTS,
   MAX_DELTA_TIME,
   UPGRADES,
   TEMPORARY_UPGRADES,
@@ -108,7 +110,7 @@ export class Game {
   };
   effects = new Effects();
   clickSize = 0; // Index in CLICK_PATTERNS
-  clickBonus = 0; // Extra cycles per clicked bit
+  clickBonus = 0; // Extra cycles per clicked unit
   pulses: Pulse[] = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
   pointer: Point | null = null;
   lastTime: number | null = null;
@@ -133,6 +135,7 @@ export class Game {
   pulseEvents: PulseEvents = {
     destroyed: (block) => this.collect(block),
     unitDestroyed: (unit, scale) => this.collectUnit(unit, scale as TierBoardTier),
+    unitDamaged: (unit) => this.handleUnitDamaged(unit),
     armor: () => this.armorHit(),
     wall: () => this.onSound('wall'),
     blast: () => this.onSound('blast'),
@@ -209,39 +212,70 @@ export class Game {
     if (cleared) this.completeCell();
   }
 
-  // Count a destroyed block, its counters and its reward.
-  collect(block: BitBlock, bonus = 0): void {
-    const baseReward = block.reward + bonus;
+  // Converts a reward into whole Cycles, keeping the small fractional carry.
+  private payCycles(baseReward: number): number {
     const exact = baseReward * this.cycleMultiplier + this.cycleCarry;
     const credited = Math.floor(exact);
     this.cycleCarry = exact - credited;
+    this.state.cycles += credited;
+    this.achievements.recordCycles(credited);
+    return credited;
+  }
+
+  // Count a destroyed block, its counters and its reward.
+  collect(block: BitBlock, bonus = 0): void {
+    const credited = this.payCycles(block.reward + bonus);
     this.effects.burst(block, credited);
     this.onSound(block.value === 1 ? 'one' : 'zero');
     this.state.bitsLeft--;
-    this.state.cycles += credited;
     this.achievements.recordBits();
-    this.achievements.recordCycles(credited);
     this.stateChanged = true;
     this.checkAchievements();
     this.checkArchitectureUnlocks();
   }
 
-  // A destroyed tier unit (Cell, Chip or Bank) pays its whole stored reward
-  // once and advances the cleared progress by its child span.
+  // Pays the reward of every newly emptied quarter, never paying one twice.
+  private payUnitQuarters(unit: TierBlock): number {
+    const emptied = unit.emptiedQuarters;
+    if (emptied <= unit.paidQuarters) return 0;
+    const before = Math.floor((unit.reward * unit.paidQuarters) / UNIT_SEGMENTS);
+    const after = Math.floor((unit.reward * emptied) / UNIT_SEGMENTS);
+    unit.paidQuarters = emptied;
+    return this.payCycles(after - before);
+  }
+
+  // A hit that left the unit alive. Returns true when it emptied a quarter.
+  handleUnitDamaged(unit: TierBlock): boolean {
+    if (!unit.segmented || unit.rewarded || !unit.alive) return false;
+    if (unit.emptiedQuarters <= unit.paidQuarters) return false;
+    const credited = this.payUnitQuarters(unit);
+    this.effects.flash(unit.x, unit.y, unit.width, unit.height);
+    this.effects.popup(unit.x, unit.y, unit.width, unit.height, credited);
+    this.onSound('segment');
+    this.stateChanged = true;
+    this.checkAchievements();
+    this.checkArchitectureUnlocks();
+    return true;
+  }
+
+  // A destroyed tier unit (Cell, Chip or Bank) pays its remaining reward once
+  // and advances the cleared progress by its child span.
   collectUnit(unit: TierBlock, tier: TierBoardTier): void {
     if (unit.alive || unit.rewarded) return;
     unit.rewarded = true;
-    const exact = unit.reward * this.cycleMultiplier + this.cycleCarry;
-    const credited = Math.floor(exact);
-    this.cycleCarry = exact - credited;
+    let credited: number;
+    if (unit.segmented) {
+      credited = this.payUnitQuarters(unit);
+      this.effects.flash(unit.x, unit.y, unit.width, unit.height);
+    } else {
+      credited = this.payCycles(unit.reward);
+    }
     this.effects.burstRect(unit.x, unit.y, unit.width, unit.height, 1, credited);
     this.onSound('one');
     this.state.bitsLeft = Math.max(0, this.state.bitsLeft - unit.activeBits);
-    this.state.cycles += credited;
     this.achievements.recordBits(unit.activeBits);
     const span = TIER_ARCHITECTURES[tier].sectorsPerUnit;
     for (let index = 0; index < span; index += 1) this.achievements.recordSector();
-    this.achievements.recordCycles(credited);
     this.state.sector = Math.min(TOTAL_SECTORS, this.state.sector + span);
     this.stateChanged = true;
     this.checkAchievements();
@@ -530,6 +564,7 @@ export class Game {
           if (unit.health === 0) unit.rewarded = true;
         }
       }
+      for (const unit of this.tierGrid.units) unit.syncPaidQuarters();
       this.tierGrid.dirty = true;
     }
 
@@ -1285,10 +1320,11 @@ export class Game {
     }
     if (this.state.architectureTier !== 'bit') {
       const tier = this.state.architectureTier;
-      const damage = CLICK_DAMAGE + this.clickBonus;
+      const damage =
+        (CLICK_DAMAGE + this.clickBonus) * TIER_ARCHITECTURES[tier].pulse.damage * CLICK_ARCHITECTURE_FACTOR;
       for (const unit of this.tierGrid.unitsInArea(x, y, CLICK_PATTERNS[this.clickSize])) {
         if (this.tierGrid.hitUnit(unit, damage)) this.collectUnit(unit, tier);
-        else this.armorHit();
+        else if (!this.handleUnitDamaged(unit)) this.armorHit();
       }
       if (this.tierGrid.cleared) this.completeCell();
       return;

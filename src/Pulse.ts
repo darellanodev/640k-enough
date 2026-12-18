@@ -11,6 +11,8 @@ import type { PulseType } from './types.js';
 export interface PulseEvents {
   destroyed(block: BitBlock): void;
   unitDestroyed?(unit: TierBlock, scale: PulseScale): void;
+  // Returns true when the hit paid at least one unit quarter.
+  unitDamaged?(unit: TierBlock, scale: PulseScale): boolean;
   armor(block?: BitBlock | TierBlock): void;
   wall(): void;
   blast(): void;
@@ -244,8 +246,12 @@ export class Pulse {
     const amount = Math.min(this.remainingPower, unit.health);
     const destroyed = grid.hitUnit(unit, amount);
     this.remainingPower -= amount;
-    if (destroyed) events.unitDestroyed?.(unit, this.scale);
-    else events.armor(unit);
+    if (destroyed) {
+      events.unitDestroyed?.(unit, this.scale);
+    } else {
+      const segmentPaid = events.unitDamaged?.(unit, this.scale) ?? false;
+      if (!segmentPaid) events.armor(unit);
+    }
     if (destroyed && this.remainingPower > 0) return true;
     this.replenish();
     return false;

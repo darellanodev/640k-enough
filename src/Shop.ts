@@ -5,6 +5,7 @@ import {
   DAMAGE_PER_LEVEL,
   PULSE,
   RADIUS_PER_LEVEL,
+  SIZE_DAMAGE_PER_LEVEL,
   SPEED_PER_LEVEL,
   UPGRADES,
 } from './config.js';
@@ -194,7 +195,9 @@ export class Shop {
     if (!type) return;
     const level = this.levels[id];
     if (id.endsWith('Damage')) {
-      this.game.setPulseDamage(type, PULSE.damage + level * DAMAGE_PER_LEVEL);
+      const sizeLevel = this.levels[id.replace(/Damage$/, 'Size') as UpgradeId] ?? 0;
+      const damage = (PULSE.damage + level * DAMAGE_PER_LEVEL) * (1 + sizeLevel * SIZE_DAMAGE_PER_LEVEL);
+      this.game.setPulseDamage(type, damage);
       return;
     }
     if (id.endsWith('Speed')) {
@@ -204,6 +207,9 @@ export class Shop {
     if (id.endsWith('Size')) {
       const radius = Math.min(PULSE.maxRadius, PULSE.radius + level * RADIUS_PER_LEVEL);
       this.game.setPulseRadius(type, radius);
+      const damageLevel = this.levels[id.replace(/Size$/, 'Damage') as UpgradeId] ?? 0;
+      const damage = (PULSE.damage + damageLevel * DAMAGE_PER_LEVEL) * (1 + level * SIZE_DAMAGE_PER_LEVEL);
+      this.game.setPulseDamage(type, damage);
     }
   }
 
@@ -215,7 +221,9 @@ export class Shop {
       tier === 'cell' ? CELL_ARCHITECTURE : tier === 'chip' ? CHIP_ARCHITECTURE : BANK_ARCHITECTURE;
     const level = this.levels[upgrade.id];
     if (upgrade.id.endsWith('Damage')) {
-      const value = config.pulse.damage + level * config.damagePerLevel;
+      const sizeLevel = this.levels[upgrade.id.replace(/Damage$/, 'Size') as UpgradeId] ?? 0;
+      const value =
+        (config.pulse.damage + level * config.damagePerLevel) * (1 + sizeLevel * SIZE_DAMAGE_PER_LEVEL);
       if (tier === 'cell') this.game.setCellPulseDamage(value);
       else if (tier === 'chip') this.game.setChipPulseDamage(value);
       else this.game.setBankPulseDamage(value);
@@ -236,6 +244,12 @@ export class Shop {
       if (tier === 'cell') this.game.setCellPulseRadius(radius);
       else if (tier === 'chip') this.game.setChipPulseRadius(radius);
       else this.game.setBankPulseRadius(radius);
+      const damageLevel = this.levels[upgrade.id.replace(/Size$/, 'Damage') as UpgradeId] ?? 0;
+      const damage =
+        (config.pulse.damage + damageLevel * config.damagePerLevel) * (1 + level * SIZE_DAMAGE_PER_LEVEL);
+      if (tier === 'cell') this.game.setCellPulseDamage(damage);
+      else if (tier === 'chip') this.game.setChipPulseDamage(damage);
+      else this.game.setBankPulseDamage(damage);
     }
   }
 
