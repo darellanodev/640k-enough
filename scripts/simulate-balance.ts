@@ -8,6 +8,7 @@ import {
   CANVAS,
   CELL_ARCHITECTURE,
   CHIP_ARCHITECTURE,
+  CLICK_ARCHITECTURE_FACTOR,
   CLICK_DAMAGE,
   CLICK_PATTERNS,
   DAMAGE_PER_LEVEL,
@@ -28,6 +29,8 @@ import {
   TOTAL_BITS,
   TOTAL_SECTORS,
   UPGRADES,
+  SIZE_DAMAGE_PER_LEVEL,
+  UNIT_SEGMENTS,
 } from '../src/config.ts';
 import type { ArchitectureTier, Offset, Upgrade, UpgradeId } from '../src/config.ts';
 
@@ -367,6 +370,7 @@ class SimTierBlock {
   maxHealth: number;
   reward: number;
   rewarded = false;
+  paidQuarters = 0;
 
   constructor(
     x: number,
@@ -390,6 +394,14 @@ class SimTierBlock {
 
   get alive(): boolean {
     return this.health > 0;
+  }
+
+  get emptiedQuarters(): number {
+    if (this.maxHealth <= 0) return UNIT_SEGMENTS;
+    return Math.max(
+      0,
+      Math.min(UNIT_SEGMENTS, Math.floor(((this.maxHealth - this.health) * UNIT_SEGMENTS) / this.maxHealth)),
+    );
   }
 }
 
@@ -711,6 +723,7 @@ interface TierTransition {
   sectorAtExit: number;
   kbAtExit: number;
   cyclesAtExit: number;
+  pulsesAtExit: number;
 }
 
 interface RunResult {
@@ -802,18 +815,33 @@ class SimEngine {
   collectUnit(unit: SimTierBlock, tier: TierBoardTier): void {
     if (unit.alive || unit.rewarded) return;
     unit.rewarded = true;
-    const exact = unit.reward * this.cycleMultiplier + this.cycleCarry;
-    const credited = Math.floor(exact);
-    this.cycleCarry = exact - credited;
+    const credited = TIER_ARCHITECTURES[tier].segmented ? this.payUnitQuarters(unit, tier) : this.payCycles(unit.reward);
     this.bitsLeft = Math.max(0, this.bitsLeft - unit.activeBits);
-    this.cycles += credited;
     this.stats.bitsCleared += unit.activeBits;
     const span = TIER_ARCHITECTURES[tier].sectorsPerUnit;
     this.stats.sectorsCleared += span;
-    this.stats.cyclesEarned += credited;
     this.sector = Math.min(TOTAL_SECTORS, this.sector + span);
     this.checkAchievements();
     this.checkArchitectureUnlocks();
+  }
+
+  payCycles(baseReward: number): number {
+    const exact = baseReward * this.cycleMultiplier + this.cycleCarry;
+    const credited = Math.floor(exact);
+    this.cycleCarry = exact - credited;
+    this.cycles += credited;
+    this.stats.cyclesEarned += credited;
+    return credited;
+  }
+
+  payUnitQuarters(unit: SimTierBlock, tier: TierBoardTier): number {
+    if (!TIER_ARCHITECTURES[tier].segmented) return 0;
+    const emptied = unit.emptiedQuarters;
+    if (emptied <= unit.paidQuarters) return 0;
+    const before = Math.floor((unit.reward * unit.paidQuarters) / UNIT_SEGMENTS);
+    const after = Math.floor((unit.reward * emptied) / UNIT_SEGMENTS);
+    unit.paidQuarters = emptied;
+    return this.payCycles(after - before);
   }
 
   checkAchievements(): void {
@@ -919,6 +947,7 @@ class SimEngine {
           const destroyed = this.tierGrid.hitUnit(unit, amount);
           pulse.remainingPower -= amount;
           if (destroyed) this.collectUnit(unit, pulse.scale as TierBoardTier);
+          else this.payUnitQuarters(unit, pulse.scale as TierBoardTier);
           if (destroyed && pulse.remainingPower > 0) continue;
           pulse.remainingPower = pulse.damage;
           bounced = true;
@@ -1021,9 +1050,13 @@ class SimEngine {
     if (!target) return;
     const px = target.x + target.width / 2;
     const py = target.y + target.height / 2;
-    const damage = CLICK_DAMAGE + this.clickBonus;
+    const damage =
+      (CLICK_DAMAGE + this.clickBonus) *
+      TIER_ARCHITECTURES[this.tier].pulse.damage *
+      CLICK_ARCHITECTURE_FACTOR;
     for (const u of this.tierGrid.unitsInArea(px, py, CLICK_PATTERNS[this.clickSize])) {
       if (this.tierGrid.hitUnit(u, damage)) this.collectUnit(u, this.tier);
+      else this.payUnitQuarters(u, this.tier);
     }
     if (this.tierGrid.cleared) this.pendingAdvance = true;
   }
@@ -1041,6 +1074,25 @@ class SimEngine {
     if (u.group === 'chipPulse') return this.tier === 'chip';
     if (u.group === 'bankPulse') return this.tier === 'bank';
     return true;
+  }
+
+  syncTierDamage(tier: TierBoardTier): void {
+    const prefix = tier === 'cell' ? 'cellPulse' : tier === 'chip' ? 'chipPulse' : 'bankPulse';
+    const damageId = `${prefix}Damage` as UpgradeId;
+    const sizeId = `${prefix}Size` as UpgradeId;
+    const config = TIER_ARCHITECTURES[tier];
+    const damageLevel = this.levels[damageId];
+    const sizeLevel = this.levels[sizeId];
+    this.tierPulseStats[tier].damage =
+      (config.pulse.damage + damageLevel * config.damagePerLevel) * (1 + sizeLevel * SIZE_DAMAGE_PER_LEVEL);
+  }
+
+  syncBitDamage(type: 'normal' | 'explosive'): void {
+    const damageId = type === 'normal' ? 'normalPulseDamage' : 'explosivePulseDamage';
+    const sizeId = type === 'normal' ? 'normalPulseSize' : 'explosivePulseSize';
+    this.pulseStats[type].damage =
+      (PULSE.damage + this.levels[damageId] * DAMAGE_PER_LEVEL) *
+      (1 + this.levels[sizeId] * SIZE_DAMAGE_PER_LEVEL);
   }
 
   buyUpgrade(id: UpgradeId): boolean {
@@ -1075,9 +1127,9 @@ class SimEngine {
     } else if (id === 'clickBonus') {
       this.clickBonus = lvl;
     } else if (id.startsWith('normalPulse')) {
-      if (id.endsWith('Damage')) this.pulseStats.normal.damage = PULSE.damage + lvl * DAMAGE_PER_LEVEL;
       if (id.endsWith('Speed')) this.pulseStats.normal.speed = PULSE.speed * (1 + lvl * SPEED_PER_LEVEL);
       if (id.endsWith('Size')) this.pulseStats.normal.radius = Math.min(PULSE.maxRadius, PULSE.radius + lvl * RADIUS_PER_LEVEL);
+      if (id.endsWith('Damage') || id.endsWith('Size')) this.syncBitDamage('normal');
       for (const p of this.pulses) {
         if (p.scale === 'bit' && p.type === 'normal') {
           p.setSpeed(this.pulseStats.normal.speed);
@@ -1086,9 +1138,9 @@ class SimEngine {
         }
       }
     } else if (id.startsWith('explosivePulse')) {
-      if (id.endsWith('Damage')) this.pulseStats.explosive.damage = PULSE.damage + lvl * DAMAGE_PER_LEVEL;
       if (id.endsWith('Speed')) this.pulseStats.explosive.speed = PULSE.speed * (1 + lvl * SPEED_PER_LEVEL);
       if (id.endsWith('Size')) this.pulseStats.explosive.radius = Math.min(PULSE.maxRadius, PULSE.radius + lvl * RADIUS_PER_LEVEL);
+      if (id.endsWith('Damage') || id.endsWith('Size')) this.syncBitDamage('explosive');
       for (const p of this.pulses) {
         if (p.scale === 'bit' && p.type === 'explosive') {
           p.setSpeed(this.pulseStats.explosive.speed);
@@ -1099,9 +1151,9 @@ class SimEngine {
     } else if (u.group === 'cellPulse' || u.group === 'chipPulse' || u.group === 'bankPulse') {
       const t: TierBoardTier = u.group === 'cellPulse' ? 'cell' : u.group === 'chipPulse' ? 'chip' : 'bank';
       const cfg = TIER_ARCHITECTURES[t];
-      if (id.endsWith('Damage')) this.tierPulseStats[t].damage = cfg.pulse.damage + lvl * cfg.damagePerLevel;
       if (id.endsWith('Speed')) this.tierPulseStats[t].speed = cfg.pulse.speed * (1 + lvl * cfg.speedPerLevel);
       if (id.endsWith('Size')) this.tierPulseStats[t].radius = Math.min(cfg.pulse.maxRadius, cfg.pulse.radius + lvl * cfg.radiusPerLevel);
+      if (id.endsWith('Damage') || id.endsWith('Size')) this.syncTierDamage(t);
       for (const p of this.pulses) {
         if (p.scale === t) {
           p.setSpeed(this.tierPulseStats[t].speed);
@@ -1123,6 +1175,7 @@ class SimEngine {
       sectorAtExit: this.sector,
       kbAtExit: this.ramKb,
       cyclesAtExit: this.cycles,
+      pulsesAtExit: this.pulses.length,
     });
     this.tier = next;
     this.tierEnteredAtSec = this.elapsedSec;
@@ -1280,13 +1333,13 @@ class SimEngine {
         cellPulseSize: 1,
       },
       chip: {
-        extraChipPulse: 3,
+        extraChipPulse: 7,
         chipPulseDamage: 4,
         chipPulseSpeed: 3,
         chipPulseSize: 1,
       },
       bank: {
-        extraBankPulse: 4,
+        extraBankPulse: 6,
         bankPulseDamage: 5,
         bankPulseSpeed: 4,
         bankPulseSize: 2,
@@ -1393,6 +1446,7 @@ class SimEngine {
         sectorAtExit: this.sector,
         kbAtExit: this.ramKb,
         cyclesAtExit: this.cycles,
+        pulsesAtExit: this.pulses.length,
       });
     }
 
@@ -1415,6 +1469,7 @@ function simulateZeroReboot(profile: ProfileKind, seeds: number[]) {
       cumMin: mean(items.map((i) => i.leftAtSec / 60)),
       sectorAtExit: Math.round(mean(items.map((i) => i.sectorAtExit))),
       kbAtExit: mean(items.map((i) => i.kbAtExit)),
+      pulsesAtExit: mean(items.map((i) => i.pulsesAtExit)),
     };
   });
   return {
@@ -1452,7 +1507,7 @@ function simulateOneReboot(profile: ProfileKind, rebootKb: number, seeds: number
 const SEEDS = [101, 202, 303];
 const REBOOT_THRESHOLDS = [64, 128, 192, 256];
 
-console.log('=== 640K Enough v0.28.4 Balance Simulation (3 seeds average) ===\n');
+console.log('=== 640K Enough v0.31.0 Balance Simulation (3 seeds average) ===\n');
 
 for (const profile of ['greedy', 'human'] as const) {
   const label = profile === 'greedy' ? 'Greedy Tier-Up Bot (0.05s)' : 'Realistic Human (22s + clicks)';
@@ -1463,6 +1518,9 @@ for (const profile of ['greedy', 'human'] as const) {
     console.log(
       `  ${t.tier.padEnd(4)} | span: ${t.durationMin.toFixed(2).padStart(6)} min | cum: ${t.cumMin.toFixed(2).padStart(6)} min | exit sector: ${String(t.sectorAtExit).padStart(5)} (${t.kbAtExit.toFixed(1)} KB)`,
     );
+    if (profile === 'human' && (t.tier === 'chip' || t.tier === 'bank')) {
+      console.log(`    Human pulses at tier exit: ${t.pulsesAtExit.toFixed(1)} (base included)`);
+    }
   }
 
   console.log('  1-Reboot Comparison:');

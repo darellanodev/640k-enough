@@ -325,17 +325,18 @@ describe('Shop architecture rebalance', () => {
     expect(CELL_ARCHITECTURE.damagePerLevel).toBe(50);
 
     expect(CHIP_ARCHITECTURE.unlockCost).toBe(700_000);
-    expect(CHIP_ARCHITECTURE.pulse.damage).toBe(1200);
+    expect(CHIP_ARCHITECTURE.pulse.damage).toBe(450);
     expect(CHIP_ARCHITECTURE.pulse.speed).toBe(340);
     expect(CHIP_ARCHITECTURE.damagePerLevel).toBe(250);
 
     expect(BANK_ARCHITECTURE.unlockCost).toBe(4_000_000);
-    expect(BANK_ARCHITECTURE.pulse.damage).toBe(18_000);
+    expect(BANK_ARCHITECTURE.pulse.damage).toBe(2000);
     expect(BANK_ARCHITECTURE.pulse.speed).toBe(320);
     expect(BANK_ARCHITECTURE.damagePerLevel).toBe(3500);
 
     const priceOf = (id: string) => UPGRADES.find((item) => item.id === id)?.basePrice;
-    expect(priceOf('extraBankPulse')).toBe(3_500_000);
+    expect(priceOf('extraChipPulse')).toBe(200_000);
+    expect(priceOf('extraBankPulse')).toBe(750_000);
     expect(priceOf('bankPulseDamage')).toBe(1_800_000);
     expect(priceOf('bankPulseSpeed')).toBe(1_300_000);
     expect(priceOf('bankPulseSize')).toBe(2_000_000);

@@ -228,9 +228,19 @@ npm run preview    # serve the production build
 | **0.28.5** (done) | Zero-pulse start with a 20-Cycle first Normal Pulse and shorter nested shop labels. |
 | **0.29.0** (done) | Achievement card layout and reward copy, Architecture block in the Help modal, and single-cost architecture unlocks (Cell, Chip and Bank use cleared units plus `unlockCost`) |
 | **0.30.0** (done) | Segmented health bars and quarter rewards for Chip and Bank units, architecture-scaled manual clicks, and Size upgrade damage bonus |
+| **0.31.0** (done) | Rebalanced Chip and Bank pulse density and late-tier damage, synchronized balance simulation combat, and updated human pacing analysis |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.31.0
+
+- Rebalanced Chip and Bank extra pulse prices so normal human play reaches
+  5-8 and 4-7 total pulses respectively.
+- Compensated Chip and Bank base damage to keep the realistic human run near
+  the 60-85 minute target.
+- Updated the deterministic balance simulator for v0.30.0 tier size damage,
+  tier-scaled manual clicks and segmented quarter rewards.
 
 ### 0.30.0
 
