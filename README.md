@@ -231,9 +231,16 @@ npm run preview    # serve the production build
 | **0.31.0** (done) | Rebalanced Chip and Bank pulse density and late-tier damage, synchronized balance simulation combat, and updated human pacing analysis |
 | **0.32.0** (done) | Bank cleared top-center banner and four-note arpeggio for every completed Bank (B00-B08), with localized copy and no Bank confetti |
 | **0.33.0** (done) | Mobile and accessibility polish: primary-touch canvas input, 900px/600px responsive layers, viewport-safe dialogs, dialog semantics and labels, focus ring and contrast audit |
+| **0.34.0** (done) | Dynamic top HUD progress for active architecture tiers, with live tier-grid damage and localized System RAM/Cleared Banks cards |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.34.0
+
+- The two leading HUD progress cards now follow the active architecture. Bit keeps Current Chip and Current Bank, Cell uses live tier-grid health, Chip uses Current Bank and System RAM, and Bank uses System RAM and Cleared Banks.
+- Live tier damage is weighted by unit span and includes partial visible-unit damage in global RAM progress. RAM Cleared remains unchanged.
+- Added English and Spanish labels for System RAM and Cleared Banks.
 
 ### 0.33.0
 

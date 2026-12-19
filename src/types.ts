@@ -122,8 +122,10 @@ export interface ArchitectureCardState {
 
 // What the HUD shows: the game state plus text ready to display.
 export interface HudState extends GameState {
+  chipLabel: string;
   chipPercentText: string;
   chipPercent: number;
+  bankLabel: string;
   bankPercentText: string;
   bankPercent: number;
   locationPath: string;

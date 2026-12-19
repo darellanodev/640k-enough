@@ -50,6 +50,37 @@ function makeGame(): Game {
   return new Game(makeCanvas(), () => {}, () => {});
 }
 
+describe('Dynamic architecture HUD progress', () => {
+  it('uses architecture-specific leading card labels', () => {
+    const game = makeGame();
+
+    game.state.architectureTier = 'chip';
+    game.tierGrid.configure('chip');
+    game.tierGrid.generate(1);
+    let state = game.getState();
+    expect(state.chipLabel).toBe('Current Bank');
+    expect(state.bankLabel).toBe('System RAM');
+
+    game.state.architectureTier = 'bank';
+    game.tierGrid.configure('bank');
+    game.tierGrid.generate(1);
+    state = game.getState();
+    expect(state.chipLabel).toBe('System RAM');
+    expect(state.bankLabel).toBe('Cleared Banks');
+  });
+
+  it('includes partial live tier-grid damage in System RAM', () => {
+    const game = makeGame();
+    game.state.architectureTier = 'chip';
+    game.tierGrid.configure('chip');
+    game.tierGrid.generate(1);
+    const unit = game.tierGrid.units[0];
+    unit.health = unit.maxHealth / 2;
+    const state = game.getState();
+    expect(state.bankPercent).toBeGreaterThan(0);
+  });
+});
+
 beforeAll(() => {
   globalThis.document = {
     createElement: () => makeCanvas(),

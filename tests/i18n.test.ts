@@ -34,6 +34,15 @@ describe('translation catalog', () => {
     expect(messages().shop.tab).toBe('Shop');
   });
 
+  it('localizes dynamic HUD architecture labels', () => {
+    setLocale('en');
+    expect(messages().hud.systemRam).toBe('System RAM');
+    expect(messages().hud.clearedBanks).toBe('Cleared Banks');
+    setLocale('es');
+    expect(messages().hud.systemRam).toBe('Sistema RAM');
+    expect(messages().hud.clearedBanks).toBe('Bancos limpios');
+  });
+
   it('has debug tools strings in both languages', () => {
     setLocale('en');
     expect(messages().debug.title).toBe('DEBUG TOOLS');

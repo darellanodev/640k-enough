@@ -121,8 +121,10 @@ interface MapCardOptions {
 
 // Everything that changes the HTML interface. No canvas drawing here.
 export class UI {
+  chipProgressLabel = byId('chip-progress-label');
   chipProgress = byId('chip-progress');
   chipProgressFill = byId('chip-progress-fill');
+  bankProgressLabel = byId('bank-progress-label');
   bankProgress = byId('bank-progress');
   bankProgressFill = byId('bank-progress-fill');
   locationPath = byId('location-path');
@@ -1101,8 +1103,10 @@ export class UI {
   }
 
   update(state: HudState): void {
+    this.chipProgressLabel.textContent = state.chipLabel;
     this.chipProgress.textContent = state.chipPercentText;
     this.chipProgressFill.style.width = `${state.chipPercent}%`;
+    this.bankProgressLabel.textContent = state.bankLabel;
     this.bankProgress.textContent = state.bankPercentText;
     this.bankProgressFill.style.width = `${state.bankPercent}%`;
     this.locationPath.textContent = state.locationPath;

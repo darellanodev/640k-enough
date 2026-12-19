@@ -442,15 +442,70 @@ export class Game {
     const bitsInChip = (sectorIndex % MAP.cellsPerChip) * BITS_PER_SECTOR + destroyedInCell;
     const cellsPerBank = MAP.cellsPerChip * MAP.chipsPerBank;
     const bitsInBank = (sectorIndex % cellsPerBank) * BITS_PER_SECTOR + destroyedInCell;
-    const chipPercent = (bitsInChip / (BITS_PER_SECTOR * MAP.cellsPerChip)) * 100;
-    const bankPercent = (bitsInBank / (BITS_PER_SECTOR * cellsPerBank)) * 100;
-    const ramKb = (TOTAL_BITS - this.state.bitsLeft) / 8192;
+    let chipPercent = (bitsInChip / (BITS_PER_SECTOR * MAP.cellsPerChip)) * 100;
+    let bankPercent = (bitsInBank / (BITS_PER_SECTOR * cellsPerBank)) * 100;
     const text = messages().hud;
+    let chipLabel = text.currentChip;
+    let bankLabel = text.currentBank;
+    let chipPercentText = `${formatNumber(chipPercent, 1)}%`;
+    let bankPercentText = `${formatNumber(bankPercent, 1)}%`;
+    const ramKb = (TOTAL_BITS - this.state.bitsLeft) / 8192;
+
+    const tier = this.state.architectureTier;
+    if (tier !== 'bit') {
+      const config = TIER_ARCHITECTURES[tier];
+      const unitCapacity = config.sectorsPerUnit * BITS_PER_SECTOR;
+      const boardCapacity = config.unitsPerBoard * unitCapacity;
+      const weightedUnitDamage = (health: number, maxHealth: number): number => {
+        if (maxHealth <= 0) return 0;
+        const ratio = Math.max(0, Math.min(1, 1 - health / maxHealth));
+        return ratio * unitCapacity;
+      };
+      const boardDestroyed = this.tierGrid.units.reduce(
+        (sum, unit) => sum + weightedUnitDamage(unit.health, unit.maxHealth),
+        0,
+      );
+      const boardPercent = (boardDestroyed / boardCapacity) * 100;
+      const liveVisibleDamage = this.tierGrid.units.reduce(
+        (sum, unit) => (unit.alive ? sum + weightedUnitDamage(unit.health, unit.maxHealth) : sum),
+        0,
+      );
+      const systemPercent = ((TOTAL_BITS - this.state.bitsLeft + liveVisibleDamage) / TOTAL_BITS) * 100;
+      const clampedSystemPercent = Math.max(0, Math.min(100, systemPercent));
+
+      if (tier === 'cell') {
+        chipPercent = boardPercent;
+        const sectorsBeforeBoard = (this.tierGrid.boardStart - 1) % (MAP.cellsPerChip * MAP.chipsPerBank);
+        const bankDestroyedBits = sectorsBeforeBoard * BITS_PER_SECTOR + boardDestroyed;
+        bankPercent = (bankDestroyedBits / (cellsPerBank * BITS_PER_SECTOR)) * 100;
+        chipPercentText = `${formatNumber(chipPercent, 1)}%`;
+        bankPercentText = `${formatNumber(bankPercent, 1)}%`;
+      } else if (tier === 'chip') {
+        chipLabel = text.currentBank;
+        bankLabel = text.systemRam;
+        chipPercent = boardPercent;
+        bankPercent = clampedSystemPercent;
+        chipPercentText = `${formatNumber(chipPercent, 1)}%`;
+        bankPercentText = `${formatNumber(bankPercent, 1)}%`;
+      } else {
+        chipLabel = text.systemRam;
+        bankLabel = text.clearedBanks;
+        chipPercent = clampedSystemPercent;
+        const completedSystems = Math.floor((this.tierGrid.boardStart - 1) / (config.unitsPerBoard * config.sectorsPerUnit));
+        const clearedInBoard = this.tierGrid.units.filter((unit) => unit.health <= 0).length;
+        const clearedBanks = Math.min(config.unitsPerBoard * 10, completedSystems * config.unitsPerBoard + clearedInBoard);
+        chipPercentText = `${formatNumber(chipPercent, 1)}%`;
+        bankPercent = (clearedBanks / 10) * 100;
+        bankPercentText = `${formatNumber(clearedBanks)} / 10`;
+      }
+    }
     return {
       ...this.state,
-      chipPercentText: `${formatNumber(chipPercent, 1)}%`,
+      chipLabel,
+      chipPercentText,
       chipPercent,
-      bankPercentText: `${formatNumber(bankPercent, 1)}%`,
+      bankLabel,
+      bankPercentText,
       bankPercent,
       locationPath: interpolate(text.shortPath, { bank: pad2(bank), chip: pad2(chip), cell: pad2(cell) }),
       locationIndex: interpolate(text.locationIndex, {

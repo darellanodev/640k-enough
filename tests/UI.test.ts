@@ -501,8 +501,10 @@ function hudState(overrides: Partial<HudState> = {}): HudState {
     cellArchitectureUnlocked: false,
     chipArchitectureUnlocked: false,
     bankArchitectureUnlocked: false,
+    chipLabel: 'Current Chip',
     chipPercentText: '0%',
     chipPercent: 0,
+    bankLabel: 'Current Bank',
     bankPercentText: '0%',
     bankPercent: 0,
     locationPath: 'B00 > C00 > CELL 00',
@@ -520,6 +522,39 @@ function hudState(overrides: Partial<HudState> = {}): HudState {
     ...overrides,
   };
 }
+
+describe('UI dynamic architecture HUD', () => {
+  it('renders architecture labels, values and preserves RAM cleared', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      update: (state: HudState) => void;
+      chipProgressLabel: FakeElement;
+      chipProgress: FakeElement;
+      chipProgressFill: FakeElement;
+      bankProgressLabel: FakeElement;
+      bankProgress: FakeElement;
+      bankProgressFill: FakeElement;
+      ramCleared: FakeElement;
+    };
+
+    ui.update(hudState({
+      chipLabel: 'System RAM',
+      chipPercentText: '12.3%',
+      chipPercent: 12.3,
+      bankLabel: 'Cleared Banks',
+      bankPercentText: '3 / 10',
+      bankPercent: 30,
+      ramCleared: '64.0 / 640 KB',
+    }));
+
+    expect(ui.chipProgressLabel.textContent).toBe('System RAM');
+    expect(ui.chipProgress.textContent).toBe('12.3%');
+    expect(ui.bankProgressLabel.textContent).toBe('Cleared Banks');
+    expect(ui.bankProgress.textContent).toBe('3 / 10');
+    expect(ui.bankProgressFill.style.width).toBe('30%');
+    expect(ui.ramCleared.textContent).toBe('64.0 / 640 KB');
+  });
+});
 
 describe('UI prestige panel and reboot dialog', () => {
   it('shows locked state with progress, permanent stats and a disabled Reboot button', async () => {
