@@ -16,6 +16,7 @@ import { get2d } from './PixelArt.js';
 import type { OfflineInput, OfflinePulse, OfflineResult } from './Offline.js';
 import type {
   ArchitectureCardState,
+  BankClearedEvent,
   ChipClearedEvent,
   GameState,
   HudState,
@@ -81,6 +82,7 @@ export class Game {
   onTip: ((id: TipId) => void) | null;
   onVictory: (() => void) | null;
   onChipCleared: ((event: ChipClearedEvent) => void) | null;
+  onBankCleared: ((event: BankClearedEvent) => void) | null;
   victoryNotified = false;
 
   state: GameState = {
@@ -158,6 +160,7 @@ export class Game {
     onTip: ((id: TipId) => void) | null = null,
     onVictory: (() => void) | null = null,
     onChipCleared: ((event: ChipClearedEvent) => void) | null = null,
+    onBankCleared: ((event: BankClearedEvent) => void) | null = null,
   ) {
     this.canvas = canvas;
     this.ctx = get2d(canvas);
@@ -167,6 +170,7 @@ export class Game {
     this.onTip = onTip;
     this.onVictory = onVictory;
     this.onChipCleared = onChipCleared;
+    this.onBankCleared = onBankCleared;
 
     this.bindInput();
     this.resize();
@@ -1035,6 +1039,11 @@ export class Game {
     this.onChipCleared?.(event);
     this.onSound('chipCleared');
     this.launchChipConfetti();
+    // The final Bank is left to the victory sequence.
+    if (chip === MAP.chipsPerBank - 1 && event.bank < MAP.banks - 1) {
+      this.onBankCleared?.({ bank: event.bank, totalKb: (event.bank + 1) * MAP.chipsPerBank });
+      this.onSound('bankCleared');
+    }
   }
 
   private advanceTierBoard(announceChip: boolean): void {

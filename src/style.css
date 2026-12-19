@@ -338,6 +338,32 @@ strong {
   margin-top: 4px;
 }
 
+.bank-toast {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  z-index: 10;
+  max-width: calc(100% - 30px);
+  padding: 8px 16px;
+  color: var(--star);
+  background: var(--panel);
+  border: 2px solid var(--star);
+  box-shadow: 4px 4px 0 var(--shadow), inset 0 0 0 2px var(--bg);
+  font-size: 22px;
+  letter-spacing: 1px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.bank-toast.bank-toast-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 .shop {
   grid-area: shop;
   align-self: start;
@@ -1223,7 +1249,8 @@ button.map-card:focus-visible,
   }
 
   .chip-toast,
-  .chip-toast-progress-fill {
+  .chip-toast-progress-fill,
+  .bank-toast {
     transition: none;
   }
 }
@@ -1826,7 +1853,19 @@ button.map-card:focus-visible,
   box-shadow: none;
 }
 
+@media (max-width: 960px) {
+  .bank-toast {
+    top: 150px;
+  }
+}
+
 @media (max-width: 700px) {
+  .bank-toast {
+    top: 150px;
+    padding: 6px 10px;
+    font-size: 18px;
+  }
+
   .app {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

@@ -128,6 +128,7 @@ function makeDocument() {
     'reboot-multiplier', 'reboot-cancel', 'reboot-confirm',
     'victory', 'victory-avatar', 'victory-text', 'victory-cells', 'victory-chips', 'victory-reboots',
     'victory-cycles', 'victory-reboot', 'victory-title',
+    'bank-toast', 'bank-toast-text',
   ]) byId(id);
 
   byId('autobuy-piercing').tagName = 'INPUT';
@@ -233,6 +234,74 @@ describe('UI chip cleared toast', () => {
       expect(ui.chipToastHeader.textContent).toBe('1 KB LIBERADO');
       expect(ui.chipToastTitle.textContent).toBe('B01 › CHIP 02 VERIFICADO');
       expect(ui.chipToastBits.textContent).toBe('8.192 BITS');
+      setLocale('en');
+      ui.applyLanguage('en');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('UI bank cleared banner', () => {
+  beforeAll(() => {
+    (globalThis as unknown as { document: unknown }).document = makeDocument();
+  });
+
+  afterEach(async () => {
+    const { setLocale } = await import('../src/i18n.js');
+    setLocale('en');
+    vi.useRealTimers();
+  });
+
+  it('renders the banner, updates in place, restarts its timer and auto-hides', async () => {
+    vi.useFakeTimers();
+    try {
+      const { setLocale } = await import('../src/i18n.js');
+      setLocale('en');
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        showBankCleared: (event: { bank: number; totalKb: number }) => void;
+        bankToast: FakeElement;
+        bankToastText: FakeElement;
+      };
+
+      ui.showBankCleared({ bank: 0, totalKb: 64 });
+
+      expect(ui.bankToast.classList.contains('bank-toast-visible')).toBe(true);
+      expect(ui.bankToastText.textContent).toBe('BANK 00 CLEARED // 64 KB');
+
+      vi.advanceTimersByTime(4000);
+      ui.showBankCleared({ bank: 2, totalKb: 192 });
+
+      expect(ui.bankToast.classList.contains('bank-toast-visible')).toBe(true);
+      expect(ui.bankToastText.textContent).toBe('BANK 02 CLEARED // 64 KB');
+
+      vi.advanceTimersByTime(4999);
+      expect(ui.bankToast.classList.contains('bank-toast-visible')).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(ui.bankToast.classList.contains('bank-toast-visible')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes a visible banner when the language changes', async () => {
+    vi.useFakeTimers();
+    try {
+      const { setLocale } = await import('../src/i18n.js');
+      setLocale('en');
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        showBankCleared: (event: { bank: number; totalKb: number }) => void;
+        applyLanguage: (locale: 'en' | 'es') => void;
+        bankToastText: FakeElement;
+      };
+
+      ui.showBankCleared({ bank: 1, totalKb: 128 });
+      setLocale('es');
+      ui.applyLanguage('es');
+
+      expect(ui.bankToastText.textContent).toBe('BANCO 01 COMPLETADO // 64 KB');
       setLocale('en');
       ui.applyLanguage('en');
     } finally {

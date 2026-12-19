@@ -69,6 +69,12 @@ export interface ChipClearedEvent {
   totalKb: number;
 }
 
+// Data sent when the last Chip of a Bank is cleared during active play.
+export interface BankClearedEvent {
+  bank: number;
+  totalKb: number;
+}
+
 // Saved state of one unit on a tier board (Cell, Chip or Bank).
 export interface UnitSaveData {
   offset: number;

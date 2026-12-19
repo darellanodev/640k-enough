@@ -611,6 +611,11 @@ export const CHIP_TOAST = {
   ],
 };
 
+// The Bank banner reuses one element and restarts this timer on each new Bank.
+export const BANK_TOAST = {
+  durationMs: 5000,
+};
+
 // Visual effects. The limits keep the frame rate stable with many pulses.
 export const EFFECTS = {
   maxParticles: 300,
@@ -665,6 +670,7 @@ export const SOUND = {
     achievement: { wave: 'triangle', gain: 0.35, minGap: 0.2, priority: true, notes: [[523, 0, 0.08], [659, 0.08, 0.08], [784, 0.16, 0.08], [1047, 0.24, 0.2]] },
     sector: { wave: 'triangle', gain: 0.6, minGap: 0.5, priority: true, notes: [[392, 0, 0.1], [523, 0.1, 0.1], [659, 0.2, 0.1], [784, 0.3, 0.25]] },
     chipCleared: { wave: 'triangle', gain: 0.34, minGap: 0.1, notes: [[659, 0, 0.07], [880, 0.07, 0.07], [1047, 0.14, 0.18]] },
+    bankCleared: { wave: 'triangle', gain: 0.32, minGap: 0.25, priority: true, notes: [[523, 0, 0.09], [659, 0.09, 0.09], [784, 0.18, 0.09], [1047, 0.27, 0.32]] },
     victory: { wave: 'triangle', gain: 0.5, minGap: 1, priority: true, notes: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.2], [784, 0.6, 0.1], [1047, 0.72, 0.1], [1319, 0.84, 0.45]] },
   } satisfies Record<string, SoundEffect>,
 };

@@ -277,7 +277,10 @@ const en = {
     bits: '8,192 BITS',
     next: '→ B{bank} › C{chip}',
   },
-debug: {
+  bankToast: {
+    text: 'BANK {bank} CLEARED // 64 KB',
+  },
+  debug: {
     mode: 'DEBUG MODE',
     title: 'DEBUG TOOLS',
     cycles: '+100K CPU CYCLES',
@@ -569,6 +572,9 @@ const es: Messages = {
     progressAria: 'Chips liberados en este banco',
     bits: '8.192 BITS',
     next: '→ B{bank} › C{chip}',
+  },
+  bankToast: {
+    text: 'BANCO {bank} COMPLETADO // 64 KB',
   },
   debug: {
     mode: 'MODO DEBUG',

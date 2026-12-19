@@ -229,9 +229,21 @@ npm run preview    # serve the production build
 | **0.29.0** (done) | Achievement card layout and reward copy, Architecture block in the Help modal, and single-cost architecture unlocks (Cell, Chip and Bank use cleared units plus `unlockCost`) |
 | **0.30.0** (done) | Segmented health bars and quarter rewards for Chip and Bank units, architecture-scaled manual clicks, and Size upgrade damage bonus |
 | **0.31.0** (done) | Rebalanced Chip and Bank pulse density and late-tier damage, synchronized balance simulation combat, and updated human pacing analysis |
+| **0.32.0** (done) | Bank cleared top-center banner and four-note arpeggio for every completed Bank (B00-B08), with localized copy and no Bank confetti |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.32.0
+
+- Every completed Bank (B00-B08) now shows a top-center pixel-art banner
+  reading `BANK XX CLEARED // 64 KB` (`BANCO XX COMPLETADO // 64 KB`) and plays
+  a four-note ascending `bankCleared` arpeggio. The banner is reused and
+  restarts its timer on rapid completions, moves below the Chip toast on narrow
+  frames, refreshes on language change and respects reduced motion.
+- Bank B09 stays silent for the victory sequence, Bank completion launches no
+  extra confetti, and offline progress, save loading and debug shortcuts stay
+  silent. The existing Chip toast, sound and confetti are unchanged.
 
 ### 0.31.0
 

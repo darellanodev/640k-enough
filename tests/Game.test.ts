@@ -18,7 +18,7 @@ import {
   UPGRADES,
 } from '../src/config.js';
 import type { OfflineResult } from '../src/Offline.js';
-import type { ArchitectureCardState, ChipClearedEvent } from '../src/types.js';
+import type { ArchitectureCardState, BankClearedEvent, ChipClearedEvent } from '../src/types.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
 function fakeContext(): CanvasRenderingContext2D {
@@ -537,10 +537,12 @@ function makeTrackedGame(): {
   sounds: string[];
   victories: () => number;
   chips: ChipClearedEvent[];
+  banks: BankClearedEvent[];
 } {
   let count = 0;
   const sounds: string[] = [];
   const chips: ChipClearedEvent[] = [];
+  const banks: BankClearedEvent[] = [];
   const game = new Game(
     makeCanvas(),
     () => {},
@@ -551,8 +553,9 @@ function makeTrackedGame(): {
       count++;
     },
     (event) => chips.push(event),
+    (event) => banks.push(event),
   );
-  return { game, sounds, victories: () => count, chips };
+  return { game, sounds, victories: () => count, chips, banks };
 }
 
 describe('chip cleared events', () => {
@@ -578,6 +581,13 @@ describe('chip cleared events', () => {
     expect(chips[63]).toEqual({ bank: 0, chip: 63, bankChips: 64, totalKb: 64 });
     expect(chips[64]).toEqual({ bank: 1, chip: 0, bankChips: 1, totalKb: 65 });
     expect(sounds.filter((name) => name === 'chipCleared')).toHaveLength(chips.length);
+    expect(tracked.banks).toHaveLength(MAP.banks - 1);
+    for (const [index, event] of tracked.banks.entries()) {
+      expect(event).toEqual({ bank: index, totalKb: (index + 1) * MAP.chipsPerBank });
+    }
+    expect(tracked.banks[0]).toEqual({ bank: 0, totalKb: 64 });
+    expect(tracked.banks[8]).toEqual({ bank: 8, totalKb: 576 });
+    expect(sounds.filter((name) => name === 'bankCleared')).toHaveLength(MAP.banks - 1);
     expect(game.paused).toBe(false);
   });
 
@@ -588,7 +598,9 @@ describe('chip cleared events', () => {
     tracked.game.advanceSector();
 
     expect(tracked.chips).toEqual([]);
+    expect(tracked.banks).toEqual([]);
     expect(tracked.sounds).not.toContain('chipCleared');
+    expect(tracked.sounds).not.toContain('bankCleared');
   });
 
   it('omits the final Cell 10,240 where victory fires', () => {
@@ -602,7 +614,9 @@ describe('chip cleared events', () => {
 
     expect(tracked.game.state.finished).toBe(true);
     expect(tracked.chips).toEqual([]);
+    expect(tracked.banks).toEqual([]);
     expect(tracked.sounds).not.toContain('chipCleared');
+    expect(tracked.sounds).not.toContain('bankCleared');
     expect(tracked.sounds).toContain('victory');
     expect(tracked.victories()).toBe(1);
   });
@@ -625,7 +639,9 @@ describe('chip cleared events', () => {
     game.finishOffline();
 
     expect(chips).toEqual([]);
+    expect(tracked.banks).toEqual([]);
     expect(sounds).not.toContain('chipCleared');
+    expect(sounds).not.toContain('bankCleared');
     expect(game.effects.confetti.some((piece) => piece.life > 0)).toBe(false);
 
     game.load({
@@ -642,7 +658,9 @@ describe('chip cleared events', () => {
     game.reconcileAchievements({}, 0);
 
     expect(chips).toEqual([]);
+    expect(tracked.banks).toEqual([]);
     expect(sounds).not.toContain('chipCleared');
+    expect(sounds).not.toContain('bankCleared');
     expect(game.effects.confetti.some((piece) => piece.life > 0)).toBe(false);
   });
 
@@ -653,7 +671,9 @@ describe('chip cleared events', () => {
     tracked.game.completeDebugRun();
 
     expect(tracked.chips).toEqual([]);
+    expect(tracked.banks).toEqual([]);
     expect(tracked.sounds).not.toContain('chipCleared');
+    expect(tracked.sounds).not.toContain('bankCleared');
     expect(tracked.game.effects.confetti.some((piece) => piece.life > 0)).toBe(false);
   });
 });
@@ -961,6 +981,8 @@ describe('Architecture tiers', () => {
 
     expect(game.state.finished).toBe(true);
     expect(tracked.sounds).toContain('victory');
+    expect(tracked.sounds).not.toContain('bankCleared');
+    expect(tracked.banks).toEqual([]);
     expect(tracked.victories()).toBe(1);
   });
 

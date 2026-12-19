@@ -97,6 +97,13 @@ describe('translation catalog', () => {
     expect(messages().chipToast.next).toBe('→ B{bank} › C{chip}');
   });
 
+  it('has bank toast strings in both languages', () => {
+    setLocale('en');
+    expect(messages().bankToast.text).toBe('BANK {bank} CLEARED // 64 KB');
+    setLocale('es');
+    expect(messages().bankToast.text).toBe('BANCO {bank} COMPLETADO // 64 KB');
+  });
+
   it('has help modal strings in both languages', () => {
     setLocale('en');
     expect(messages().help.title).toBe('How to Play');

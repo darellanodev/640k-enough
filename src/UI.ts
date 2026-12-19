@@ -1,6 +1,7 @@
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
+  BANK_TOAST,
   CHIP_TOAST,
   DEBUG_MODE,
   MAP,
@@ -23,6 +24,7 @@ import type { ShopItem } from './Shop.js';
 import type { BestRecord } from './Save.js';
 import type {
   ArchitectureCardState,
+  BankClearedEvent,
   ChipClearedEvent,
   HudState,
   MapData,
@@ -266,6 +268,10 @@ export class UI {
   chipToastNext = byId('chip-toast-next');
   activeChipToast: ChipClearedEvent | null = null;
   chipToastTimer: ReturnType<typeof setTimeout> | null = null;
+  bankToast = byId('bank-toast');
+  bankToastText = byId('bank-toast-text');
+  activeBankToast: BankClearedEvent | null = null;
+  bankToastTimer: ReturnType<typeof setTimeout> | null = null;
   tipContainer = byId('tip-container');
   tipQueue: TipId[] = [];
   visibleTip: HTMLElement | null = null;
@@ -387,6 +393,7 @@ export class UI {
     if (this.lastPrestigeState) this.renderPrestige(this.lastPrestigeState);
     if (this.lastPrestigePreview && this.rebootDialog.open) this.fillRebootDialog(this.lastPrestigePreview);
     if (this.activeChipToast) this.renderChipToast(this.activeChipToast);
+    if (this.activeBankToast) this.renderBankToast(this.activeBankToast);
   }
 
   // Re-translate the tip currently on screen (if any) without closing it.
@@ -1463,6 +1470,25 @@ export class UI {
     this.chipToastNext.textContent = interpolate(text.next, {
       bank: pad2(nextBank),
       chip: pad2(nextChip),
+    });
+  }
+
+  // One reusable banner: a new Bank updates it in place and restarts its timer.
+  showBankCleared(event: BankClearedEvent): void {
+    this.activeBankToast = event;
+    this.renderBankToast(event);
+    this.bankToast.classList.add('bank-toast-visible');
+    if (this.bankToastTimer !== null) globalThis.clearTimeout(this.bankToastTimer);
+    this.bankToastTimer = globalThis.setTimeout(() => {
+      this.bankToast.classList.remove('bank-toast-visible');
+      this.bankToastTimer = null;
+      this.activeBankToast = null;
+    }, BANK_TOAST.durationMs);
+  }
+
+  renderBankToast(event: BankClearedEvent): void {
+    this.bankToastText.textContent = interpolate(messages().bankToast.text, {
+      bank: pad2(event.bank),
     });
   }
 
