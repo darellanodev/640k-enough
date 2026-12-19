@@ -20,9 +20,24 @@ The simulator SHALL model both an optimal `Greedy Tier-Up` bot (`0.05 s` shop ev
 - **WHEN** both profiles run from `0` to `640 KB` with `0` BIOS Chips
 - **THEN** the output reports per-tier duration (`Bit`, `Cell`, `Chip`, `Bank`), cumulative time, and KB cleared at each tier transition for both profiles.
 
-### Requirement: Updated balance analysis documentation
-`docs/balance-analysis.md` SHALL document the `v0.28.4` simulation results, including profile parameters, per-tier breakdown (`Bit` → `Cell` `~6–9 min`, `Cell` → `Chip` `~20–26 min`, `Chip` → `Bank` `~14–20 min`, and `Bank` → `640 KB` `~14–20 min` for realistic human within `65–80 min` total, and `35–48 min` total for greedy bot with no tier `< 2 min` or `> 28 min`), `0`-Reboot vs `1`-Reboot prestige comparison, `v1.0.0` pacing diagnostics, and the command to re-run `scripts/simulate-balance.ts`.
+### Requirement: v0.30.0 combat fidelity
+The balance simulator SHALL model the combat constants and formulas introduced in v0.30.0.
 
-#### Scenario: Reviewing v0.28.4 balance audit
+#### Scenario: Tier pulse size damage
+- **WHEN** a tier pulse size upgrade is applied
+- **THEN** the simulator SHALL apply the same size damage multiplier as `Shop.ts` and `SIZE_DAMAGE_PER_LEVEL`.
+
+#### Scenario: Tier manual click
+- **WHEN** the realistic human profile performs a tier manual click
+- **THEN** the simulator SHALL apply `(CLICK_DAMAGE + clickBonus) * TIER_ARCHITECTURES[tier].pulse.damage * CLICK_ARCHITECTURE_FACTOR`.
+
+#### Scenario: Segmented quarter rewards
+- **WHEN** a Chip or Bank unit crosses a 25% health quarter
+- **THEN** the simulator SHALL credit the corresponding micro-reward once and SHALL avoid paying it again.
+
+### Requirement: Updated balance analysis documentation
+`docs/balance-analysis.md` SHALL document the validated release simulation results, profile parameters, per-tier breakdown, pulse-density targets, and the command to re-run `scripts/simulate-balance.ts`.
+
+#### Scenario: Reviewing late-tier balance audit
 - **WHEN** a developer reads `docs/balance-analysis.md`
-- **THEN** they find measured `v0.28.4` timings for both profiles, redistributed tier pacing across `Cell`, `Chip`, and `Bank`, optimal `1`-Reboot threshold analysis, and reproducible run instructions
+- **THEN** they find measured results for the validated release, realistic-human late-tier pulse counts, per-tier pacing, and reproducible run instructions.

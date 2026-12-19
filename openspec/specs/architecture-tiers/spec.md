@@ -82,6 +82,10 @@ Each tier SHALL have its own pulse type and stats from `src/config.ts`. Pulses S
 - **WHEN** a Bank Pulse hits a living Bank
 - **THEN** the Bank loses health equal to the pulse damage
 
+#### Scenario: Late-tier rebalance preserves combat formulas
+- **WHEN** Chip or Bank base damage or damage upgrades are rebased
+- **THEN** runtime size damage, tier manual-click damage and pulse hit formulas SHALL remain unchanged.
+
 ### Requirement: Shields per tier
 Cell and Chip tiers SHALL generate shields using their tier shield configuration (`CELL_SHIELD`, `CHIP_SHIELD`). Bank tier SHALL NOT generate shields.
 
