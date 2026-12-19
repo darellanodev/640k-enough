@@ -230,9 +230,37 @@ npm run preview    # serve the production build
 | **0.30.0** (done) | Segmented health bars and quarter rewards for Chip and Bank units, architecture-scaled manual clicks, and Size upgrade damage bonus |
 | **0.31.0** (done) | Rebalanced Chip and Bank pulse density and late-tier damage, synchronized balance simulation combat, and updated human pacing analysis |
 | **0.32.0** (done) | Bank cleared top-center banner and four-note arpeggio for every completed Bank (B00-B08), with localized copy and no Bank confetti |
+| **0.33.0** (done) | Mobile and accessibility polish: primary-touch canvas input, 900px/600px responsive layers, viewport-safe dialogs, dialog semantics and labels, focus ring and contrast audit |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.33.0
+
+- Canvas touch input now accepts only a primary left-button pointer tap;
+  secondary touches are ignored. Only primary mouse movement updates hover,
+  `pointerup`, `pointercancel` and `pointerleave` clear it, and the canvas
+  context menu is prevented. The canvas also disables text selection and shows
+  no tap highlight.
+- The layout now collapses to one column at `900px` or less, with the location
+  HUD card spanning the full row. A new `600px` compact layer reduces outer
+  padding, wraps title, modal and stat rows, and gives tabs, shop buttons and
+  dialog actions at least `40px` touch targets.
+- Every dialog and the RAM map panel is capped to `calc(100vw - 16px)` and
+  `92dvh` with vertical scrolling, so modals never overflow the viewport.
+- Every native dialog now exposes `role="dialog"`, `aria-modal="true"` and an
+  `aria-labelledby` title (the RAM map title has an id). Controls expose
+  bilingual accessible labels for sound state, map/help/intro/offline actions,
+  reboot cancel/confirm and victory actions; the sound label stays in sync with
+  mute state and language changes.
+- Keyboard focus uses a consistent `2px solid var(--star)` ring with `2px`
+  offset on buttons, links and inputs, while preserving component highlights.
+  Existing Escape behavior is unchanged, including blocking Escape on title,
+  offline, victory and first-run intro dialogs.
+- Added automated coverage for canvas pointer restrictions, dialog semantics
+  and labels, bilingual accessible labels and Escape behavior. Documented the
+  breakpoints, modal constraints, touch contract and contrast audit in
+  `DESIGN.md`.
 
 ### 0.32.0
 

@@ -28,13 +28,13 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 | `--accent` | `#34C796` | Brand green: title, headings, selected tab, hover/focus border, primary accents. |
 | `--cyan` | `#5CC8DA` | Data accent: CPU Cycles value, prices, category names, breadcrumbs, current marker. |
 | `--danger` | `#E8837C` | Destructive confirm state (Reset game second click). |
-| `--star` | `#F2CC60` | Star icon and GitHub hover accent in the title screen footer. |
+| `--star` | `#F2CC60` | Star icon and GitHub hover accent, and the global keyboard focus ring (`2px solid`, offset `2px`). |
 
 ### 2.2 UI Fixed Colors (CSS literals)
 
 | Hex / Value | Use |
 | --- | --- |
-| `#10B981` | Chip/Bank progress fill, location focus outline, active map accent. |
+| `#10B981` | Chip/Bank progress fill and active map accent. |
 | `rgba(16, 185, 129, 0.35)` | Inner inset line on progress fill. |
 | `#7DE6BF` | Hover/focus color for LOCATION path text. |
 | `rgba(7, 10, 14, 0.78)` | Modal backdrop overlay. |
@@ -76,6 +76,23 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Coral/red (`--danger` / explosive tones) = destructive action or blast identity only.
 - Muted (`--muted`) = secondary information; never for primary values.
 - Do not introduce ad-hoc hex values when an existing token fits. Add new tokens to `src/config.ts` or `:root`.
+
+### 2.6 Contrast Audit
+
+All informative UI text meets WCAG AA (at least 4.5:1) against both `--bg` (`#0D1117`) and `--panel` (`#151B24`):
+
+| Color | On `--bg` | On `--panel` |
+| --- | --- | --- |
+| `--text` `#C3CCD8` | 11.67:1 | 10.67:1 |
+| `--muted` `#8490A1` | 5.84:1 | 5.34:1 |
+| `--accent` `#34C796` | 8.79:1 | 8.04:1 |
+| `--cyan` `#5CC8DA` | 9.67:1 | 8.84:1 |
+| `--danger` `#E8837C` | 7.18:1 | 6.56:1 |
+| `--star` `#F2CC60` | 12.24:1 | 11.19:1 |
+| Location hover `#7DE6BF` | 12.57:1 | 11.48:1 |
+| Map active accent `#10B981` | 7.46:1 | 6.82:1 |
+
+The canvas `0` glyph `#64748B` is decorative pixel art and is intentionally left unchanged.
 
 ## 3. Typography and Hierarchy
 
@@ -132,9 +149,12 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - **Help button:** compact panel button showing `?`, same style as the Sound button, with the accessible name from `help.openAria`. It opens the Help modal (4.12).
 - **Language selector:** compact `EN | ES` group (`.language-selector`, `role="group"`) next to the Sound and Help buttons, and mirrored inside the title screen. Two `EN`/`ES` buttons use the same compact panel style as the Sound button (`padding 0 8px`, 2 px border) with `4px` gap. The active button uses accent text and border (`aria-pressed="true"`); inactive stays muted. Keep the pressed state exposed for screen readers.
 - **Reset button:** single-column centered. Confirm state adds `.confirm` (`--danger` text and border).
-- **Location card button:** looks like content, not a framed button; full-width transparent button, hover/focus turns path to `#7DE6BF`, focus shows `1px solid #10B981` outline with offset.
+- **Keyboard focus:** every focusable `button`, `a` and `input` shows `outline: 2px solid var(--star)` with `outline-offset: 2px` on `:focus-visible`; pointer clicks do not show the ring. Component accent/cyan border highlights on hover/focus are kept.
+- **Touch targets:** at `max-width: 600px`, tabs, shop buttons and dialog action buttons use a minimum height of `40px`.
+- **Location card button:** looks like content, not a framed button; full-width transparent button, hover/focus turns path to `#7DE6BF`, focus uses the global `2px solid var(--star)` ring with a `2px` offset.
 - **Tab buttons:** 2 px border, no shadow, muted text; selected tab uses accent text/border and panel background.
 - **Map close/crumb buttons:** small framed controls; hover/focus use accent/cyan border as appropriate.
+- **Dialog accessibility:** every native `<dialog>` has `role="dialog"`, `aria-modal="true"` and `aria-labelledby`. The RAM map title has `id="map-title"`. Controls with state or icon-only labels expose bilingual `aria-label` values (sound state, map/help/intro/offline close and collect, reboot cancel/confirm, victory reboot/title screen).
 
 ### 4.3 Progress Bars (Current Chip / Current Bank)
 
@@ -170,8 +190,8 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 ### 4.7 Modal (Memory Map)
 
-- Native `<dialog class="memory-map">`.
-- Panel: `width: min(92vw, 880px)`, `max-height: 90vh`, panel bg, 3 px border, `6px 6px 0` shadow.
+- Native `<dialog id="memory-map" class="memory-map">` with `role="dialog"`, `aria-modal="true"` and `aria-labelledby="map-title"`.
+- Panel: `width: min(92vw, 880px)`, `max-width: calc(100vw - 16px)`, `max-height: 92dvh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow.
 - Backdrop: `rgba(7, 10, 14, 0.78)`.
 - Header: title + breadcrumbs + stats left, Close button right.
 - Breadcrumbs: cyan clickable crumbs, current crumb plain text, `>` separator muted.
@@ -182,14 +202,16 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 - Native `<dialog class="intro">`, opened automatically before the first game and on **NEW GAME**. There is no replay button in the title bar.
 - Centering: the dialog fills the viewport as a transparent grid and centers `.intro-panel` both ways.
-- Panel: `width: min(92vw, 560px)`, panel bg, 3 px border, `6px 6px 0` shadow; backdrop `rgba(7, 10, 14, 0.78)`.
-- Body: 16x16 portrait canvas shown at 128x128 CSS pixels (`image-rendering: pixelated`, smoothing off) beside the dialogue text. On narrow screens the text goes below the portrait.
+- Panel: `width: min(92vw, 560px)`, `max-width: calc(100vw - 16px)`, `max-height: 92dvh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow; backdrop `rgba(7, 10, 14, 0.78)`.
+- Escape is prevented on the first-run intro so it ends through START SYSTEM; later intros (for example from NEW GAME) close on Escape.
+- Body: 16x16 portrait canvas shown at 128x128 CSS pixels (`image-rendering: pixelated`, smoothing off) beside the dialogue text. At `max-width: 900px` the text goes below the portrait.
 - Dialogue: VT323, readable size, fixed minimum height, typed letter by letter. Clicking the panel completes the text. `START SYSTEM` is a full-width accent button with the standard hard shadow.
 - Portrait: `80s_engineer` palette and four 16x16 frames from `src/data/intro_avatar.json`; eyes and mouth animate independently. Reduced motion disables blinking.
 
 ### 4.9 Canvas / In-Game Visuals
 
-- Canvas: logical `960x600` (`8/5`), CSS scaled; `cursor: crosshair`; touch-action `manipulation`.
+- Canvas: logical `960x600` (`8/5`), CSS scaled; `cursor: crosshair`; touch-action `manipulation`, `user-select: none` and transparent tap highlight.
+- Canvas input contract: only a primary left-button `pointerdown` taps (`isPrimary` and `button === 0`); secondary touches are ignored. Only primary mouse movement updates hover. `pointerup`, `pointercancel` and `pointerleave` clear hover, and the canvas context menu is prevented.
 - Bit blocks: raised pixel tile (light top/left, shade bottom/right). `0` is dark slate, `1` is green. Protected bits add steel frame + pips (one pip per health left).
 - Hover target: cyan outline (`hover #06B6D4`).
 - Pulses: 6x6 sprite pixels scaled to radius; normal yellow, blast coral, piercing violet, Cell purple, Chip violet-blue and Bank pink.
@@ -204,7 +226,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 
 - Native `<dialog class="title-screen">`, opened on every launch with the game paused behind it.
 - Centering: the dialog fills the viewport as a transparent grid and centers `.title-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented so the choice is explicit.
-- Panel: `width: min(92vw, 540px)`, panel bg, 3 px border, `6px 6px 0` shadow, centered column.
+- Panel: `width: min(92vw, 540px)`, `max-width: calc(100vw - 16px)`, `max-height: 92dvh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, centered column.
 - Header: small accent badge showing the early access version from `package.json` (`EARLY ACCESS // v{version}` / `ACCESO ANTICIPADO // v{version}` with a 1 px accent border), `36px` accent heading with `3px 3px 0` text shadow, muted subtitle.
 - Record box: bg `--bg`, `2px` border; two rows using the primary value pattern (muted uppercase label + accent value). Shows best RAM as `X / 640.0 KB (Y%)` and the furthest location as `B00 › C14 › CELL 03`.
 - Actions: full-width buttons using the base button style (aria: CONTINUE GAME hidden when no save). CONTINUE GAME is the primary action (accent text, border and `rgba(16, 185, 129, 0.12)` tint). NEW GAME asks for a second click (`.confirm`, `--danger`) only when a save would be erased.
@@ -215,7 +237,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Native `<dialog class="offline">`, opened after CONTINUE GAME when the run earned offline progress, or on returning to a visible tab while the game is running. It fills the viewport as a transparent grid and centers `.offline-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented, so the only way out is COLLECT.
 - Native `<dialog class="reboot">` for the Prestige **Reboot** confirmation, opened from the System tab. It fills the viewport as a transparent grid and centers `.reboot-panel`; backdrop `rgba(7, 10, 14, 0.78)`. The game pauses while open. It lists what resets and what you keep, plus chips earned now, total chips and the new cycle bonus. Escape closes it like Cancel (native close), and only the REBOOT button confirms.
 - System panel (prestige): inside the sidebar tabs. The current BIOS Chips, reboot count and cycle bonus rows are always visible in `--cyan`. Before 64 KB, a muted locked line and a progress bar toward the threshold sit above those rows and the Reboot button stays disabled. After 64 KB, the panel also shows the chips pending from this run and enables the danger-styled REBOOT button.
-- Panel: `width: min(92vw, 480px)`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
+- Panel: `width: min(92vw, 480px)`, `max-width: calc(100vw - 16px)`, `max-height: 92dvh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
 - Header: accent uppercase kicker (`SYSTEM LOG`) and a `28px` accent title with `3px 3px 0` text shadow.
 - Elapsed row: inner card (`--bg` bg, 2 px border); muted uppercase label plus cyan `formatDuration` value such as `2h 15m`. When the 8 hour cap is reached, append `· max time reached` after the value.
 - Stats: three inner rows with the primary value pattern (muted uppercase label + `28px` cyan value) for BITS CLEARED, CELLS CLEARED and CPU CYCLES EARNED.
@@ -225,7 +247,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 4.12 Help Modal
 
 - Native `<dialog class="help">`, opened from the compact `?` button in the title bar. It fills the viewport as a transparent grid and centers `.help-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape closes it like CLOSE.
-- Panel: `width: min(92vw, 560px)`, `max-height: 90vh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
+- Panel: `width: min(92vw, 560px)`, `max-width: calc(100vw - 16px)`, `max-height: 92dvh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
 - Content: a `24px` accent title and five short blocks with cyan uppercase `14px` headings: objective, bits, pulses, architecture tiers (Bit to Cell, Chip and Bank break larger blocks and pay more Cycles), and offline/Reboot. A muted extras line with a top border points to the Location card and the achievements, followed by a full-width accent CLOSE button in the standard hard-shadow style.
 - The game pauses while open and resumes on close only if it was running before. Copy is short and scannable, and follows the active language instantly.
 
@@ -240,7 +262,7 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 ### 4.14 Victory Modal
 
 - Native `<dialog id="victory" class="victory">`, opened when Cell 10,240 is cleared (or after COLLECT when offline progress finished the run). It fills the viewport as a transparent grid and centers `.victory-panel`; backdrop `rgba(7, 10, 14, 0.78)`. Escape is prevented so the completion stays on screen until an action is chosen.
-- Panel: `width: min(92vw, 560px)`, `max-height: 92vh`, `overflow: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
+- Panel: `width: min(92vw, 560px)`, `max-width: calc(100vw - 16px)`, `max-height: 92dvh`, `overflow-y: auto`, panel bg, 3 px border, `6px 6px 0` shadow, no radius.
 - Header: accent uppercase kicker (`SYSTEM COMPLETE`), `28px` accent title (`640.0 / 640 KB CLEARED`) with `3px 3px 0` text shadow, and a cyan uppercase subtitle (`SYSTEM MEMORY LIBERATED`).
 - Portrait dialogue: reuses the intro presentation (`.intro-body`, 128x128 pixelated canvas, `.intro-text` typed letter by letter with the synthesized voice and click-to-complete). The portrait comes from `src/data/intro_avatar.json` and reduced motion disables blinking.
 - Summary: inner rows with the primary value pattern (muted uppercase label + `28px` cyan value) for CELLS CLEARED (`10,240 / 10,240`), BIOS CHIPS (total including pending chips with a pending note such as `35 (+25)`), REBOOTS and CPU CYCLES EARNED (lifetime). Numbers use the active locale formatting.
@@ -281,13 +303,26 @@ Visual guide for **640K Enough**. This document is the strict reference for futu
 - Layout: `20px`, `24px`
 - Prefer reusing these values; avoid one-off spacing unless required by pixel alignment.
 
-### 5.5 Responsive Behavior (`max-width: 700px`)
+### 5.5 Responsive Behavior
+
+All dialogs and the RAM map are capped to `max-width: calc(100vw - 16px)`, `max-height: 92dvh` and `overflow-y: auto`, so no modal overflows the viewport at any width.
+
+At **`max-width: 900px`**:
 
 - App collapses to one column: `title`, `hud`, `screen`, `shop`.
 - Frame and canvas become `width: 100%`.
-- Shop loses sticky/scroll cap (`position: static; max-height: none`).
-- HUD becomes 2 columns (3 rows for 5 cards) to keep labels and bars readable.
-- Spanish text must not overflow at this width: keep the one-line short location path and short tab/button labels so nothing is clipped or hidden.
+- Shop loses sticky/scroll cap (`position: static; max-height: none; overflow-y: visible`).
+- HUD becomes 2 columns; the LOCATION card spans the full row (`grid-column: 1 / -1`).
+- Intro body stacks the portrait above the dialogue text.
+
+At **`max-width: 600px`**:
+
+- Compact layout: `body` padding drops to `8px`; shop, modal and title panels use tighter padding.
+- Bank toast uses a smaller font and padding below the Chip toast; the Chip toast stays below `960px`.
+- Tabs and shop buttons use at least `40px` min height; dialog actions (title, intro, help, offline, reboot, victory) use at least `40px` min height.
+- Title record/action rows, map header, offline/reboot/victory stat rows and reboot actions wrap instead of overflowing; reboot buttons keep a `120px` min width.
+
+Spanish text must not overflow at any of these widths: keep the one-line short location path and short tab/button labels so nothing is clipped or hidden.
 
 ## 6. Implementation Checklist
 

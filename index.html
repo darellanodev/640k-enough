@@ -159,18 +159,18 @@
       </aside>
     </main>
 
-    <dialog id="intro" class="intro" aria-labelledby="intro-title">
+    <dialog id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div class="intro-panel">
         <p id="intro-title" class="intro-title" data-i18n="intro.title">System Intro</p>
         <div class="intro-body">
           <canvas id="intro-avatar" class="intro-avatar" width="16" height="16" role="img" aria-label="Pixel portrait of an 80s engineer" data-i18n-aria="intro.avatarAria"></canvas>
           <p id="intro-text" class="intro-text" aria-live="polite"></p>
         </div>
-        <button type="button" id="intro-start" class="intro-start" data-i18n="intro.start">START SYSTEM</button>
+        <button type="button" id="intro-start" class="intro-start" aria-label="Start the game" data-i18n-aria="intro.startAria" data-i18n="intro.start">START SYSTEM</button>
       </div>
     </dialog>
 
-    <dialog id="help" class="help" aria-labelledby="help-title">
+    <dialog id="help" class="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
       <div class="help-panel">
         <h2 id="help-title" class="help-title" data-i18n="help.title">How to Play</h2>
         <div class="help-block">
@@ -194,24 +194,24 @@
           <p data-i18n="help.progress">Progress continues while you are away. Clear 64 KB to Reboot and earn BIOS Chips: each one adds +4% CPU Cycles forever.</p>
         </div>
         <p class="help-extra" data-i18n="help.extras">The LOCATION card opens the 640K RAM Map. Achievements live in the sidebar.</p>
-        <button type="button" id="help-close" class="help-close" data-i18n="help.close">CLOSE</button>
+        <button type="button" id="help-close" class="help-close" aria-label="Close help" data-i18n-aria="help.closeAria" data-i18n="help.close">CLOSE</button>
       </div>
     </dialog>
 
-    <dialog id="memory-map" class="memory-map">
+    <dialog id="memory-map" class="memory-map" role="dialog" aria-modal="true" aria-labelledby="map-title">
       <div class="memory-map-head">
         <div>
-          <p class="map-title" data-i18n="map.title">640K RAM Map</p>
+          <p id="map-title" class="map-title" data-i18n="map.title">640K RAM Map</p>
           <nav id="map-breadcrumbs" class="map-breadcrumbs" aria-label="Memory map location" data-i18n-aria="map.breadcrumbsAria"></nav>
           <p class="map-stats" id="map-stats"></p>
         </div>
-        <button type="button" id="map-close" class="map-close" data-i18n="map.close">Close</button>
+        <button type="button" id="map-close" class="map-close" aria-label="Close memory map" data-i18n-aria="map.closeAria" data-i18n="map.close">Close</button>
       </div>
       <div id="map-viewport" class="map-viewport"></div>
       <p class="map-hint" id="map-hint" data-i18n="map.hint">Left-click to zoom in. Right-click to zoom out. Click the active Cell to return to play.</p>
     </dialog>
 
-    <dialog id="title-screen" class="title-screen" aria-labelledby="title-screen-heading">
+    <dialog id="title-screen" class="title-screen" role="dialog" aria-modal="true" aria-labelledby="title-screen-heading">
       <div class="title-panel">
         <span class="title-badge" id="title-badge" data-i18n="title.badge">EARLY ACCESS // DEV</span>
         <h2 id="title-screen-heading" class="title-heading" data-i18n="title.heading">640K ENOUGH</h2>
@@ -254,7 +254,7 @@
       </div>
     </dialog>
 
-    <dialog id="offline" class="offline" aria-labelledby="offline-title">
+    <dialog id="offline" class="offline" role="dialog" aria-modal="true" aria-labelledby="offline-title">
       <div class="offline-panel">
         <p class="offline-kicker" data-i18n="offline.kicker">SYSTEM LOG</p>
         <h2 id="offline-title" class="offline-title" data-i18n="offline.title">WHILE YOU WERE OUT</h2>
@@ -276,11 +276,11 @@
             <span id="offline-cycles" class="offline-value">0</span>
           </div>
         </div>
-        <button type="button" id="offline-collect" class="offline-collect" data-i18n="offline.collect">COLLECT</button>
+        <button type="button" id="offline-collect" class="offline-collect" aria-label="Collect offline progress" data-i18n-aria="offline.collectAria" data-i18n="offline.collect">COLLECT</button>
       </div>
     </dialog>
 
-    <dialog id="reboot-dialog" class="reboot" aria-labelledby="reboot-title">
+    <dialog id="reboot-dialog" class="reboot" role="dialog" aria-modal="true" aria-labelledby="reboot-title">
       <div class="reboot-panel">
         <h2 id="reboot-title" class="reboot-title" data-i18n="prestige.dialogTitle">REBOOT SYSTEM?</h2>
         <p class="reboot-heading" data-i18n="prestige.resetsHeading">The run resets:</p>
@@ -312,13 +312,13 @@
           </div>
         </div>
         <div class="reboot-actions">
-          <button type="button" id="reboot-cancel" class="reboot-cancel" data-i18n="prestige.cancel">CANCEL</button>
-          <button type="button" id="reboot-confirm" class="reboot-confirm" data-i18n="prestige.confirm">REBOOT</button>
+          <button type="button" id="reboot-cancel" class="reboot-cancel" aria-label="Cancel reboot" data-i18n-aria="prestige.cancelAria" data-i18n="prestige.cancel">CANCEL</button>
+          <button type="button" id="reboot-confirm" class="reboot-confirm" aria-label="Confirm reboot" data-i18n-aria="prestige.confirmAria" data-i18n="prestige.confirm">REBOOT</button>
         </div>
       </div>
     </dialog>
 
-    <dialog id="victory" class="victory" aria-labelledby="victory-heading">
+    <dialog id="victory" class="victory" role="dialog" aria-modal="true" aria-labelledby="victory-heading">
       <div class="victory-panel">
         <p class="victory-kicker" data-i18n="victory.kicker">SYSTEM COMPLETE</p>
         <h2 id="victory-heading" class="victory-title" data-i18n="victory.title">640.0 / 640 KB CLEARED</h2>
@@ -346,8 +346,8 @@
           </div>
         </div>
         <div class="victory-actions">
-          <button type="button" id="victory-reboot" class="victory-reboot" data-i18n="victory.reboot">REBOOT SYSTEM</button>
-          <button type="button" id="victory-title" class="victory-title-button" data-i18n="victory.titleScreen">TITLE SCREEN</button>
+          <button type="button" id="victory-reboot" class="victory-reboot" aria-label="Reboot system" data-i18n-aria="victory.rebootAria" data-i18n="victory.reboot">REBOOT SYSTEM</button>
+          <button type="button" id="victory-title" class="victory-title-button" aria-label="Return to title screen" data-i18n-aria="victory.titleScreenAria" data-i18n="victory.titleScreen">TITLE SCREEN</button>
         </div>
       </div>
     </dialog>

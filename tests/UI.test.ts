@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import indexHtml from '../index.html?raw';
 import type { AchievementItem } from '../src/Achievements.js';
-import type { ArchitectureCardState, HudState } from '../src/types.js';
+import type { ArchitectureCardState, HudState, MapData } from '../src/types.js';
 
 class FakeClassList {
   private values = new Set<string>();
@@ -898,6 +899,170 @@ describe('UI victory modal', () => {
 
     expect(continued).toBe(1);
     expect(newGames).toBe(0);
+  });
+});
+
+describe('UI accessibility and dialog Escape behavior', () => {
+  it('marks every native dialog as a labeled modal and names the RAM map title', () => {
+    const dialogs = indexHtml.match(/<dialog\b[^>]*>/g) ?? [];
+    expect(dialogs).toHaveLength(7);
+    for (const dialog of dialogs) {
+      expect(dialog).toContain('role="dialog"');
+      expect(dialog).toContain('aria-modal="true"');
+      expect(dialog).toMatch(/aria-labelledby="[^"]+"/);
+    }
+    expect(indexHtml).toContain('id="map-title"');
+    expect(indexHtml).toMatch(/<dialog\b[^>]*id="memory-map"[^>]*aria-labelledby="map-title"/);
+  });
+
+  it('syncs the sound button label with mute state and language', async () => {
+    const { UI } = await import('../src/UI.js');
+    const i18n = await import('../src/i18n.js');
+    const ui = new UI() as unknown as {
+      bindSound: (muted: boolean, onToggle: () => boolean) => void;
+      applyLanguage: (locale: 'en' | 'es') => void;
+    };
+    const sound = document.getElementById('sound-button') as unknown as FakeElement;
+    let muted = false;
+    ui.bindSound(muted, () => {
+      muted = !muted;
+      return muted;
+    });
+
+    expect(sound.getAttribute('aria-label')).toBe('Sound on. Mute sound.');
+    sound.dispatch('click');
+    expect(muted).toBe(true);
+    expect(sound.getAttribute('aria-label')).toBe('Sound off. Turn sound on.');
+
+    i18n.setLocale('es');
+    ui.applyLanguage('es');
+    expect(sound.getAttribute('aria-label')).toBe('Sonido desactivado. Activar sonido.');
+    i18n.setLocale('en');
+    ui.applyLanguage('en');
+  });
+
+  it('blocks Escape on title, offline and first-run intro dialogs', async () => {
+    const globals = globalThis as unknown as {
+      window?: unknown;
+      requestAnimationFrame?: unknown;
+    };
+    const previousWindow = globals.window;
+    const previousRaf = globals.requestAnimationFrame;
+    globals.window = { matchMedia: () => ({ matches: false }) };
+    globals.requestAnimationFrame = () => 0;
+    try {
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        bindTitleScreen: (onContinue: () => void, onNewGame: () => void) => void;
+        openTitleScreen: (hasSave: boolean, record: null) => void;
+        bindOffline: (onCollect: () => void) => void;
+        openOffline: (result: {
+          appliedSeconds: number;
+          bitsCleared: number;
+          sectorsCleared: number;
+          cyclesEarned: number;
+          capped: boolean;
+        }) => void;
+        bindIntro: (
+          onOpen: () => void,
+          onStart: () => void,
+          onClose: () => void,
+          onVoice: () => void,
+        ) => void;
+        openIntro: (firstRun: boolean) => void;
+        titleScreenDialog: FakeElement;
+        offlineDialog: FakeElement;
+        introDialog: FakeElement;
+      };
+
+      ui.bindTitleScreen(() => {}, () => {});
+      ui.openTitleScreen(false, null);
+      let prevented = false;
+      ui.titleScreenDialog.dispatch('cancel', {
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      expect(prevented).toBe(true);
+      expect(ui.titleScreenDialog.open).toBe(true);
+      ui.titleScreenDialog.close();
+
+      ui.bindOffline(() => {});
+      ui.openOffline({ appliedSeconds: 1, bitsCleared: 2, sectorsCleared: 3, cyclesEarned: 4, capped: false });
+      prevented = false;
+      ui.offlineDialog.dispatch('cancel', {
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      expect(prevented).toBe(true);
+      expect(ui.offlineDialog.open).toBe(true);
+      ui.offlineDialog.close();
+
+      ui.bindIntro(() => {}, () => {}, () => {}, () => {});
+      ui.openIntro(true);
+      prevented = false;
+      ui.introDialog.dispatch('cancel', {
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      expect(prevented).toBe(true);
+      expect(ui.introDialog.open).toBe(true);
+      ui.introDialog.close();
+
+      ui.openIntro(false);
+      prevented = false;
+      ui.introDialog.dispatch('cancel', {
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      expect(prevented).toBe(false);
+      ui.introDialog.close();
+    } finally {
+      globals.window = previousWindow;
+      globals.requestAnimationFrame = previousRaf;
+    }
+  });
+
+  it('allows Escape on help, map and reboot dialogs', async () => {
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      bindHelp: (onOpen: () => void, onClose: () => void) => void;
+      openHelp: () => void;
+      bindMemoryMap: (getData: () => MapData, onOpen: () => void, onClose: () => void) => void;
+      bindPrestige: (callbacks: { onRequest: () => void; onConfirm: () => void; onCancel: () => void }) => void;
+      openRebootDialog: (preview: { pendingChips: number; totalPoints: number; nextMultiplier: number }) => void;
+      helpDialog: FakeElement;
+      memoryMapDialog: FakeElement;
+      rebootDialog: FakeElement;
+    };
+
+    const checkAllowed = (dialog: FakeElement): void => {
+      let prevented = false;
+      dialog.dispatch('cancel', {
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
+      expect(prevented).toBe(false);
+    };
+
+    ui.bindHelp(() => {}, () => {});
+    ui.openHelp();
+    checkAllowed(ui.helpDialog);
+    ui.helpDialog.close();
+
+    ui.bindMemoryMap(() => ({ currentIndex: 0 }) as unknown as MapData, () => {}, () => {});
+    ui.memoryMapDialog.open = true;
+    checkAllowed(ui.memoryMapDialog);
+    ui.memoryMapDialog.close();
+
+    ui.bindPrestige({ onRequest: () => {}, onConfirm: () => {}, onCancel: () => {} });
+    ui.openRebootDialog({ pendingChips: 1, totalPoints: 2, nextMultiplier: 1.1 });
+    checkAllowed(ui.rebootDialog);
+    ui.rebootDialog.close();
   });
 });
 

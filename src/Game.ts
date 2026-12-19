@@ -1347,15 +1347,22 @@ export class Game {
 
   bindInput(): void {
     this.canvas.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0) return;
       const { x, y } = this.toCanvasPoint(event);
       this.clickAt(x, y);
     });
     this.canvas.addEventListener('pointermove', (event) => {
+      if (!event.isPrimary || event.pointerType !== 'mouse') return;
       this.pointer = this.toCanvasPoint(event);
     });
-    this.canvas.addEventListener('pointerleave', () => {
+    const clearPointer = (): void => {
       this.pointer = null;
+    };
+    this.canvas.addEventListener('pointerup', clearPointer);
+    this.canvas.addEventListener('pointercancel', clearPointer);
+    this.canvas.addEventListener('pointerleave', clearPointer);
+    this.canvas.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
     });
   }
 

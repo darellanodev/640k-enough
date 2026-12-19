@@ -412,6 +412,7 @@ export class UI {
     const show = (isMuted: boolean): void => {
       this.muted = isMuted;
       button.textContent = isMuted ? messages().header.soundOff : messages().header.soundOn;
+      button.setAttribute('aria-label', isMuted ? messages().header.soundOffAria : messages().header.soundOnAria);
       button.setAttribute('aria-pressed', String(!isMuted));
     };
     this.soundShow = show;

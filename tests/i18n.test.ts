@@ -142,6 +142,36 @@ describe('translation catalog', () => {
   });
 });
 
+describe('accessible labels', () => {
+  it('provides English and Spanish labels for dialog controls and sound state', () => {
+    setLocale('en');
+    const en = messages();
+    expect(en.header.soundOnAria).toBe('Sound on. Mute sound.');
+    expect(en.header.soundOffAria).toBe('Sound off. Turn sound on.');
+    expect(en.map.closeAria).toBe('Close memory map');
+    expect(en.intro.startAria).toBe('Start the game');
+    expect(en.help.closeAria).toBe('Close help');
+    expect(en.offline.collectAria).toBe('Collect offline progress');
+    expect(en.prestige.cancelAria).toBe('Cancel reboot');
+    expect(en.prestige.confirmAria).toBe('Confirm reboot');
+    expect(en.victory.rebootAria).toBe('Reboot the system');
+    expect(en.victory.titleScreenAria).toBe('Return to title screen');
+
+    setLocale('es');
+    const es = messages();
+    expect(es.header.soundOnAria).toBe('Sonido activado. Silenciar sonido.');
+    expect(es.header.soundOffAria).toBe('Sonido desactivado. Activar sonido.');
+    expect(es.map.closeAria).toBe('Cerrar mapa de memoria');
+    expect(es.intro.startAria).toBe('Empezar la partida');
+    expect(es.help.closeAria).toBe('Cerrar ayuda');
+    expect(es.offline.collectAria).toBe('Recoger progreso sin conexión');
+    expect(es.prestige.cancelAria).toBe('Cancelar reinicio');
+    expect(es.prestige.confirmAria).toBe('Confirmar reinicio');
+    expect(es.victory.rebootAria).toBe('Reiniciar el sistema');
+    expect(es.victory.titleScreenAria).toBe('Volver a la pantalla de título');
+  });
+});
+
 describe('interpolate', () => {
   it('replaces placeholders', () => {
     expect(interpolate('B{bank} › C{chip} › CELL {cell}', { bank: '00', chip: '01', cell: '02' })).toBe(

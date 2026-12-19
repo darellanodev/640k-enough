@@ -1141,3 +1141,56 @@ describe('segmented unit rewards and architecture clicks', () => {
     }
   });
 });
+
+describe('canvas pointer input', () => {
+  // Fake canvas that records listeners so input events can be dispatched.
+  function makeInputCanvas(): {
+    canvas: HTMLCanvasElement;
+    dispatch: (type: string, event: Record<string, unknown>) => unknown;
+  } {
+    const listeners = new Map<string, (event: Record<string, unknown>) => void>();
+    const base = makeCanvas() as unknown as Record<string, unknown>;
+    base.clientHeight = 600;
+    base.addEventListener = (type: string, listener: (event: Record<string, unknown>) => void): void => {
+      listeners.set(type, listener);
+    };
+    return {
+      canvas: base as unknown as HTMLCanvasElement,
+      dispatch: (type, event) => listeners.get(type)?.(event),
+    };
+  }
+
+  it('accepts only primary left-button taps, mouse hover and clears on end', () => {
+    const { canvas, dispatch } = makeInputCanvas();
+    const game = new Game(canvas, () => {}, () => {});
+    const clicks: Array<{ x: number; y: number }> = [];
+    game.clickAt = (x, y) => {
+      clicks.push({ x, y });
+    };
+
+    dispatch('pointerdown', { isPrimary: true, button: 0, clientX: 40, clientY: 60 });
+    dispatch('pointerdown', { isPrimary: false, button: 0, clientX: 80, clientY: 90 });
+    dispatch('pointerdown', { isPrimary: true, button: 2, clientX: 100, clientY: 120 });
+    expect(clicks).toEqual([{ x: 60, y: 60 }]);
+
+    dispatch('pointermove', { isPrimary: true, pointerType: 'mouse', clientX: 30, clientY: 50 });
+    expect(game.pointer).toEqual({ x: 45, y: 50 });
+    dispatch('pointermove', { isPrimary: true, pointerType: 'touch', clientX: 60, clientY: 70 });
+    dispatch('pointermove', { isPrimary: false, pointerType: 'mouse', clientX: 90, clientY: 110 });
+    expect(game.pointer).toEqual({ x: 45, y: 50 });
+
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      dispatch('pointermove', { isPrimary: true, pointerType: 'mouse', clientX: 30, clientY: 50 });
+      dispatch(type, {});
+      expect(game.pointer).toBeNull();
+    }
+
+    let prevented = false;
+    dispatch('contextmenu', {
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+    expect(prevented).toBe(true);
+  });
+});

@@ -16,6 +16,8 @@ const en = {
     tagline: '"640K ought to be enough for anybody." Free every bit.',
     soundOn: 'Sound: On',
     soundOff: 'Sound: Off',
+    soundOnAria: 'Sound on. Mute sound.',
+    soundOffAria: 'Sound off. Turn sound on.',
   },
   language: {
     group: 'Language',
@@ -166,6 +168,7 @@ const en = {
     title: '640K RAM Map',
     breadcrumbsAria: 'Memory map location',
     close: 'Close',
+    closeAria: 'Close memory map',
     hint: 'Left-click to zoom in. Right-click to zoom out. Click the active Cell to return to play.',
     system: 'System',
     banks: 'Banks',
@@ -182,6 +185,7 @@ const en = {
   intro: {
     title: 'System Intro',
     start: 'START SYSTEM',
+    startAria: 'Start the game',
     avatarAria: 'Pixel portrait of an 80s engineer',
     text: "In 1981, 64 KB was standard, and 640 KB felt like magic. The rumor says: '640K ought to be enough for anybody.' Well, it wasn't. Prove them wrong and wipe every last bit of this 640 KB memory!",
   },
@@ -189,6 +193,7 @@ const en = {
     openAria: 'Open help',
     title: 'How to Play',
     close: 'CLOSE',
+    closeAria: 'Close help',
     objectiveTitle: 'OBJECTIVE',
     objective: 'Clear all 640 KB of memory across 10,240 cells.',
     bitsTitle: 'BITS',
@@ -225,6 +230,7 @@ const en = {
     sectors: 'CELLS CLEARED',
     cycles: 'CPU CYCLES EARNED',
     collect: 'COLLECT',
+    collectAria: 'Collect offline progress',
   },
   prestige: {
     tab: 'System',
@@ -253,6 +259,8 @@ const en = {
     newMultiplier: 'NEW CYCLE BONUS',
     cancel: 'CANCEL',
     confirm: 'REBOOT',
+    cancelAria: 'Cancel reboot',
+    confirmAria: 'Confirm reboot',
   },
   victory: {
     kicker: 'SYSTEM COMPLETE',
@@ -268,6 +276,8 @@ const en = {
     cycles: 'CPU CYCLES EARNED',
     reboot: 'REBOOT SYSTEM',
     titleScreen: 'TITLE SCREEN',
+    rebootAria: 'Reboot the system',
+    titleScreenAria: 'Return to title screen',
   },
   chipToast: {
     header: '1 KB CLEARED',
@@ -312,6 +322,8 @@ const es: Messages = {
     tagline: '«640K deberían ser suficientes para cualquiera.» Libera cada bit.',
     soundOn: 'Sonido: Sí',
     soundOff: 'Sonido: No',
+    soundOnAria: 'Sonido activado. Silenciar sonido.',
+    soundOffAria: 'Sonido desactivado. Activar sonido.',
   },
   language: {
     group: 'Idioma',
@@ -462,6 +474,7 @@ const es: Messages = {
     title: 'Mapa de RAM de 640K',
     breadcrumbsAria: 'Ubicación en el mapa de memoria',
     close: 'Cerrar',
+    closeAria: 'Cerrar mapa de memoria',
     hint: 'Clic izquierdo para acercar. Clic derecho para alejar. Haz clic en la Celda activa para volver al juego.',
     system: 'Sistema',
     banks: 'Bancos',
@@ -478,6 +491,7 @@ const es: Messages = {
   intro: {
     title: 'Introducción del sistema',
     start: 'INICIAR SISTEMA',
+    startAria: 'Empezar la partida',
     avatarAria: 'Retrato pixelado de un ingeniero de los 80',
     text: 'En 1981, 64 KB era lo normal y 640 KB parecía magia. Dicen que alguien dijo: «640K deberían ser suficientes para cualquiera». Pues no lo fueron. ¡Demuéstrales que se equivocaban y borra hasta el último bit de esta memoria de 640 KB!',
   },
@@ -485,6 +499,7 @@ const es: Messages = {
     openAria: 'Abrir ayuda',
     title: 'Cómo jugar',
     close: 'CERRAR',
+    closeAria: 'Cerrar ayuda',
     objectiveTitle: 'OBJETIVO',
     objective: 'Libera los 640 KB de memoria en 10.240 celdas.',
     bitsTitle: 'BITS',
@@ -521,6 +536,7 @@ const es: Messages = {
     sectors: 'CELDAS COMPLETADAS',
     cycles: 'CICLOS DE CPU GANADOS',
     collect: 'RECOGER',
+    collectAria: 'Recoger progreso sin conexión',
   },
   prestige: {
     tab: 'Sistema',
@@ -549,6 +565,8 @@ const es: Messages = {
     newMultiplier: 'NUEVO BONUS DE CICLOS',
     cancel: 'CANCELAR',
     confirm: 'REBOOT DEL SISTEMA',
+    cancelAria: 'Cancelar reinicio',
+    confirmAria: 'Confirmar reinicio',
   },
   victory: {
     kicker: 'SISTEMA COMPLETADO',
@@ -564,6 +582,8 @@ const es: Messages = {
     cycles: 'CICLOS DE CPU GANADOS',
     reboot: 'REBOOT DEL SISTEMA',
     titleScreen: 'PANTALLA DE TÍTULO',
+    rebootAria: 'Reiniciar el sistema',
+    titleScreenAria: 'Volver a la pantalla de título',
   },
   chipToast: {
     header: '1 KB LIBERADO',
