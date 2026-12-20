@@ -75,6 +75,12 @@ export interface BankClearedEvent {
   totalKb: number;
 }
 
+// Data sent when clearing a Cell widens a Bit pulse capacity.
+export interface CapacityExpandedEvent {
+  kind: 'normal' | 'special';
+  limit: number;
+}
+
 // Saved state of one unit on a tier board (Cell, Chip or Bank).
 export interface UnitSaveData {
   offset: number;

@@ -1,5 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ACHIEVEMENTS, TEMPORARY_UPGRADES, UPGRADES } from '../src/config.js';
+import {
+  ACHIEVEMENTS,
+  CAPACITY_TOAST,
+  TEMPORARY_UPGRADES,
+  UPGRADES,
+  getBitPulseCap,
+  getNextBitPulseCapCell,
+  getTemporaryPiercingCap,
+} from '../src/config.js';
 import type { Upgrade, UpgradeId } from '../src/config.js';
 import { Shop } from '../src/Shop.js';
 import type { ShopGame } from '../src/Shop.js';
@@ -173,5 +181,58 @@ describe('Economy save loading', () => {
 
     expect(shop.levels.normalPulseSpeed).toBe(15);
     expect(shop.levels.clickBonus).toBe(12);
+  });
+});
+
+describe('Dynamic Bit pulse caps', () => {
+  it('widens extra pulses by one every two cleared Cells up to 49', () => {
+    expect(getBitPulseCap('extraPulse', 0)).toBe(3);
+    expect(getBitPulseCap('extraPulse', 1)).toBe(3);
+    expect(getBitPulseCap('extraPulse', 2)).toBe(4);
+    expect(getBitPulseCap('extraPulse', 91)).toBe(48);
+    expect(getBitPulseCap('extraPulse', 92)).toBe(49);
+    expect(getBitPulseCap('extraPulse', 10_240)).toBe(49);
+
+    expect(getNextBitPulseCapCell('extraPulse', 0)).toBe(2);
+    expect(getNextBitPulseCapCell('extraPulse', 1)).toBe(2);
+    expect(getNextBitPulseCapCell('extraPulse', 2)).toBe(4);
+    expect(getNextBitPulseCapCell('extraPulse', 90)).toBe(92);
+    expect(getNextBitPulseCapCell('extraPulse', 92)).toBeNull();
+  });
+
+  it('widens blast pulses by one every four cleared Cells up to 5', () => {
+    expect(getBitPulseCap('explosivePulse', 0)).toBe(1);
+    expect(getBitPulseCap('explosivePulse', 3)).toBe(1);
+    expect(getBitPulseCap('explosivePulse', 4)).toBe(2);
+    expect(getBitPulseCap('explosivePulse', 12)).toBe(4);
+    expect(getBitPulseCap('explosivePulse', 16)).toBe(5);
+    expect(getBitPulseCap('explosivePulse', 10_240)).toBe(5);
+
+    expect(getNextBitPulseCapCell('explosivePulse', 0)).toBe(4);
+    expect(getNextBitPulseCapCell('explosivePulse', 3)).toBe(4);
+    expect(getNextBitPulseCapCell('explosivePulse', 4)).toBe(8);
+    expect(getNextBitPulseCapCell('explosivePulse', 12)).toBe(16);
+    expect(getNextBitPulseCapCell('explosivePulse', 16)).toBeNull();
+  });
+
+  it('widens temporary piercing by one every four cleared Cells up to 3', () => {
+    expect(getTemporaryPiercingCap(0)).toBe(1);
+    expect(getTemporaryPiercingCap(3)).toBe(1);
+    expect(getTemporaryPiercingCap(4)).toBe(2);
+    expect(getTemporaryPiercingCap(7)).toBe(2);
+    expect(getTemporaryPiercingCap(8)).toBe(3);
+    expect(getTemporaryPiercingCap(10_240)).toBe(3);
+  });
+
+  it('clamps negative cells and skips uncapped upgrades', () => {
+    expect(getBitPulseCap('extraPulse', -10)).toBe(3);
+    expect(getBitPulseCap('explosivePulse', -10)).toBe(1);
+    expect(getTemporaryPiercingCap(-10)).toBe(1);
+    expect(getBitPulseCap('normalPulseSpeed', 4)).toBeNull();
+    expect(getNextBitPulseCapCell('normalPulseSpeed', 4)).toBeNull();
+  });
+
+  it('exposes the five second capacity toast duration', () => {
+    expect(CAPACITY_TOAST.durationMs).toBe(5000);
   });
 });

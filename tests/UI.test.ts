@@ -129,7 +129,7 @@ function makeDocument() {
     'reboot-multiplier', 'reboot-cancel', 'reboot-confirm',
     'victory', 'victory-avatar', 'victory-text', 'victory-cells', 'victory-chips', 'victory-reboots',
     'victory-cycles', 'victory-reboot', 'victory-title',
-    'bank-toast', 'bank-toast-text',
+    'bank-toast', 'bank-toast-text', 'capacity-toast', 'capacity-toast-text',
   ]) byId(id);
 
   byId('autobuy-piercing').tagName = 'INPUT';
@@ -311,6 +311,76 @@ describe('UI bank cleared banner', () => {
   });
 });
 
+describe('UI capacity expanded toast', () => {
+  beforeAll(() => {
+    (globalThis as unknown as { document: unknown }).document = makeDocument();
+  });
+
+  afterEach(async () => {
+    const { setLocale } = await import('../src/i18n.js');
+    setLocale('en');
+    vi.useRealTimers();
+  });
+
+  it('queues normal then special in one reusable card and auto-hides', async () => {
+    vi.useFakeTimers();
+    try {
+      const { setLocale } = await import('../src/i18n.js');
+      setLocale('en');
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        showCapacityExpanded: (event: { kind: 'normal' | 'special'; limit: number }) => void;
+        capacityToast: FakeElement;
+        capacityToastText: FakeElement;
+      };
+
+      ui.showCapacityExpanded({ kind: 'normal', limit: 4 });
+      expect(ui.capacityToast.classList.contains('capacity-toast-visible')).toBe(true);
+      expect(ui.capacityToastText.textContent).toBe('Capacity expanded to 4 pulses');
+
+      ui.showCapacityExpanded({ kind: 'special', limit: 2 });
+      expect(ui.capacityToastText.textContent).toBe('Capacity expanded to 4 pulses');
+
+      vi.advanceTimersByTime(4999);
+      expect(ui.capacityToast.classList.contains('capacity-toast-visible')).toBe(true);
+      expect(ui.capacityToastText.textContent).toBe('Capacity expanded to 4 pulses');
+      vi.advanceTimersByTime(1);
+      expect(ui.capacityToast.classList.contains('capacity-toast-visible')).toBe(true);
+      expect(ui.capacityToastText.textContent).toBe('Special capacity expanded to 2 pulses');
+
+      vi.advanceTimersByTime(4999);
+      expect(ui.capacityToast.classList.contains('capacity-toast-visible')).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(ui.capacityToast.classList.contains('capacity-toast-visible')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refreshes the active card when the language changes', async () => {
+    vi.useFakeTimers();
+    try {
+      const { setLocale } = await import('../src/i18n.js');
+      setLocale('en');
+      const { UI } = await import('../src/UI.js');
+      const ui = new UI() as unknown as {
+        showCapacityExpanded: (event: { kind: 'normal' | 'special'; limit: number }) => void;
+        applyLanguage: (locale: 'en' | 'es') => void;
+        capacityToastText: FakeElement;
+      };
+
+      ui.showCapacityExpanded({ kind: 'normal', limit: 4 });
+      setLocale('es');
+      ui.applyLanguage('es');
+      expect(ui.capacityToastText.textContent).toBe('Capacidad ampliada a 4 pulsos');
+      setLocale('en');
+      ui.applyLanguage('en');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('UI temporary auto-buy toggle', () => {
   beforeAll(() => {
     (globalThis as unknown as { document: unknown }).document = makeDocument();
@@ -447,6 +517,41 @@ describe('UI shop sections', () => {
     ui.bindTemporaryPiercing(() => {}, () => {});
     expect(ui.temporaryButton.children[0].tagName).toBe('CANVAS');
     expect(ui.temporaryButton.children[0].className).toContain('pulse-icon');
+  });
+
+  it('shows the localized capacity limit on a blocked shop row', async () => {
+    const { setLocale } = await import('../src/i18n.js');
+    setLocale('en');
+    const { UI } = await import('../src/UI.js');
+    const ui = new UI() as unknown as {
+      createShop: (items: never[], onBuy: (id: string) => void) => void;
+      applyLanguage: (locale: 'en' | 'es') => void;
+      shopButtons: Map<string, { button: FakeElement; level: FakeElement }>;
+    };
+    const item = {
+      id: 'extraPulse',
+      group: 'general',
+      name: 'Normal Pulse',
+      description: 'One more Normal Pulse',
+      level: 3,
+      maxed: false,
+      price: 100,
+      affordable: false,
+      cap: 3,
+      capBlocked: true,
+      nextCapCell: 2,
+    } as never;
+
+    ui.createShop([item], () => {});
+    const row = ui.shopButtons.get('extraPulse')!;
+    expect(row.button.disabled).toBe(true);
+    expect(row.level.textContent).toBe('CAP 3/3 · EXPANDS AT CELL 2');
+
+    setLocale('es');
+    ui.applyLanguage('es');
+    expect(row.level.textContent).toBe('LÍMITE 3/3 · SE AMPLÍA EN CELDA 2');
+    setLocale('en');
+    ui.applyLanguage('en');
   });
 });
 

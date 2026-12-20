@@ -7,7 +7,10 @@ import {
   RADIUS_PER_LEVEL,
   SIZE_DAMAGE_PER_LEVEL,
   SPEED_PER_LEVEL,
+  TOTAL_SECTORS,
   UPGRADES,
+  getBitPulseCap,
+  getNextBitPulseCapCell,
 } from './config.js';
 import type { Upgrade, UpgradeGroup, UpgradeId } from './config.js';
 import type { Game } from './Game.js';
@@ -54,6 +57,9 @@ export interface ShopItem {
   maxed: boolean;
   price: number;
   affordable: boolean;
+  cap: number | null;
+  capBlocked: boolean;
+  nextCapCell: number | null;
 }
 
 const TYPE_BY_GROUP: Partial<Record<UpgradeGroup, PulseType>> = {
@@ -160,10 +166,21 @@ export class Shop {
     return this.isGroupUnlocked(upgrade.group);
   }
 
+  private getCellsCleared(): number {
+    return this.game.state.finished ? TOTAL_SECTORS : Math.max(0, this.game.state.sector - 1);
+  }
+
+  private getCap(upgrade: Upgrade): number | null {
+    if (this.game.state.architectureTier !== 'bit') return null;
+    return getBitPulseCap(upgrade.id, this.getCellsCleared());
+  }
+
   // Returns true if the purchase worked.
   buy(id: UpgradeId): boolean {
     const upgrade = UPGRADES.find((item) => item.id === id);
     if (!upgrade || !this.isUpgradeVisible(upgrade) || this.levels[id] >= upgrade.maxLevel) return false;
+    const cap = this.getCap(upgrade);
+    if (cap !== null && this.levels[id] >= cap) return false;
     if (!this.game.spend(this.getPrice(upgrade))) return false;
 
     this.levels[id]++;
@@ -298,6 +315,9 @@ export class Shop {
       const level = this.levels[upgrade.id];
       const maxed = level >= upgrade.maxLevel;
       const price = this.getPrice(upgrade);
+      const cap = this.getCap(upgrade);
+      const capBlocked = cap !== null && !maxed && level >= cap;
+      const nextCapCell = cap === null ? null : getNextBitPulseCapCell(upgrade.id, this.getCellsCleared());
       return {
         id: upgrade.id,
         group: upgrade.group,
@@ -306,7 +326,10 @@ export class Shop {
         level,
         maxed,
         price,
-        affordable: !maxed && this.game.state.cycles >= price,
+        affordable: !maxed && !capBlocked && this.game.state.cycles >= price,
+        cap,
+        capBlocked,
+        nextCapCell,
       };
     });
   }

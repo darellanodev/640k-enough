@@ -40,6 +40,7 @@ const game = new Game(
   () => showVictory(),
   (chip) => ui.showChipCleared(chip),
   (bank) => ui.showBankCleared(bank),
+  (capacity) => ui.showCapacityExpanded(capacity),
 );
 const shop = new Shop(game);
 const prestige = new Prestige();

@@ -31,6 +31,7 @@ import {
   UPGRADES,
   SIZE_DAMAGE_PER_LEVEL,
   UNIT_SEGMENTS,
+  getBitPulseCap,
 } from '../src/config.ts';
 import type { ArchitectureTier, Offset, Upgrade, UpgradeId } from '../src/config.ts';
 
@@ -1095,9 +1096,19 @@ class SimEngine {
       (1 + this.levels[sizeId] * SIZE_DAMAGE_PER_LEVEL);
   }
 
+  getCellsCleared(): number {
+    return this.finished ? TOTAL_SECTORS : Math.max(0, this.sector - 1);
+  }
+
+  getUpgradeCap(id: UpgradeId): number | null {
+    return this.tier === 'bit' ? getBitPulseCap(id, this.getCellsCleared()) : null;
+  }
+
   buyUpgrade(id: UpgradeId): boolean {
     const u = UPGRADES.find((item) => item.id === id);
     if (!u || !this.isUpgradeVisible(u) || this.levels[id] >= u.maxLevel) return false;
+    const cap = this.getUpgradeCap(id);
+    if (cap !== null && this.levels[id] >= cap) return false;
     const price = this.getPrice(u);
     if (this.cycles < price) return false;
     this.cycles -= price;
@@ -1288,6 +1299,8 @@ class SimEngine {
       let bestRatio = 0;
       for (const u of UPGRADES) {
         if (!this.isUpgradeVisible(u) || this.levels[u.id] >= u.maxLevel) continue;
+        const cap = this.getUpgradeCap(u.id);
+        if (cap !== null && this.levels[u.id] >= cap) continue;
         const price = this.getPrice(u);
         if (this.cycles < price) continue;
         const delta = this.estimateUpgradeDeltaDps(u.id);
@@ -1354,7 +1367,10 @@ class SimEngine {
       for (const [idStr, cap] of Object.entries(targets)) {
         const id = idStr as UpgradeId;
         const u = UPGRADES.find((item) => item.id === id);
-        if (!u || !this.isUpgradeVisible(u) || this.levels[id] >= Math.min(cap, u.maxLevel)) continue;
+        if (!u || !this.isUpgradeVisible(u)) continue;
+        const dynamicCap = this.getUpgradeCap(id);
+        const limit = Math.min(cap, u.maxLevel, dynamicCap ?? cap);
+        if (this.levels[id] >= limit) continue;
         const price = this.getPrice(u);
         if (this.cycles < price) continue;
         if (this.tier === 'bank' && this.bitsLeft < TOTAL_BITS * 0.12) continue;
@@ -1507,7 +1523,7 @@ function simulateOneReboot(profile: ProfileKind, rebootKb: number, seeds: number
 const SEEDS = [101, 202, 303];
 const REBOOT_THRESHOLDS = [64, 128, 192, 256];
 
-console.log('=== 640K Enough v0.31.0 Balance Simulation (3 seeds average) ===\n');
+console.log('=== 640K Enough v0.35.0 Balance Simulation (3 seeds average) ===\n');
 
 for (const profile of ['greedy', 'human'] as const) {
   const label = profile === 'greedy' ? 'Greedy Tier-Up Bot (0.05s)' : 'Realistic Human (22s + clicks)';

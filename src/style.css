@@ -373,6 +373,46 @@ input:focus-visible {
   transform: translate(-50%, 0);
 }
 
+.capacity-toast {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(288px, calc(100% - 30px));
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 14px;
+  line-height: 1.25;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.25s ease, transform 0.25s ease, top 0.25s ease;
+}
+
+.capacity-toast.capacity-toast-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#chip-toast.chip-toast-visible ~ #capacity-toast {
+  top: 143px;
+}
+
+.capacity-toast-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border: 2px solid var(--star);
+  box-shadow: inset 0 0 0 2px var(--panel);
+}
+
 .shop {
   grid-area: shop;
   align-self: start;
@@ -1265,7 +1305,8 @@ button.map-card:focus-visible,
 
   .chip-toast,
   .chip-toast-progress-fill,
-  .bank-toast {
+  .bank-toast,
+  .capacity-toast {
     transition: none;
   }
 }

@@ -232,9 +232,25 @@ npm run preview    # serve the production build
 | **0.32.0** (done) | Bank cleared top-center banner and four-note arpeggio for every completed Bank (B00-B08), with localized copy and no Bank confetti |
 | **0.33.0** (done) | Mobile and accessibility polish: primary-touch canvas input, 900px/600px responsive layers, viewport-safe dialogs, dialog semantics and labels, focus ring and contrast audit |
 | **0.34.0** (done) | Dynamic top HUD progress for active architecture tiers, with live tier-grid damage and localized System RAM/Cleared Banks cards |
+| **0.35.0** (done) | Dynamic Bit-tier pulse caps with a retro capacity-expanded toast, and Bank finale rebalance (`pulse.damage` 5,000, `damagePerLevel` 9,000) |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.35.0
+
+- In the Bit tier, Extra Pulse capacity now grows from cleared Cells up to 49
+  (one per two Cells), Blast Pulse up to 5 (one per four Cells), and temporary
+  Piercing up to 3 (one per four Cells, still reset each Cell). Blocked shop
+  rows disable their button and show the cap and next expansion Cell. Old saves
+  keep their levels and pulses until the cap catches up.
+- Completing a Bit Cell that raises a cap shows a reusable retro capacity toast
+  in English and Spanish. Notices queue in order (normal before special), use
+  the safe space below the Chip toast, stay silent, and respect reduced motion.
+- Rebalanced Bank Pulse damage to 5,000 base and 9,000 per level, with prices,
+  Cell, Chip and Bit upgrades unchanged. Updated the simulator and balance
+  analysis.
+- Updated shop copy and tests for the dynamic caps and finale balance.
 
 ### 0.34.0
 

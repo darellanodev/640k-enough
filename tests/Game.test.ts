@@ -18,7 +18,7 @@ import {
   UPGRADES,
 } from '../src/config.js';
 import type { OfflineResult } from '../src/Offline.js';
-import type { ArchitectureCardState, BankClearedEvent, ChipClearedEvent } from '../src/types.js';
+import type { ArchitectureCardState, BankClearedEvent, CapacityExpandedEvent, ChipClearedEvent } from '../src/types.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
 function fakeContext(): CanvasRenderingContext2D {
@@ -129,6 +129,7 @@ describe('temporary piercing pulse', () => {
   it('allows at most three purchases per Cell', () => {
     const game = makeGame();
     fund(game);
+    game.state.sector = 9;
 
     expect(game.buyTemporaryPiercing()).toBe(true);
     expect(game.buyTemporaryPiercing()).toBe(true);
@@ -136,7 +137,28 @@ describe('temporary piercing pulse', () => {
     expect(game.buyTemporaryPiercing()).toBe(false);
     expect(game.piercingPurchasedThisSector).toBe(3);
     expect(game.getTemporaryPiercingItem().count).toBe(3);
+    expect(game.getTemporaryPiercingItem().limit).toBe(3);
     expect(game.getTemporaryPiercingItem().canBuy).toBe(false);
+  });
+
+  it('starts with one Piercing purchase and widens the limit every four cleared Cells', () => {
+    const game = makeGame();
+    fund(game);
+
+    expect(game.getTemporaryPiercingItem().limit).toBe(1);
+    expect(game.buyTemporaryPiercing()).toBe(true);
+    expect(game.buyTemporaryPiercing()).toBe(false);
+
+    game.state.sector = 5;
+    game.piercingPurchasedThisSector = 0;
+    expect(game.getTemporaryPiercingItem().limit).toBe(2);
+    expect(game.buyTemporaryPiercing()).toBe(true);
+    expect(game.buyTemporaryPiercing()).toBe(true);
+    expect(game.buyTemporaryPiercing()).toBe(false);
+
+    game.state.sector = 9;
+    game.piercingPurchasedThisSector = 0;
+    expect(game.getTemporaryPiercingItem().limit).toBe(3);
   });
 
   it('removes temporary pulses but keeps permanent ones on sector advance', () => {
@@ -206,6 +228,42 @@ describe('temporary piercing pulse', () => {
 
     expect(game.upgradeLevels).toEqual(UPGRADES.map(() => 0));
     expect(game.achievements.completed.has('fullSpec')).toBe(false);
+  });
+});
+
+describe('capacity expanded events', () => {
+  it('announces normal then special growth at the end of an active Cell', () => {
+    const events: CapacityExpandedEvent[] = [];
+    const game = new Game(
+      makeCanvas(),
+      () => {},
+      () => {},
+      null,
+      null,
+      null,
+      null,
+      null,
+      (event) => events.push(event),
+    );
+
+    game.state.sector = 4;
+    game.pendingAdvance = true;
+    game.advanceSector();
+
+    expect(events).toEqual([
+      { kind: 'normal', limit: 5 },
+      { kind: 'special', limit: 2 },
+    ]);
+
+    events.length = 0;
+    game.pendingAdvance = true;
+    game.advanceSector();
+    expect(events).toEqual([]);
+
+    game.state.sector = 8;
+    game.pendingAdvance = true;
+    game.advanceSector(false);
+    expect(events).toEqual([]);
   });
 });
 

@@ -275,11 +275,11 @@ export const BANK_ARCHITECTURE = {
   padding: 24,
   pulse: {
     speed: 320,
-    damage: 2_000,
+    damage: 5_000,
     radius: 18,
     maxRadius: 34,
   },
-  damagePerLevel: 3500,
+  damagePerLevel: 9_000,
   speedPerLevel: 0.1,
   radiusPerLevel: 2,
   shield: null,
@@ -405,6 +405,46 @@ export const SPEED_PER_LEVEL = 0.1;
 export const DAMAGE_PER_LEVEL = 1;
 export const RADIUS_PER_LEVEL = 1;
 export const SIZE_DAMAGE_PER_LEVEL = 0.15;
+
+// Dynamic pulse caps for the Bit tier. Each cleared Cell can widen these.
+const BIT_PULSE_CAP_START: Partial<Record<UpgradeId, number>> = {
+  extraPulse: 3,
+  explosivePulse: 1,
+};
+
+const BIT_PULSE_CAP_STEP: Partial<Record<UpgradeId, number>> = {
+  extraPulse: 2,
+  explosivePulse: 4,
+};
+
+function clearedCellCount(cellsCleared: number): number {
+  return Math.max(0, Math.floor(cellsCleared));
+}
+
+export function getBitPulseCap(id: UpgradeId, cellsCleared: number): number | null {
+  const start = BIT_PULSE_CAP_START[id];
+  const step = BIT_PULSE_CAP_STEP[id];
+  if (start === undefined || step === undefined) return null;
+  const upgrade = UPGRADES.find((item) => item.id === id);
+  const maxLevel = upgrade?.maxLevel ?? start;
+  return Math.min(maxLevel, start + Math.floor(clearedCellCount(cellsCleared) / step));
+}
+
+export function getNextBitPulseCapCell(id: UpgradeId, cellsCleared: number): number | null {
+  const step = BIT_PULSE_CAP_STEP[id];
+  if (step === undefined) return null;
+  const cap = getBitPulseCap(id, cellsCleared);
+  const upgrade = UPGRADES.find((item) => item.id === id);
+  if (cap === null || !upgrade || cap >= upgrade.maxLevel) return null;
+  return step * (Math.floor(clearedCellCount(cellsCleared) / step) + 1);
+}
+
+export function getTemporaryPiercingCap(cellsCleared: number): number {
+  return Math.min(
+    TEMPORARY_UPGRADES.piercingPulse.sectorLimit,
+    1 + Math.floor(clearedCellCount(cellsCleared) / 4),
+  );
+}
 
 // Tier clicks deal this fraction of the tier pulse's base damage per click point.
 export const CLICK_ARCHITECTURE_FACTOR = 0.1;
@@ -613,6 +653,10 @@ export const CHIP_TOAST = {
 
 // The Bank banner reuses one element and restarts this timer on each new Bank.
 export const BANK_TOAST = {
+  durationMs: 5000,
+};
+
+export const CAPACITY_TOAST = {
   durationMs: 5000,
 };
 

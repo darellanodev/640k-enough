@@ -130,6 +130,25 @@ Rules that follow from the pillars:
   save and the multiplier stay in sync. DEBUG_MODE is true in the repo for
   testing; set it to false before release.
 
+### Bit pulse caps and capacity toast (0.35.0)
+
+- In the Bit tier, `extraPulse` capacity is
+  `min(49, 3 + floor(cellsCleared / 2))`, `explosivePulse` is
+  `min(5, 1 + floor(cellsCleared / 4))`, and temporary Piercing is
+  `min(3, 1 + floor(cellsCleared / 4))`. `cellsCleared` is the number of
+  finished Cells (`TOTAL_SECTORS` when finished). Later tiers and prices are
+  not capped.
+- Cap helpers live in `config.ts`. `Shop.buy`,
+  `Game.canBuyTemporaryPiercing` and `Game.buyTemporaryPiercing` enforce the
+  limits. Old saves keep levels and pulses above a cap, but cannot buy more
+  until the cap catches up.
+- `Game` reports `CapacityExpandedEvent` through optional
+  `onCapacityExpanded` only during active Bit play when a Cell completion
+  raises a cap (normal before special). `UI.ts` queues notices FIFO in one
+  reusable `#capacity-toast` below a visible Chip toast. `CAPACITY_TOAST` sets
+  the duration at 5 seconds; the toast is silent, localized and respects
+  reduced motion.
+
 ### Pulse types
 
 - `Pulse.type` is `normal`, `explosive` (shown as "Blast Pulse") or `piercing`.

@@ -17,6 +17,7 @@ import type { OfflineInput, OfflinePulse, OfflineResult } from './Offline.js';
 import type {
   ArchitectureCardState,
   BankClearedEvent,
+  CapacityExpandedEvent,
   ChipClearedEvent,
   GameState,
   HudState,
@@ -52,6 +53,8 @@ import {
   PRESTIGE,
   DEBUG,
   DEBUG_MODE,
+  getBitPulseCap,
+  getTemporaryPiercingCap,
 } from './config.js';
 import type { AchievementDefinition, ArchitectureTier, SoundName, TipId } from './config.js';
 import { messages, interpolate, formatNumber } from './i18n.js';
@@ -83,6 +86,7 @@ export class Game {
   onVictory: (() => void) | null;
   onChipCleared: ((event: ChipClearedEvent) => void) | null;
   onBankCleared: ((event: BankClearedEvent) => void) | null;
+  onCapacityExpanded: ((event: CapacityExpandedEvent) => void) | null;
   victoryNotified = false;
 
   state: GameState = {
@@ -161,6 +165,7 @@ export class Game {
     onVictory: (() => void) | null = null,
     onChipCleared: ((event: ChipClearedEvent) => void) | null = null,
     onBankCleared: ((event: BankClearedEvent) => void) | null = null,
+    onCapacityExpanded: ((event: CapacityExpandedEvent) => void) | null = null,
   ) {
     this.canvas = canvas;
     this.ctx = get2d(canvas);
@@ -171,6 +176,7 @@ export class Game {
     this.onVictory = onVictory;
     this.onChipCleared = onChipCleared;
     this.onBankCleared = onBankCleared;
+    this.onCapacityExpanded = onCapacityExpanded;
 
     this.bindInput();
     this.resize();
@@ -1004,14 +1010,19 @@ export class Game {
     return Math.floor(upgrade.basePrice * upgrade.growth ** this.piercingPurchasedThisSector);
   }
 
+  private getCellsCleared(): number {
+    return this.state.finished ? TOTAL_SECTORS : Math.max(0, this.state.sector - 1);
+  }
+
   canBuyTemporaryPiercing(): boolean {
-    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
-    return this.piercingPurchasedThisSector < upgrade.sectorLimit && this.state.cycles >= this.getTemporaryPiercingPrice();
+    return (
+      this.piercingPurchasedThisSector < getTemporaryPiercingCap(this.getCellsCleared()) &&
+      this.state.cycles >= this.getTemporaryPiercingPrice()
+    );
   }
 
   buyTemporaryPiercing(): boolean {
-    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
-    if (this.piercingPurchasedThisSector >= upgrade.sectorLimit) return false;
+    if (this.piercingPurchasedThisSector >= getTemporaryPiercingCap(this.getCellsCleared())) return false;
     if (!this.spend(this.getTemporaryPiercingPrice())) return false;
     this.piercingPurchasedThisSector++;
     this.piercingUnlocked = true;
@@ -1022,17 +1033,17 @@ export class Game {
   }
 
   getTemporaryPiercingItem(): TemporaryPiercingItem {
-    const upgrade = TEMPORARY_UPGRADES.piercingPulse;
     const text = messages().temporaries.piercingPulse;
     const price = this.getTemporaryPiercingPrice();
-    const maxed = this.piercingPurchasedThisSector >= upgrade.sectorLimit;
+    const limit = getTemporaryPiercingCap(this.getCellsCleared());
+    const maxed = this.piercingPurchasedThisSector >= limit;
     const affordable = !maxed && this.state.cycles >= price;
     return {
       name: text.name,
       description: text.description,
       price,
       count: this.piercingPurchasedThisSector,
-      limit: upgrade.sectorLimit,
+      limit,
       affordable,
       canBuy: affordable,
     };
@@ -1120,12 +1131,29 @@ export class Game {
     this.stateChanged = true;
   }
 
+  private notifyCapacityExpanded(cellsBefore: number): void {
+    if (!this.onCapacityExpanded) return;
+    const cellsAfter = this.getCellsCleared();
+    if (cellsAfter <= cellsBefore) return;
+    const normalBefore = getBitPulseCap('extraPulse', cellsBefore) ?? 0;
+    const normalAfter = getBitPulseCap('extraPulse', cellsAfter) ?? 0;
+    if (normalAfter > normalBefore) {
+      this.onCapacityExpanded({ kind: 'normal', limit: normalAfter });
+    }
+    const specialBefore = getBitPulseCap('explosivePulse', cellsBefore) ?? 0;
+    const specialAfter = getBitPulseCap('explosivePulse', cellsAfter) ?? 0;
+    if (specialAfter > specialBefore) {
+      this.onCapacityExpanded({ kind: 'special', limit: specialAfter });
+    }
+  }
+
   advanceSector(announceChip = true): void {
     if (!this.pendingAdvance || this.state.finished) return;
     if (this.state.architectureTier !== 'bit') {
       this.advanceTierBoard(announceChip);
       return;
     }
+    const cellsBefore = this.getCellsCleared();
     this.pendingAdvance = false;
     this.onSound('sector');
     if (announceChip && this.state.sector % MAP.cellsPerChip === 0 && this.state.sector < TOTAL_SECTORS) {
@@ -1150,6 +1178,7 @@ export class Game {
     this.checkArchitectureUnlocks();
     if (this.state.finished) this.notifyVictory();
     this.checkTips();
+    if (announceChip) this.notifyCapacityExpanded(cellsBefore);
     this.stateChanged = true;
   }
 

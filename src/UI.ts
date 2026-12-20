@@ -2,6 +2,7 @@ import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_SETTINGS,
   BANK_TOAST,
+  CAPACITY_TOAST,
   CHIP_TOAST,
   DEBUG_MODE,
   MAP,
@@ -25,6 +26,7 @@ import type { BestRecord } from './Save.js';
 import type {
   ArchitectureCardState,
   BankClearedEvent,
+  CapacityExpandedEvent,
   ChipClearedEvent,
   HudState,
   MapData,
@@ -274,6 +276,11 @@ export class UI {
   bankToastText = byId('bank-toast-text');
   activeBankToast: BankClearedEvent | null = null;
   bankToastTimer: ReturnType<typeof setTimeout> | null = null;
+  capacityToast = byId('capacity-toast');
+  capacityToastText = byId('capacity-toast-text');
+  activeCapacityToast: CapacityExpandedEvent | null = null;
+  capacityToastQueue: CapacityExpandedEvent[] = [];
+  capacityToastTimer: ReturnType<typeof setTimeout> | null = null;
   tipContainer = byId('tip-container');
   tipQueue: TipId[] = [];
   visibleTip: HTMLElement | null = null;
@@ -396,6 +403,7 @@ export class UI {
     if (this.lastPrestigePreview && this.rebootDialog.open) this.fillRebootDialog(this.lastPrestigePreview);
     if (this.activeChipToast) this.renderChipToast(this.activeChipToast);
     if (this.activeBankToast) this.renderBankToast(this.activeBankToast);
+    if (this.activeCapacityToast) this.renderCapacityToast(this.activeCapacityToast);
   }
 
   // Re-translate the tip currently on screen (if any) without closing it.
@@ -1320,7 +1328,14 @@ export class UI {
       if (!row) continue;
       const { button, level, price } = row;
       button.disabled = !item.affordable;
-      level.textContent = interpolate(messages().shop.level, { level: item.level });
+      level.textContent =
+        item.capBlocked && item.cap !== null
+          ? interpolate(messages().shop.capBlocked, {
+              level: item.level,
+              cap: item.cap,
+              cell: item.nextCapCell ?? 0,
+            })
+          : interpolate(messages().shop.level, { level: item.level });
       price.textContent = item.maxed ? messages().shop.max : formatNumber(item.price);
     }
   }
@@ -1494,6 +1509,32 @@ export class UI {
   renderBankToast(event: BankClearedEvent): void {
     this.bankToastText.textContent = interpolate(messages().bankToast.text, {
       bank: pad2(event.bank),
+    });
+  }
+
+  showCapacityExpanded(event: CapacityExpandedEvent): void {
+    this.capacityToastQueue.push(event);
+    this.drainCapacityToasts();
+  }
+
+  private drainCapacityToasts(): void {
+    if (this.capacityToastTimer !== null) return;
+    const event = this.capacityToastQueue.shift();
+    if (!event) return;
+    this.activeCapacityToast = event;
+    this.renderCapacityToast(event);
+    this.capacityToast.classList.add('capacity-toast-visible');
+    this.capacityToastTimer = globalThis.setTimeout(() => {
+      this.capacityToast.classList.remove('capacity-toast-visible');
+      this.capacityToastTimer = null;
+      this.activeCapacityToast = null;
+      this.drainCapacityToasts();
+    }, CAPACITY_TOAST.durationMs);
+  }
+
+  private renderCapacityToast(event: CapacityExpandedEvent): void {
+    this.capacityToastText.textContent = interpolate(messages().capacityToast[event.kind], {
+      limit: event.limit,
     });
   }
 

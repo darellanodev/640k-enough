@@ -19,7 +19,7 @@ function createShop(game: ShopGame = {} as ShopGame): Shop {
 
 function makeShopGame(overrides: Partial<ShopGame> = {}): ShopGame {
   return {
-    state: { cycles: 1_000_000, pulses: 1, architectureTier: 'bit' },
+    state: { cycles: 1_000_000, pulses: 1, architectureTier: 'bit', sector: 1, finished: false },
     spend: vi.fn(() => true),
     addPulse: vi.fn(),
     addCellPulse: vi.fn(),
@@ -318,6 +318,92 @@ describe('Shop progressive unlocking', () => {
   });
 });
 
+describe('Shop dynamic Bit pulse caps', () => {
+  it('blocks extra pulses at the current cap and shows the next expansion Cell', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+    shop.load({ extraPulse: 3 });
+
+    const blocked = shop.getItems().find((item) => item.id === 'extraPulse');
+    expect(blocked).toMatchObject({
+      level: 3,
+      cap: 3,
+      capBlocked: true,
+      affordable: false,
+      nextCapCell: 2,
+    });
+    expect(shop.buy('extraPulse')).toBe(false);
+    expect(game.spend).not.toHaveBeenCalled();
+
+    game.state.sector = 3;
+    const expanded = shop.getItems().find((item) => item.id === 'extraPulse');
+    expect(expanded).toMatchObject({
+      cap: 4,
+      capBlocked: false,
+      affordable: true,
+      nextCapCell: 4,
+    });
+    expect(shop.buy('extraPulse')).toBe(true);
+    expect(game.spend).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies the same dynamic cap to Blast pulses on a four-Cell cadence', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+    shop.load({ explosivePulse: 1 });
+
+    const blocked = shop.getItems().find((item) => item.id === 'explosivePulse');
+    expect(blocked).toMatchObject({
+      level: 1,
+      cap: 1,
+      capBlocked: true,
+      affordable: false,
+      nextCapCell: 4,
+    });
+    expect(shop.buy('explosivePulse')).toBe(false);
+    expect(game.spend).not.toHaveBeenCalled();
+
+    game.state.sector = 5;
+    const expanded = shop.getItems().find((item) => item.id === 'explosivePulse');
+    expect(expanded).toMatchObject({
+      cap: 2,
+      capBlocked: false,
+      affordable: true,
+      nextCapCell: 8,
+    });
+    expect(shop.buy('explosivePulse')).toBe(true);
+    expect(shop.buy('explosivePulse')).toBe(false);
+    expect(game.spend).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps legacy levels above the cap and reports them as blocked', () => {
+    const game = makeShopGame();
+    const shop = new Shop(game);
+    shop.load({ extraPulse: 5, explosivePulse: 4 });
+
+    expect(shop.levels.extraPulse).toBe(5);
+    expect(shop.levels.explosivePulse).toBe(4);
+    const items = shop.getItems();
+    expect(items.find((item) => item.id === 'extraPulse')).toMatchObject({
+      level: 5,
+      cap: 3,
+      capBlocked: true,
+      affordable: false,
+      nextCapCell: 2,
+    });
+    expect(items.find((item) => item.id === 'explosivePulse')).toMatchObject({
+      level: 4,
+      cap: 1,
+      capBlocked: true,
+      affordable: false,
+      nextCapCell: 4,
+    });
+    expect(shop.buy('extraPulse')).toBe(false);
+    expect(shop.buy('explosivePulse')).toBe(false);
+    expect(game.spend).not.toHaveBeenCalled();
+  });
+});
+
 describe('Shop architecture rebalance', () => {
   it('uses the rebalanced architecture tiers and Bank upgrade base prices', () => {
     expect(CELL_ARCHITECTURE.pulse.damage).toBe(250);
@@ -330,9 +416,9 @@ describe('Shop architecture rebalance', () => {
     expect(CHIP_ARCHITECTURE.damagePerLevel).toBe(250);
 
     expect(BANK_ARCHITECTURE.unlockCost).toBe(4_000_000);
-    expect(BANK_ARCHITECTURE.pulse.damage).toBe(2000);
+    expect(BANK_ARCHITECTURE.pulse.damage).toBe(5000);
     expect(BANK_ARCHITECTURE.pulse.speed).toBe(320);
-    expect(BANK_ARCHITECTURE.damagePerLevel).toBe(3500);
+    expect(BANK_ARCHITECTURE.damagePerLevel).toBe(9000);
 
     const priceOf = (id: string) => UPGRADES.find((item) => item.id === id)?.basePrice;
     expect(priceOf('extraChipPulse')).toBe(200_000);

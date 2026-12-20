@@ -50,6 +50,7 @@ const en = {
     reset: 'Reset game',
     resetConfirm: 'Click again to erase all',
     level: 'Lv {level}',
+    capBlocked: 'CAP {level}/{cap} · EXPANDS AT CELL {cell}',
     max: 'MAX',
     sections: {
       permanent: 'Permanent Pulses',
@@ -148,7 +149,7 @@ const en = {
     chipPulseSpeed: { name: '+ Speed', description: '+10% Chip Pulse speed' },
     chipPulseSize: { name: '+ Size', description: '+2 Chip Pulse size, +15% damage' },
     extraBankPulse: { name: 'Extra Bank Pulse', description: 'One more Bank Pulse' },
-    bankPulseDamage: { name: '+ Damage', description: '+4,500 Bank Pulse damage' },
+    bankPulseDamage: { name: '+ Damage', description: '+9,000 Bank Pulse damage' },
     bankPulseSpeed: { name: '+ Speed', description: '+10% Bank Pulse speed' },
     bankPulseSize: { name: '+ Size', description: '+2 Bank Pulse size, +15% damage' },
   },
@@ -292,6 +293,10 @@ const en = {
   bankToast: {
     text: 'BANK {bank} CLEARED // 64 KB',
   },
+  capacityToast: {
+    normal: 'Capacity expanded to {limit} pulses',
+    special: 'Special capacity expanded to {limit} pulses',
+  },
   debug: {
     mode: 'DEBUG MODE',
     title: 'DEBUG TOOLS',
@@ -358,6 +363,7 @@ const es: Messages = {
     reset: 'Reiniciar partida',
     resetConfirm: 'Haz clic otra vez para borrarlo todo',
     level: 'Nv {level}',
+    capBlocked: 'LÍMITE {level}/{cap} · SE AMPLÍA EN CELDA {cell}',
     max: 'MAX',
     sections: {
       permanent: 'Pulsos permanentes',
@@ -456,7 +462,7 @@ const es: Messages = {
     chipPulseSpeed: { name: '+ Velocidad', description: '+10% de velocidad del Pulso de chip' },
     chipPulseSize: { name: '+ Tamaño', description: '+2 de tamaño del Pulso de chip, +15% de daño' },
     extraBankPulse: { name: 'Pulso de banco extra', description: 'Un Pulso de banco más' },
-    bankPulseDamage: { name: '+ Daño', description: '+4.500 de daño del Pulso de banco' },
+    bankPulseDamage: { name: '+ Daño', description: '+9.000 de daño del Pulso de banco' },
     bankPulseSpeed: { name: '+ Velocidad', description: '+10% de velocidad del Pulso de banco' },
     bankPulseSize: { name: '+ Tamaño', description: '+2 de tamaño del Pulso de banco, +15% de daño' },
   },
@@ -599,6 +605,10 @@ const es: Messages = {
   },
   bankToast: {
     text: 'BANCO {bank} COMPLETADO // 64 KB',
+  },
+  capacityToast: {
+    normal: 'Capacidad ampliada a {limit} pulsos',
+    special: 'Capacidad especial ampliada a {limit} pulsos',
   },
   debug: {
     mode: 'MODO DEBUG',
