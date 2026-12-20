@@ -2,6 +2,8 @@ import { COLORS, PIXEL, REWARD, BLOCK_HEALTH } from './config.js';
 import { drawGlyphs } from './PixelArt.js';
 import type { BitValue } from './types.js';
 
+const EMPTY_OUTLINE_ALPHA = 0.35;
+
 // One bit of memory: a rectangle that shows 0 or 1.
 export class BitBlock {
   x: number;
@@ -65,6 +67,21 @@ export class BitBlock {
     // The digit moves up one art pixel to make room for the pips.
     drawGlyphs(ctx, String(this.value), x + width / 2, y + height / 2 - (steel ? PIXEL : 0));
     if (steel) this.drawPips(ctx);
+  }
+
+  // A destroyed bit keeps a faint inner outline so cleared memory stays visible.
+  drawEmpty(ctx: CanvasRenderingContext2D): void {
+    const { x, y, width, height } = this;
+    const innerWidth = width - PIXEL * 2;
+    const sideHeight = height - PIXEL * 4;
+    const previousAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = EMPTY_OUTLINE_ALPHA;
+    ctx.fillStyle = COLORS.border;
+    ctx.fillRect(x + PIXEL, y + PIXEL, innerWidth, PIXEL);
+    ctx.fillRect(x + PIXEL, y + height - PIXEL * 2, innerWidth, PIXEL);
+    ctx.fillRect(x + PIXEL, y + PIXEL * 2, PIXEL, sideHeight);
+    ctx.fillRect(x + width - PIXEL * 2, y + PIXEL * 2, PIXEL, sideHeight);
+    ctx.globalAlpha = previousAlpha;
   }
 
   drawPips(ctx: CanvasRenderingContext2D): void {

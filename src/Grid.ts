@@ -385,6 +385,7 @@ export class Grid {
     ctx.clearRect(0, 0, CANVAS.width, CANVAS.height);
     for (const block of this.blocks) {
       if (block.alive) block.draw(ctx);
+      else block.drawEmpty(ctx);
     }
     this.drawShields(ctx);
     this.dirty = false;

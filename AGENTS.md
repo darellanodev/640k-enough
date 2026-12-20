@@ -149,6 +149,16 @@ Rules that follow from the pillars:
   the duration at 5 seconds; the toast is silent, localized and respects
   reduced motion.
 
+### Destroyed Bit outline (0.35.1)
+
+- `BitBlock.drawEmpty(ctx)` draws a PIXEL-thick inner outline inset by
+  `PIXEL` in `COLORS.border` at 0.35 alpha, restores the previous canvas
+  alpha, and never fills the slot. `Grid.redrawCache()` calls it for every
+  non-alive block, so destroyed Bits (including protected ones) keep a faint
+  slot in the cached grid. Pattern holes have no `BitBlock` and stay empty.
+- The outline lives in the cached grid canvas, so it adds no per-frame work
+  and does not change gameplay, saves, caps, toasts or tier-board rendering.
+
 ### Pulse types
 
 - `Pulse.type` is `normal`, `explosive` (shown as "Blast Pulse") or `piercing`.

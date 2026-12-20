@@ -233,9 +233,18 @@ npm run preview    # serve the production build
 | **0.33.0** (done) | Mobile and accessibility polish: primary-touch canvas input, 900px/600px responsive layers, viewport-safe dialogs, dialog semantics and labels, focus ring and contrast audit |
 | **0.34.0** (done) | Dynamic top HUD progress for active architecture tiers, with live tier-grid damage and localized System RAM/Cleared Banks cards |
 | **0.35.0** (done) | Dynamic Bit-tier pulse caps with a retro capacity-expanded toast, and Bank finale rebalance (`pulse.damage` 5,000, `damagePerLevel` 9,000) |
+| **0.35.1** (done) | Subtle inner outline on destroyed Bit cells in the Bit grid |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.35.1
+
+- Destroyed Bit cells now keep a subtle inner outline, so cleared slots stay
+  visible in the Bit grid instead of vanishing into the background.
+- The outline is drawn in the existing grid cache with the border color at low
+  opacity and applies to destroyed protected bits too. Pattern holes stay empty.
+- No gameplay, balance, save or tier-board changes.
 
 ### 0.35.0
 
