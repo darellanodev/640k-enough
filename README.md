@@ -234,9 +234,16 @@ npm run preview    # serve the production build
 | **0.34.0** (done) | Dynamic top HUD progress for active architecture tiers, with live tier-grid damage and localized System RAM/Cleared Banks cards |
 | **0.35.0** (done) | Dynamic Bit-tier pulse caps with a retro capacity-expanded toast, and Bank finale rebalance (`pulse.damage` 5,000, `damagePerLevel` 9,000) |
 | **0.35.1** (done) | Subtle inner outline on destroyed Bit cells in the Bit grid |
+| **0.36.0** (done) | Installable PWA with standalone display and offline startup through a generated precache |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.36.0
+
+- Added installable PWA metadata for Android, iOS and desktop browsers.
+- Added crisp pixel-art PWA icons and offline precaching for the application shell and local assets.
+- Added clean Service Worker updates for new builds without changing `localStorage` game saves.
 
 ### 0.35.1
 
