@@ -50,10 +50,11 @@ Rules that follow from the pillars:
 - New roadmap feature: increase **MINOR** (`0.1.0` -> `0.2.0`) and reset PATCH.
 - Bug fix or balance tweak: increase **PATCH** (`0.1.0` -> `0.1.1`).
 - `1.0.0` is reserved for the first complete public release.
-- On every version change, update `package.json`, `package-lock.json`
-  (`npm version X.Y.Z --no-git-tag-version` does both) and the changelog and
-  roadmap in `docs/CHANGELOG.md`. A new dependency also needs `pnpm-lock.yaml` updated
-  (`pnpm add -D name` does it).
+- On every version change, update `package.json` and run
+  `pnpm install --lockfile-only` to keep `pnpm-lock.yaml` consistent, then
+  update the changelog and roadmap in `docs/CHANGELOG.md`. A new dependency
+  also needs `pnpm-lock.yaml` updated (`pnpm add -D name` does it). pnpm is
+  the only supported package-manager workflow.
 - The current release is recorded in `package.json` (currently 0.38.2); the
   version shown in the game comes from `package.json`. Do not hard-code it.
 

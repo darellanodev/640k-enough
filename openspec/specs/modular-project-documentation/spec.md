@@ -43,7 +43,7 @@ documentation consistent.
 
 #### Scenario: Recording version 0.38.2
 - **WHEN** the modularization change is complete
-- **THEN** `package.json` and `package-lock.json` report 0.38.2
+- **THEN** `package.json` reports 0.38.2 and `pnpm-lock.yaml` remains consistent
 - **AND** `docs/CHANGELOG.md` records 0.38.2 in both its patch history and
   roadmap
 - **AND** `AGENTS.md` directs roadmap and changelog maintenance to

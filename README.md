@@ -60,21 +60,7 @@ starting point of this game.
 ## Setup
 
 You need [Node.js](https://nodejs.org/) 20.19 or newer (22.12 or newer on Node 22).
-Install dependencies once with `npm install`. The repository also includes a
-pnpm lockfile and documents pnpm commands for project maintenance.
-
-For the npm workflow:
-
-```bash
-npm install
-npm run dev        # development server, open the URL shown in the terminal
-npm run typecheck  # check the types (TypeScript, strict mode)
-npm test           # unit tests
-npm run build      # typecheck, then production build in dist/
-npm run preview    # serve the production build
-```
-
-For the pnpm workflow used by the project maintenance instructions:
+Use pnpm for setup and project maintenance:
 
 ```bash
 pnpm install
@@ -82,7 +68,6 @@ pnpm dev
 pnpm typecheck
 pnpm test:run
 pnpm build
-pnpm preview
 ```
 
 `pnpm build` runs the strict TypeScript check and creates the production output
