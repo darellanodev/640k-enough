@@ -41,3 +41,10 @@ The production build SHALL contain installable PWA output.
 #### Scenario: Distribution output is inspectable
 - **WHEN** `pnpm build` completes
 - **THEN** `dist/` SHALL contain the web manifest, PWA icons, and generated Service Worker output
+
+### Requirement: Author logo offline asset
+The deployed author logo SHALL be available in the PWA precache.
+
+#### Scenario: Offline title screen
+- **WHEN** the installed PWA starts offline
+- **THEN** the author logo SHALL be available from the precache when present

@@ -12,6 +12,7 @@ import {
   TOTAL_BITS,
   TOTAL_SECTORS,
 } from './config.js';
+import authorLogoUrl from './assets/logo_da_rounded_mini_64.png';
 import {
   MemoryMap,
   cellsInBank,
@@ -421,7 +422,10 @@ export class UI {
     const button = byId('sound-button');
     const show = (isMuted: boolean): void => {
       this.muted = isMuted;
-      button.textContent = isMuted ? messages().header.soundOff : messages().header.soundOn;
+      const unmutedIcon = button.querySelector<SVGElement>('.sound-icon-unmuted');
+      const mutedIcon = button.querySelector<SVGElement>('.sound-icon-muted');
+      if (unmutedIcon) unmutedIcon.toggleAttribute('hidden', isMuted);
+      if (mutedIcon) mutedIcon.toggleAttribute('hidden', !isMuted);
       button.setAttribute('aria-label', isMuted ? messages().header.soundOffAria : messages().header.soundOnAria);
       button.setAttribute('aria-pressed', String(!isMuted));
     };
@@ -560,7 +564,7 @@ export class UI {
     this.onTitleContinue = onContinue;
     this.onTitleNew = onNewGame;
 
-    this.titleLogo.src = TITLE.logo;
+    this.titleLogo.src = authorLogoUrl;
     this.titleLogo.addEventListener('error', () => {
       this.titleLogo.hidden = true;
     });

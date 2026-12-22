@@ -598,7 +598,6 @@ export const LOCALE = {
 
 // Title screen credits and links.
 export const TITLE = {
-  logo: '/logo_da_rounded_mini_64.png',
   github: 'https://github.com/darellanodev/640k-enough',
   creator: 'Darellanodev',
 };

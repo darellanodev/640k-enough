@@ -121,6 +121,25 @@ input:focus-visible {
   cursor: pointer;
 }
 
+.sound-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--accent);
+}
+
+.sound-icon {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.sound-icon[hidden] {
+  display: none;
+}
+
 .sound-button:hover,
 .sound-button:focus-visible,
 .help-button:hover,

@@ -237,9 +237,19 @@ npm run preview    # serve the production build
 | **0.36.0** (done) | Installable PWA with standalone display and offline startup through a generated precache |
 | **0.36.1** (done) | GitHub Pages PWA paths use the deployed application base for manifest, icons and Service Worker |
 | **0.37.0** (done) | ASCII pixel-art patterns and breathable margins for Cell, Chip and Bank tier boards |
+| **0.38.0** (done) | Reliable PWA save lifecycle, deployment-safe author logo and compact localized sound control |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.38.0
+
+- PWA runs now save periodically and synchronously when the page hides or closes,
+  keeping the CONTINUE GAME option reliable on mobile.
+- The Darellanodev author logo uses Vite asset resolution and is included in PWA
+  precaching for GitHub Pages subpath deployments.
+- The header sound control is now a compact pixel-art speaker icon with active
+  and muted states and localized accessible labels.
 
 ### 0.37.0
 

@@ -171,3 +171,19 @@ The translation catalog SHALL include localized labels for System RAM and Cleare
 #### Scenario: Spanish dynamic HUD labels
 - **WHEN** Spanish is active
 - **THEN** the labels are `Sistema RAM` and `Bancos limpios`
+
+### Requirement: Compact localized sound control
+The header SHALL provide a compact pixel-art sound control with distinct
+active and muted states, localized accessible names, and an exposed pressed state.
+
+#### Scenario: Sound is active
+- **WHEN** sound is active
+- **THEN** the control SHALL show a speaker with sound waves and SHALL expose the localized active-state description and pressed state
+
+#### Scenario: Sound is muted
+- **WHEN** sound is muted
+- **THEN** the control SHALL show a speaker with a pixel-art X and SHALL expose the localized muted-state description and pressed state
+
+#### Scenario: Language changes
+- **WHEN** the player changes between English and Spanish
+- **THEN** the sound control accessible label SHALL immediately use the active language

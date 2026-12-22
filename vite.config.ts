@@ -13,6 +13,7 @@ export default defineConfig({
       injectRegister: "auto",
       includeAssets: [
         "icons/*.png",
+        "logo_da_rounded_mini_64.png",
       ],
       manifest: {
         name: "640K Enough",

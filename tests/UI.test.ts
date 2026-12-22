@@ -1056,6 +1056,9 @@ describe('UI accessibility and dialog Escape behavior', () => {
   });
 
   it('syncs the sound button label with mute state and language', async () => {
+    expect(indexHtml).toContain('class="sound-icon sound-icon-unmuted"');
+    expect(indexHtml).toContain('class="sound-icon sound-icon-muted"');
+    expect(indexHtml).toMatch(/id="sound-button"[^>]*aria-pressed="true"/);
     const { UI } = await import('../src/UI.js');
     const i18n = await import('../src/i18n.js');
     const ui = new UI() as unknown as {

@@ -397,10 +397,11 @@ ui.openTitleScreen(saved !== null, record);
 setInterval(() => save(), SAVE.intervalMs);
 // While a summary is pending, the applied result must keep a fresh mark.
 window.addEventListener('pagehide', () => save(game.offlinePending));
+window.addEventListener('beforeunload', () => save(false));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    // Mark the exact moment the tab was hidden. Hidden autosaves keep it.
-    save(true);
+    // Hidden saves keep the last visible timestamp used for offline time.
+    save(false);
     return;
   }
   // Coming back to a running game shows the offline summary without a reload.

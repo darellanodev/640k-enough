@@ -59,16 +59,16 @@ The game SHALL store best historical progress (best RAM KB + furthest location) 
 - **THEN** it displays the best record as "X / 640.0 KB (Y%)" and the furthest location as "B.. › C.. › CELL .."
 
 ### Requirement: Footer credits
-The title footer SHALL show a 64x64 logo from `/logo_da_rounded_mini_64.png` with a clean fallback when missing, "Created by Darellanodev", and a "★ Star on GitHub" link opening `https://github.com` in a new tab.
+The title footer SHALL show a 64x64 author logo resolved through the deployed application base with a clean fallback when missing, "Created by Darellanodev", and a "★ Star on GitHub" link opening `https://github.com` in a new tab.
 
 #### Scenario: Logo present
-- **WHEN** the logo file exists
-- **THEN** it renders at 64x64 with pixelated scaling
+- **WHEN** the logo asset exists
+- **THEN** it SHALL render at 64x64 with pixelated scaling on root and GitHub Pages subpath deployments
 
 #### Scenario: Logo missing
 - **WHEN** the logo fails to load
-- **THEN** a monogram fallback is shown and the layout stays intact
+- **THEN** a monogram fallback SHALL be shown and the layout SHALL stay intact
 
 #### Scenario: GitHub link
 - **WHEN** the player activates the GitHub link
-- **THEN** `https://github.com` opens in a new tab
+- **THEN** `https://github.com` SHALL open in a new tab
