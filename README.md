@@ -236,9 +236,16 @@ npm run preview    # serve the production build
 | **0.35.1** (done) | Subtle inner outline on destroyed Bit cells in the Bit grid |
 | **0.36.0** (done) | Installable PWA with standalone display and offline startup through a generated precache |
 | **0.36.1** (done) | GitHub Pages PWA paths use the deployed application base for manifest, icons and Service Worker |
+| **0.37.0** (done) | ASCII pixel-art patterns and breathable margins for Cell, Chip and Bank tier boards |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.37.0
+
+- Integrated deterministic ASCII pixel-art silhouettes into Cell, Chip and Bank tier boards.
+- Tier boards now use sparse pattern layouts with the catalog's real dimensions and centered breathable margins.
+- Added catalog validation and focused tests for uniform rows and exact active-position counts.
 
 ### 0.36.1
 

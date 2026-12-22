@@ -54,7 +54,6 @@ describe('TierGrid', () => {
       expect(config.columns * config.rows).toBe(config.unitsPerBoard);
       expect(grid.units).toHaveLength(config.unitsPerBoard);
       expect(new Set(grid.units.map((unit) => unit.offset)).size).toBe(config.unitsPerBoard);
-      expect(grid.units.every((unit) => unit.pattern.length > 0)).toBe(tier === 'cell');
     }
     expect(new TierGrid('cell').units).toHaveLength(16);
     expect(new TierGrid('chip').units).toHaveLength(64);

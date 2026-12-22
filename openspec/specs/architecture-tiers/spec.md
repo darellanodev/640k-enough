@@ -7,21 +7,24 @@ Define the four architecture tiers (`bit`, `cell`, `chip`, `bank`), generic tier
 ## Requirements
 
 ### Requirement: Four architecture tiers with generic boards
-The game SHALL support four architecture tiers in order: `bit`, `cell`, `chip` and `bank`. Each tier SHALL render through one generic tier grid driven by a tier configuration: `bit` renders the 32×24 bit grid; `cell` renders 4×4 Cells; `chip` renders 8×8 Chips; `bank` renders 5×2 Banks of the full System. Each non-bit unit SHALL show its label (Cells `CELL 00`.., Chips `C00`..`C63`, Banks `B00`..`B09`), its remaining health and an integrity bar.
+The game SHALL support four architecture tiers in order: `bit`, `cell`, `chip` and `bank`. Each tier SHALL render through one generic tier grid driven by a tier configuration: `bit` renders the 32×24 bit grid; `cell`, `chip` and `bank` render sparse global ASCII silhouettes using their selected tier catalog and real pattern dimensions. Each non-Bit unit SHALL show its label (Cells `CELL 00`.., Chips `C00`..`C63`, Banks `B00`..`B09`), remaining health and an integrity bar.
 
 #### Scenario: Cell tier board
 - **WHEN** the architecture tier is `cell`
-- **THEN** the canvas renders a 4×4 board of 16 Cells with labels and integrity bars
+- **THEN** the canvas renders the selected 6-column-class pattern layout of 16 active Cells at `#` positions
+- **AND** `.` positions remain empty
 
 #### Scenario: Chip tier board
 - **WHEN** the architecture tier is `chip`
-- **THEN** the canvas renders an 8×8 board of 64 Chips with labels `C00` to `C63` and integrity bars
+- **THEN** the canvas renders the selected 8-row × 12-column pattern layout of 64 active Chips at `#` positions
+- **AND** `.` positions remain empty
 
 #### Scenario: Bank tier board
 - **WHEN** the architecture tier is `bank`
-- **THEN** the canvas renders a 5×2 board of 10 Banks with labels `B00` to `B09`
+- **THEN** the canvas renders the selected 4-row × 7-column pattern layout of 10 active Banks at `#` positions
+- **AND** `.` positions remain empty
 - **AND** Banks cleared earlier are shown as destroyed
-- **AND** active Banks show remaining health and integrity bars
+- **AND** active Banks show remaining health
 
 ### Requirement: Architecture upgrade requirements and costs
 Each tier upgrade SHALL unlock when its minimum cleared units and Cycle cost are met. Cell Architecture SHALL require at least 1 cleared Chip (`CELL_ARCHITECTURE.minChipsCleared`) and `CELL_ARCHITECTURE.unlockCost` Cycles. Chip Architecture SHALL require at least 1 cleared Bank (`CHIP_ARCHITECTURE.minBanksCleared`, i.e. 64 cleared Chips) and `CHIP_ARCHITECTURE.unlockCost` Cycles. Bank Architecture SHALL require at least 3 cleared Banks (`BANK_ARCHITECTURE.minBanksCleared`, i.e. 192 cleared Chips) and `BANK_ARCHITECTURE.unlockCost` Cycles.

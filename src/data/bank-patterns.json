@@ -1,0 +1,10 @@
+[
+  {"id": "ram_bank", "name": "RAM Bank", "rows": ["#######", "#.#.#..", ".......", "......."]},
+  {"id": "mini_chip", "name": "Mini Chip", "rows": [".#.#.#.", ".#####.", "..#.#..", "......."]},
+  {"id": "mini_bolt", "name": "Mini Bolt", "rows": ["....##.", "..##...", ".####..", "...##.."]},
+  {"id": "mini_invader", "name": "Mini Invader", "rows": ["..#.#..", ".#.#.#.", ".#####.", "......."]},
+  {"id": "mini_skull", "name": "Mini Skull", "rows": ["..###..", "..#.#..", "..###..", "..#.#.."]},
+  {"id": "mini_disk", "name": "Mini Disk", "rows": [".####..", ".#..#..", ".####..", "......."]},
+  {"id": "data_wave", "name": "Data Wave", "rows": ["#.....#", "##...##", "..#.#..", "..#.#.."]},
+  {"id": "mini_shield", "name": "Mini Shield", "rows": [".#####.", ".#...#.", "..#.#..", "...#..."]}
+]

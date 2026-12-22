@@ -11,6 +11,9 @@ import {
 import type { Offset, TierArchitecture } from './config.js';
 import { TierBlock } from './TierBlock.js';
 import patterns from './data/patterns.json';
+import cellPatterns from './data/cell-patterns.json';
+import chipPatterns from './data/chip-patterns.json';
+import bankPatterns from './data/bank-patterns.json';
 import { rollHealth } from './Grid.js';
 import { Shield, pinCenter, pinCount } from './Shield.js';
 import type { KnockedPin, PinGeometry } from './Shield.js';
@@ -25,6 +28,52 @@ import type {
 
 export type TierBoardTier = 'cell' | 'chip' | 'bank';
 
+interface TierAsciiPattern {
+  id: string;
+  name: string;
+  rows: readonly string[];
+}
+
+const TIER_PATTERNS: Record<TierBoardTier, readonly TierAsciiPattern[]> = {
+  cell: cellPatterns,
+  chip: chipPatterns,
+  bank: bankPatterns,
+};
+
+const TIER_PATTERN_SIZE: Record<TierBoardTier, { columns: number; rows: number }> = {
+  cell: { columns: 6, rows: 6 },
+  chip: { columns: 12, rows: 8 },
+  bank: { columns: 7, rows: 4 },
+};
+
+const TIER_PATTERN_HASH_COUNTS: Record<TierBoardTier, number> = {
+  cell: 16,
+  chip: 64,
+  bank: 10,
+};
+
+export function validateTierPatterns(tier: TierBoardTier): boolean {
+  const patternsForTier = TIER_PATTERNS[tier];
+  const size = TIER_PATTERN_SIZE[tier];
+  const expectedHashes = TIER_PATTERN_HASH_COUNTS[tier];
+  return patternsForTier.length > 0 && patternsForTier.every((pattern) => {
+    if (pattern.rows.length !== size.rows) return false;
+    if (pattern.rows.some((row) => row.length !== size.columns)) return false;
+    return pattern.rows.reduce((count, row) => count + [...row].filter((char) => char === '#').length, 0) === expectedHashes;
+  });
+}
+
+function occupiedPatternPositions(rows: readonly string[]): Array<{ column: number; row: number }> {
+  const positions: Array<{ column: number; row: number }> = [];
+  for (let row = 0; row < rows.length; row += 1) {
+    const line = rows[row] ?? '';
+    for (let column = 0; column < line.length; column += 1) {
+      if (line[column] === '#') positions.push({ column, row });
+    }
+  }
+  return positions;
+}
+
 // What a hit on a unit Shield did: knocked a Pin off, or dropped the loose plate.
 export type TierShieldHit =
   | { kind: 'pin'; shield: Shield; pin: KnockedPin }
@@ -34,7 +83,7 @@ function isInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
-function isValidShield(data: unknown, config: TierArchitecture): data is UnitShieldSaveData {
+function isValidShield(data: unknown, config: TierArchitecture, tier: TierBoardTier): data is UnitShieldSaveData {
   const shield = config.shield;
   if (!shield) return false;
   if (!data || typeof data !== 'object') return false;
@@ -43,7 +92,8 @@ function isValidShield(data: unknown, config: TierArchitecture): data is UnitShi
   if (w < shield.minWidthUnits || w > shield.maxWidthUnits) return false;
   if (h < shield.minHeightUnits || h > shield.maxHeightUnits) return false;
   if (c < 0 || r < 0) return false;
-  if (c + w > config.columns || r + h > config.rows) return false;
+  const size = TIER_PATTERN_SIZE[tier];
+  if (c + w > size.columns || r + h > size.rows) return false;
   if (state !== 'active' && state !== 'loose') return false;
   if (typeof pins !== 'string' || pins.length !== pinCount(w, h)) return false;
   if (!/^[01]+$/.test(pins)) return false;
@@ -87,7 +137,7 @@ export function isValidTierBoard(data: unknown, tier: TierBoardTier): data is Ti
   }
   if (seen.size !== config.unitsPerBoard) return false;
   for (const shield of shields) {
-    if (!isValidShield(shield, config)) return false;
+    if (!isValidShield(shield, config, tier)) return false;
   }
   const covering = shields as UnitShieldSaveData[];
   for (let i = 0; i < covering.length; i += 1) {
@@ -149,6 +199,7 @@ export class TierGrid {
   lastPrefix = '';
 
   units: TierBlock[] = [];
+  unitGrid = new Map<string, TierBlock>();
   shields: Shield[] = [];
   coverage = new Map<number, Shield>();
   pinGeometry: PinGeometry = {
@@ -191,6 +242,7 @@ export class TierGrid {
       blockHeight: this.tileHeight,
     };
     this.units = [];
+    this.unitGrid.clear();
     this.shields = [];
     this.coverage.clear();
     this.dirty = true;
@@ -198,6 +250,7 @@ export class TierGrid {
 
   // Build the board for the tier from the progression sector.
   generate(sector: number, random: () => number = Math.random): void {
+    if (!validateTierPatterns(this.tier)) throw new Error(`Invalid ${this.tier} pattern catalog`);
     const config = this.config;
     const progress = Math.max(1, Math.min(TOTAL_SECTORS, Math.floor(sector)));
     const perBoard = config.unitsPerBoard;
@@ -205,16 +258,20 @@ export class TierGrid {
     const boardSpan = perBoard * span;
     this.boardStart = Math.floor((progress - 1) / boardSpan) * boardSpan + 1;
     this.units = [];
+    this.unitGrid.clear();
+    const patternIndex = this.patternIndex(progress);
+    const pattern = TIER_PATTERNS[this.tier][patternIndex]?.rows ?? [];
+    const positions = occupiedPatternPositions(pattern);
+    this.layoutPattern(pattern);
 
-    for (let offset = 0; offset < perBoard; offset += 1) {
-      const column = offset % this.columns;
-      const row = Math.floor(offset / this.columns);
+    for (let offset = 0; offset < positions.length; offset += 1) {
+      const position = positions[offset];
+      if (!position) continue;
+      const { column, row } = position;
       const x = this.left + column * this.cellWidth;
       const y = this.top + row * this.cellHeight;
       const unitStart = this.boardStart + offset * span;
       const stats = this.computeUnit(unitStart, span, progress, random);
-      const pattern =
-        this.tier === 'cell' ? ((patterns[(unitStart - 1) % patterns.length]?.rows ?? []) as readonly string[]) : [];
       const unit = new TierBlock(
         offset,
         unitStart,
@@ -225,7 +282,7 @@ export class TierGrid {
         stats.activeBits,
         stats.maxHealth,
         stats.reward,
-        pattern,
+        [],
         config.segmented,
       );
       unit.health = stats.health;
@@ -234,10 +291,49 @@ export class TierGrid {
         unit.rewarded = true;
       }
       this.units.push(unit);
+      this.unitGrid.set(`${column},${row}`, unit);
     }
 
     this.generateShields(random);
     this.dirty = true;
+  }
+
+  private patternIndex(sector: number): number {
+    if (this.tier === 'bank') {
+      return Math.floor((sector - 1) / 1024) % TIER_PATTERNS.bank.length;
+    }
+    if (this.tier === 'chip') {
+      return Math.floor((sector - 1) / 1024) % TIER_PATTERNS.chip.length;
+    }
+    return Math.floor((sector - 1) / 16) % TIER_PATTERNS.cell.length;
+  }
+
+  private layoutPattern(pattern: readonly string[]): void {
+    const size = pattern.length > 0
+      ? { columns: Math.max(0, ...pattern.map((row) => row.length)), rows: pattern.length }
+      : TIER_PATTERN_SIZE[this.tier];
+    this.columns = size.columns;
+    this.rows = size.rows;
+    const availableWidth = CANVAS.width - 160;
+    const availableHeight = CANVAS.height - 160;
+    const rawWidth = (availableWidth - this.gap * (this.columns - 1)) / this.columns;
+    const rawHeight = (availableHeight - this.gap * (this.rows - 1)) / this.rows;
+    this.tileWidth = Math.max(PIXEL, Math.floor(rawWidth / PIXEL) * PIXEL);
+    this.tileHeight = Math.max(PIXEL, Math.floor(rawHeight / PIXEL) * PIXEL);
+    this.cellWidth = this.tileWidth + this.gap;
+    this.cellHeight = this.tileHeight + this.gap;
+    this.width = this.columns * this.tileWidth + this.gap * (this.columns - 1);
+    this.height = this.rows * this.tileHeight + this.gap * (this.rows - 1);
+    this.left = snap((CANVAS.width - this.width) / 2);
+    this.top = snap((CANVAS.height - this.height) / 2);
+    this.pinGeometry = {
+      left: this.left,
+      top: this.top,
+      cellWidth: this.cellWidth,
+      cellHeight: this.cellHeight,
+      blockWidth: this.tileWidth,
+      blockHeight: this.tileHeight,
+    };
   }
 
   private computeUnit(start: number, span: number, progress: number, random: () => number): UnitStats {
@@ -307,6 +403,12 @@ export class TierGrid {
         return new Shield(column, row, width, height);
       }
     }
+    for (let row = 0; row < this.rows; row += 1) {
+      for (let column = 0; column < this.columns; column += 1) {
+        if (!this.unitGrid.get(`${column},${row}`)) continue;
+        if (this.canPlaceShield(column, row, 1, 1)) return new Shield(column, row, 1, 1);
+      }
+    }
     return null;
   }
 
@@ -315,7 +417,7 @@ export class TierGrid {
     if (this.overlapsShield(column, row, width, height)) return false;
     for (let r = row; r < row + height; r += 1) {
       for (let c = column; c < column + width; c += 1) {
-        const unit = this.units[r * this.columns + c];
+        const unit = this.unitGrid.get(`${c},${r}`);
         if (!unit || !unit.alive) return false;
         if (this.isCovered(c, r)) return false;
       }
@@ -404,7 +506,7 @@ export class TierGrid {
     const column = Math.floor((px - this.left) / this.cellWidth);
     const row = Math.floor((py - this.top) / this.cellHeight);
     if (column < 0 || column >= this.columns || row < 0 || row >= this.rows) return null;
-    const unit = this.units[row * this.columns + column];
+    const unit = this.unitGrid.get(`${column},${row}`);
     return unit && unit.alive && unit.contains(px, py) ? unit : null;
   }
 
@@ -418,7 +520,7 @@ export class TierGrid {
       const r = row + dy;
       if (c < 0 || c >= this.columns || r < 0 || r >= this.rows) continue;
       if (this.isCovered(c, r)) continue;
-      const unit = this.units[r * this.columns + c];
+      const unit = this.unitGrid.get(`${c},${r}`);
       if (unit && unit.alive) found.push(unit);
     }
     return found;
@@ -447,7 +549,7 @@ export class TierGrid {
     for (let row = firstRow; row <= lastRow; row += 1) {
       for (let column = firstColumn; column <= lastColumn; column += 1) {
         if (this.isCovered(column, row)) continue;
-        const unit = this.units[row * this.columns + column];
+        const unit = this.unitGrid.get(`${column},${row}`);
         if (!unit || !unit.alive || (skip !== null && skip.includes(unit))) continue;
         const dx = cx - Math.max(unit.x, Math.min(cx, unit.x + unit.width));
         const dy = cy - Math.max(unit.y, Math.min(cy, unit.y + unit.height));
