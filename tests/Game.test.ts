@@ -959,6 +959,33 @@ describe('Architecture tiers', () => {
     expect(card(game.getArchitectureCards(), 'cell').state).toBe('active');
   });
 
+  it('restores only Cell pulses for a saved Cell architecture with mixed tier upgrades', () => {
+    const game = makeGame();
+    game.debugSetTier('cell');
+    const save = game.getSaveData();
+    expect(save.architectureTier).toBe('cell');
+
+    const restored = makeGame();
+    restored.load({
+      ...save,
+      achievements: undefined,
+      autoBuyPiercing: false,
+      piercingUnlocked: false,
+      prestigePoints: 0,
+      rebootCount: 0,
+      needsRegeneration: false,
+    });
+    restored.reconcileRestoredPulses({
+      extraCellPulse: 2,
+      extraChipPulse: 3,
+      extraBankPulse: 1,
+    });
+
+    expect(restored.state.architectureTier).toBe('cell');
+    expect(restored.pulses).toHaveLength(3);
+    expect(restored.pulses.every((pulse) => pulse.scale === 'cell')).toBe(true);
+  });
+
   it('unlocks and buys the Chip tier after clearing 1 Bank of Cells', () => {
     const game = makeGame();
     lockAchievements(game);

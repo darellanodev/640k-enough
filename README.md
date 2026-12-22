@@ -238,9 +238,15 @@ npm run preview    # serve the production build
 | **0.36.1** (done) | GitHub Pages PWA paths use the deployed application base for manifest, icons and Service Worker |
 | **0.37.0** (done) | ASCII pixel-art patterns and breathable margins for Cell, Chip and Bank tier boards |
 | **0.38.0** (done) | Reliable PWA save lifecycle, deployment-safe author logo and compact localized sound control |
+| **0.38.1** (done) | Strict pulse-scale restoration for saved higher architecture runs |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.38.1
+
+- Restored higher architecture runs now rebuild pulses exclusively for the active
+  Cell, Chip or Bank scale, preventing mixed pulses after CONTINUE GAME or offline restore.
 
 ### 0.38.0
 

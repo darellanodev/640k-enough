@@ -151,6 +151,7 @@ function continueGame(): void {
   prestige.load(current.prestigePoints, current.rebootCount);
   game.setPrestige(prestige.points, prestige.rebootCount);
   shop.load(current.levels);
+  game.reconcileRestoredPulses(current.levels);
   game.reconcileAchievements(shop.levels, shop.getTotalSpent());
   introSeen = current.introSeen === true;
   ui.createAchievements(game.getAchievementItems());

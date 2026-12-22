@@ -26,6 +26,11 @@ player closes or backgrounds the PWA.
 - **WHEN** the player buys a shop or architecture upgrade
 - **THEN** the resulting run and shop state SHALL be saved through the existing purchase flow
 
+#### Scenario: Higher architecture save
+- **WHEN** an active run is saved in `cell`, `chip` or `bank`
+- **THEN** the save SHALL persist the exact active `architectureTier`
+- **AND** CONTINUE GAME SHALL restore that tier with only matching-scale pulses
+
 ### Requirement: Offline timestamp preservation
 Hidden lifecycle saves SHALL not advance or erase the timestamp used to measure offline time.
 

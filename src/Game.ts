@@ -589,6 +589,7 @@ export class Game {
   // Applies an offline result directly, with no simulation, sounds or effects.
   applyOffline(result: OfflineResult): void {
     this.offlinePending = true;
+    this.enforceActivePulseScale();
     const startSector = this.state.sector;
     const tier = this.state.architectureTier;
 
@@ -792,6 +793,7 @@ export class Game {
       this.tierGrid.generate(sector);
       this.pulses = Array.from({ length: INITIAL_STATE.pulses }, () => new Pulse());
     }
+    this.enforceActivePulseScale();
     this.autoBuyPiercing = autoBuyPiercing === true;
     this.state.autoBuyPiercing = this.autoBuyPiercing;
     this.piercingUnlocked = piercingUnlocked === true;
@@ -828,6 +830,21 @@ export class Game {
     this.loading = false;
     this.checkAchievements({ silent: true });
     this.stateChanged = true;
+  }
+
+  reconcileRestoredPulses(levels: LevelMap): void {
+    const tier = this.state.architectureTier;
+    if (tier === 'bit') return;
+    const upgradeId = tier === 'cell' ? 'extraCellPulse' : tier === 'chip' ? 'extraChipPulse' : 'extraBankPulse';
+    const extraCount = Math.max(0, Math.floor(levels[upgradeId] ?? 0));
+    this.pulses = [];
+    for (let index = 0; index <= extraCount; index++) this.pulses.push(this.createTierPulse(tier));
+    this.enforceActivePulseScale();
+  }
+
+  private enforceActivePulseScale(): void {
+    const tier = this.state.architectureTier;
+    this.pulses = this.pulses.filter((pulse) => pulse.scale === tier);
   }
 
   // Pay for something. Returns false if there are not enough cycles.

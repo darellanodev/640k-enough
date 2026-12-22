@@ -276,7 +276,15 @@ export class Shop {
       const target = Math.min(levels[upgrade.id] ?? 0, upgrade.maxLevel);
       while (this.levels[upgrade.id] < target) {
         this.levels[upgrade.id]++;
-        this.apply(upgrade.id);
+        if (
+          upgrade.id === 'extraCellPulse' ||
+          upgrade.id === 'extraChipPulse' ||
+          upgrade.id === 'extraBankPulse'
+        ) {
+          this.applyTypedUpgrade(upgrade.id);
+        } else {
+          this.apply(upgrade.id);
+        }
       }
     }
     this.game.setUpgradeLevels(this.levels);

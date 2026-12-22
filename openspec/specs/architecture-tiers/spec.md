@@ -42,7 +42,7 @@ Each tier upgrade SHALL unlock when its minimum cleared units and Cycle cost are
 - **THEN** the upgrade cannot be purchased and no Cycles are spent
 
 ### Requirement: Tier upgrade transition
-Purchasing a tier upgrade SHALL set `architectureTier` to the new tier, remove every active pulse from the previous tier, reset the new tier's pulse stats to base, and grant exactly 1 free pulse of the new tier. The new board SHALL start from the player's current cleared progress. Upgrades SHALL only move forward.
+Purchasing a tier upgrade SHALL set `architectureTier` to the new tier, remove every active pulse from the previous tier, reset the new tier's pulse stats to base, and grant exactly 1 free pulse of the new tier. The new board SHALL start from the player's current cleared progress. Upgrades SHALL only move forward. Loading or restoring a tier SHALL apply the same scale exclusivity before the run becomes active.
 
 #### Scenario: Cell to Chip transition
 - **WHEN** the player buys Chip Architecture from the Cell tier
@@ -61,6 +61,11 @@ Purchasing a tier upgrade SHALL set `architectureTier` to the new tier, remove e
 #### Scenario: Upgrades cannot be skipped downwards
 - **WHEN** the player is already at a higher tier
 - **THEN** lower tier upgrades are shown as completed and cannot be bought again
+
+#### Scenario: Restoring a higher tier
+- **WHEN** a save restores `cell`, `chip` or `bank`
+- **THEN** every active pulse SHALL match the restored architecture scale
+- **AND** pulses from every other scale SHALL be absent
 
 ### Requirement: Bank tier pre-destroyed Banks
 On entering the Bank tier, the number of Banks marked destroyed SHALL be `min(9, floor(chipsCleared / 64))`, so at least the current Bank stays alive.
