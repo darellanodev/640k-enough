@@ -235,9 +235,16 @@ npm run preview    # serve the production build
 | **0.35.0** (done) | Dynamic Bit-tier pulse caps with a retro capacity-expanded toast, and Bank finale rebalance (`pulse.damage` 5,000, `damagePerLevel` 9,000) |
 | **0.35.1** (done) | Subtle inner outline on destroyed Bit cells in the Bit grid |
 | **0.36.0** (done) | Installable PWA with standalone display and offline startup through a generated precache |
+| **0.36.1** (done) | GitHub Pages PWA paths use the deployed application base for manifest, icons and Service Worker |
 | 1.0.0 | Final balance, accessibility, mobile polish and public release |
 
 ## Changelog
+
+### 0.36.1
+
+- Fixed PWA entry, manifest, icon and Service Worker paths for GitHub Pages repository subpaths.
+- Normalized HTML source entry URLs and verified generated PWA build output contains no origin-root PWA URLs.
+- Verified required 192 px and 512 px `any` and `maskable` PNG icons in source and build output.
 
 ### 0.36.0
 
