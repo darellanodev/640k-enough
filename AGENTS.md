@@ -43,7 +43,7 @@ Rules that follow from the pillars:
 - Build one agreed feature at a time. Do not add features that were not requested.
 - Deliver changes directly in the project. Do not create delivery ZIP files.
 - End each delivery by stating the version, what it contains, and 2 or 3 suggested
-  next features from the roadmap in `README.md`.
+  next features from the roadmap in `docs/CHANGELOG.md`.
 
 ## Versioning (Semantic Versioning, strict)
 
@@ -52,9 +52,10 @@ Rules that follow from the pillars:
 - `1.0.0` is reserved for the first complete public release.
 - On every version change, update `package.json`, `package-lock.json`
   (`npm version X.Y.Z --no-git-tag-version` does both) and the changelog and
-  roadmap in `README.md`. A new dependency also needs `pnpm-lock.yaml` updated
+  roadmap in `docs/CHANGELOG.md`. A new dependency also needs `pnpm-lock.yaml` updated
   (`pnpm add -D name` does it).
-- The version shown in the game comes from `package.json`. Do not hard-code it.
+- The current release is recorded in `package.json` (currently 0.38.2); the
+  version shown in the game comes from `package.json`. Do not hard-code it.
 
 ## Architecture
 
