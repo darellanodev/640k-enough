@@ -68,3 +68,9 @@ export function excavateWorldCell(world: ExcavationWorld, index: number): number
   world[index] = 0;
   return value;
 }
+
+export function excavationCycleReward(worldValue: number): number {
+  if (worldValue === 1) return 1;
+  if (worldValue === 2) return 3;
+  return 0;
+}

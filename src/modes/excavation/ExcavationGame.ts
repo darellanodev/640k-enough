@@ -4,6 +4,7 @@ import {
   countExcavated,
   createExcavationWorld,
   EXCAVATION_WORLD,
+  excavationCycleReward,
   isExcavated,
   isInTwoCellContour,
   type ExcavationWorld,
@@ -30,6 +31,11 @@ interface Particle {
   y: number;
   vx: number;
   vy: number;
+}
+
+export interface ExcavationState {
+  cpuCycles: number;
+  excavatedCount: number;
 }
 
 const BASE_CELL_SIZE = 8;
@@ -59,6 +65,7 @@ export class ExcavationGame {
     private canvas: HTMLCanvasElement,
     private onReturn: () => void,
     private onMiningSound: (name: 'mine' | 'break') => void = (): void => undefined,
+    private onStateChange: (state: ExcavationState) => void = (): void => undefined,
   ) {
     const saved = readExcavationSave();
     this.world = saved?.map ? deserializeExcavatedMap(saved.map) : createExcavationWorld();
@@ -75,6 +82,10 @@ export class ExcavationGame {
 
   getPulseCount(): number {
     return this.pulses.length;
+  }
+
+  getState(): ExcavationState {
+    return { cpuCycles: this.cpuCycles, excavatedCount: this.excavatedCount };
   }
 
   getPulseSnapshot(): { x: number; y: number }[] {
@@ -164,6 +175,7 @@ export class ExcavationGame {
     this.controls.appendChild(this.button(labels.return, () => this.returnToMenu()));
     parent.appendChild(this.controls);
     this.updateHud();
+    this.onStateChange(this.getState());
   }
 
   private button(text: string, action: () => void): HTMLButtonElement {
@@ -252,7 +264,7 @@ export class ExcavationGame {
     };
   }
 
-  private mineWorldCell(worldX: number, worldY: number): void {
+  mineWorldCell(worldX: number, worldY: number): void {
     const x = Math.floor(worldX);
     const y = Math.floor(worldY);
     if (x < 0 || y < 0 || x >= EXCAVATION_WORLD.width || y >= EXCAVATION_WORLD.height) return;
@@ -266,10 +278,11 @@ export class ExcavationGame {
     if (value === 0) return;
     this.world[index] = 0;
     this.excavatedCount++;
-    this.cpuCycles += value;
+    this.cpuCycles += excavationCycleReward(value);
     this.onMiningSound('break');
     this.spawnParticles(index % EXCAVATION_WORLD.width, Math.floor(index / EXCAVATION_WORLD.width), value);
     this.updateHud();
+    this.onStateChange(this.getState());
   }
 
   private spawnParticles(worldX: number, worldY: number, value: number): void {
@@ -304,7 +317,7 @@ export class ExcavationGame {
       `${labels.bits}: ${formatNumber(this.excavatedCount)}  |  ${labels.kb}: ${formatNumber(kb, 2)} / 640 KB  |  ${labels.percent}: ${formatNumber(percent, 2)}%  |  ${labels.cycles}: ${formatNumber(this.cpuCycles)}`;
   }
 
-  private save(): void {
+  save(): void {
     const data: ExcavationSaveData = {
       format: 3,
       progress: this.excavatedCount / EXCAVATION_WORLD.cellCount,

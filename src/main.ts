@@ -8,7 +8,7 @@ import type { BestRecord } from './modes/classic/Save.js';
 import { calculateOffline, offlineElapsedSeconds } from './modes/classic/Offline.js';
 import type { OfflineResult } from './modes/classic/Offline.js';
 import { SAVE, DEBUG, DEBUG_MODE } from './modes/classic/config.js';
-import { detectLocale, setLocale } from './shared/i18n.js';
+import { detectLocale, formatNumber, setLocale } from './shared/i18n.js';
 import type { VictorySummary } from './modes/classic/types.js';
 import { ExcavationGame } from './modes/excavation/ExcavationGame.js';
 import { readExcavationSave, writeExcavationSave } from './modes/excavation/ExcavationSave.js';
@@ -26,7 +26,15 @@ const titleSaves = (): Record<'classic' | 'excavation', boolean> => ({
   classic: readSave() !== null,
   excavation: readExcavationSave() !== null,
 });
-const excavation = new ExcavationGame(canvas, () => ui.openTitleScreen(titleSaves(), record));
+const excavation = new ExcavationGame(
+  canvas,
+  () => ui.openTitleScreen(titleSaves(), record),
+  undefined,
+  (state) => {
+    const cycles = document.getElementById('cycles');
+    if (cycles) cycles.textContent = formatNumber(state.cpuCycles);
+  },
+);
 const sound = new Sound(readMuted());
 const saved = readSave();
 const closedTips = new Set<string>(saved?.tips ?? []);

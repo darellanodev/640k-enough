@@ -2,6 +2,13 @@
 
 [Back to README](../README.md)
 
+## 1.2.2
+
+- Fixed Excavation CPU Cycle rewards for 0 and 1 bits and synchronized the
+  Excavation HUD and state after pulse and manual mining.
+- Added regression coverage for cycle rewards, HUD/state updates and save/load
+  restoration.
+
 ## 1.2.1
 
 - Fixed Excavation pulse spawning and synchronization so newly active pulses render and move immediately.
@@ -22,6 +29,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.2.2** (done) | Correct Excavation CPU Cycle rewards and HUD/save synchronization |
 | **1.2.0** (done) | Playable Excavation core: massive mining world, fog contour, camera, HUD and save |
 | **1.1.0** (done) | Two-mode title selector, isolated Classic and shared modules, and initial Excavation entry point |
 | **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, Cell progression |
