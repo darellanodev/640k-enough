@@ -14,33 +14,21 @@
 ├── README.md
 ├── tests/            # Unit tests (Vitest)
 └── src/
-    ├── main.ts       # Entry point, connects the parts
-    ├── config.ts     # All game constants
-    ├── i18n.ts       # English/Spanish translations and locale formatting
-    ├── types.ts      # Types shared by several modules
-    ├── env.d.ts      # Global declarations (version, dev console)
-    ├── Game.ts       # Main loop, state, Cells, input
-    ├── Grid.ts       # The 32x24 pattern grid, 512 active bits and collision search
-    ├── BitBlock.ts   # One bit
-    ├── TierBlock.ts  # One unit (Cell, Chip or Bank) in a higher architecture tier
-    ├── TierGrid.ts   # Generic tier board: generation, collision, shields and saves
-    ├── Shield.ts     # Shield plate, Pins and their state
-    ├── MemoryMap.ts  # 640K RAM map: Cell states and zoom views
-    ├── Intro.ts      # Intro portrait, dialogue typing and animation
-    ├── Pulse.ts      # Pulse movement, bounces and damage
-    ├── Effects.ts    # Particles and floating numbers
-    ├── PixelArt.ts   # Pixel glyphs, pulse sprite, pixel snapping
-    ├── data/         # Intro portrait JSON and bit patterns
-    ├── assets/fonts/ # Bundled pixel font
-    ├── Shop.ts       # Upgrade data and pricing
-    ├── Prestige.ts   # BIOS Chips, cycle bonus and reboot (no DOM)
-    ├── Achievements.ts # Achievement progress, unlocks and stats
-    ├── Save.ts       # Save and load with localStorage
-    ├── Offline.ts    # Offline progress estimate (no DOM)
-    ├── Sound.ts      # Sound effects made with the Web Audio API
-    ├── UI.ts         # HTML updates (HUD, tabs, shop, architecture, awards and System)
-    └── style.css     # Dark mode styles
+    ├── main.ts
+    ├── style.css
+    ├── shared/
+    │   ├── config.ts # Canvas, palette and debug constants
+    │   ├── i18n.ts
+    │   ├── Sound.ts
+    │   ├── PixelArt.ts
+    │   └── Effects.ts
+    └── modes/
+        ├── classic/ # Complete Classic mode and its 640K-specific data
+        └── excavation/ # Isolated Excavation entry point and save
 ```
+
+Excavation must not read or modify `src/modes/classic/` unless explicitly
+requested. It may use `src/shared/`, and has an independent save namespace.
 
 ## Main module connections
 

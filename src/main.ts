@@ -1,15 +1,17 @@
-import { Game } from './Game.js';
-import { Shop } from './Shop.js';
-import { Prestige } from './Prestige.js';
-import { UI } from './UI.js';
-import { Sound } from './Sound.js';
-import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord, getLastSeenAt } from './Save.js';
-import type { BestRecord } from './Save.js';
-import { calculateOffline, offlineElapsedSeconds } from './Offline.js';
-import type { OfflineResult } from './Offline.js';
-import { SAVE, DEBUG, DEBUG_MODE } from './config.js';
-import { detectLocale, setLocale } from './i18n.js';
-import type { VictorySummary } from './types.js';
+import { Game } from './modes/classic/Game.js';
+import { Shop } from './modes/classic/Shop.js';
+import { Prestige } from './modes/classic/Prestige.js';
+import { UI } from './modes/classic/UI.js';
+import { Sound } from './shared/Sound.js';
+import { readSave, writeSave, deleteSave, readMuted, writeMuted, readLocale, writeLocale, readRecord, writeRecord, updateBestRecord, getLastSeenAt } from './modes/classic/Save.js';
+import type { BestRecord } from './modes/classic/Save.js';
+import { calculateOffline, offlineElapsedSeconds } from './modes/classic/Offline.js';
+import type { OfflineResult } from './modes/classic/Offline.js';
+import { SAVE, DEBUG, DEBUG_MODE } from './modes/classic/config.js';
+import { detectLocale, setLocale } from './shared/i18n.js';
+import type { VictorySummary } from './modes/classic/types.js';
+import { ExcavationGame } from './modes/excavation/ExcavationGame.js';
+import { readExcavationSave, writeExcavationSave } from './modes/excavation/ExcavationSave.js';
 
 const canvas = document.getElementById('game-canvas');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #game-canvas in index.html');
@@ -19,6 +21,12 @@ setLocale(locale);
 document.documentElement.lang = locale;
 const ui = new UI();
 ui.localizeStatic();
+let record: BestRecord | null = readRecord();
+const titleSaves = (): Record<'classic' | 'excavation', boolean> => ({
+  classic: readSave() !== null,
+  excavation: readExcavationSave() !== null,
+});
+const excavation = new ExcavationGame(canvas, () => ui.openTitleScreen(titleSaves(), record));
 const sound = new Sound(readMuted());
 const saved = readSave();
 const closedTips = new Set<string>(saved?.tips ?? []);
@@ -50,9 +58,6 @@ let savingEnabled = true;
 let introSeen = false;
 let gameStarted = false;
 let loopStarted = false;
-let record: BestRecord | null = null;
-record = readRecord();
-
 // markSeen is passed through to Save.ts. Hidden autosaves keep the old mark.
 function save(markSeen?: boolean) {
   // Never store a run before the player has chosen to start or resume one.
@@ -278,7 +283,23 @@ ui.bindHelp(
     if (gameStarted) game.resume();
   },
 );
-ui.bindTitleScreen(continueGame, newGame);
+ui.bindTitleScreen(
+  (mode) => {
+    if (mode === 'classic') continueGame();
+    else if (readExcavationSave()) {
+      ui.closeTitleScreen();
+      excavation.start();
+    }
+  },
+  (mode) => {
+    if (mode === 'classic') newGame();
+    else {
+      writeExcavationSave({ progress: 0 });
+      ui.closeTitleScreen();
+      excavation.start();
+    }
+  },
+);
 ui.bindPrestige({
   onRequest: () => {
     const state = game.getState();
@@ -298,7 +319,7 @@ ui.bindVictory({
   onTitle: () => {
     game.pause();
     save(true);
-    ui.openTitleScreen(true, record);
+    ui.openTitleScreen(titleSaves(), record);
   },
   onVoice: () => sound.playVoice(),
 });
@@ -392,7 +413,7 @@ refresh();
 
 // The title screen is the front door for every launch.
 ui.updateTemporaryPiercing(game.getTemporaryPiercingItem(), game.state.autoBuyPiercing);
-ui.openTitleScreen(saved !== null, record);
+ui.openTitleScreen(titleSaves(), record);
 
 // Save often, and also when the player leaves or hides the page.
 setInterval(() => save(), SAVE.intervalMs);

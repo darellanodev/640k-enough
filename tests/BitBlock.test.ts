@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BitBlock } from '../src/BitBlock.js';
-import { COLORS, PIXEL } from '../src/config.js';
+import { BitBlock } from '../src/modes/classic/BitBlock.js';
+import { COLORS, PIXEL } from '../src/modes/classic/config.js';
 
 interface FillCall {
   x: number;

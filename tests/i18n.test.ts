@@ -6,7 +6,7 @@ import {
   interpolate,
   messages,
   setLocale,
-} from '../src/i18n.js';
+} from '../src/shared/i18n.js';
 
 function collectKeys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];

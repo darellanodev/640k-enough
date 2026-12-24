@@ -1,9 +1,9 @@
-﻿import { describe, expect, it, vi } from 'vitest';
-import { Pulse } from '../src/Pulse.js';
-import { BitBlock } from '../src/BitBlock.js';
-import { PULSE } from '../src/config.js';
-import type { Grid } from '../src/Grid.js';
-import type { PulseEvents } from '../src/Pulse.js';
+import { describe, expect, it, vi } from 'vitest';
+import { Pulse } from '../src/modes/classic/Pulse.js';
+import { BitBlock } from '../src/modes/classic/BitBlock.js';
+import { PULSE } from '../src/modes/classic/config.js';
+import type { Grid } from '../src/modes/classic/Grid.js';
+import type { PulseEvents } from '../src/modes/classic/Pulse.js';
 
 interface FakeGridOptions {
   blocks?: BitBlock[];

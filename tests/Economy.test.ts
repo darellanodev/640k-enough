@@ -7,10 +7,10 @@ import {
   getBitPulseCap,
   getNextBitPulseCapCell,
   getTemporaryPiercingCap,
-} from '../src/config.js';
-import type { Upgrade, UpgradeId } from '../src/config.js';
-import { Shop } from '../src/Shop.js';
-import type { ShopGame } from '../src/Shop.js';
+} from '../src/modes/classic/config.js';
+import type { Upgrade, UpgradeId } from '../src/modes/classic/config.js';
+import { Shop } from '../src/modes/classic/Shop.js';
+import type { ShopGame } from '../src/modes/classic/Shop.js';
 
 function findUpgrade(id: UpgradeId): Upgrade {
   const upgrade = UPGRADES.find((entry) => entry.id === id);

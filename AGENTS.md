@@ -60,6 +60,14 @@ Rules that follow from the pillars:
 
 ## Architecture
 
+## Mode isolation
+
+- Classic mode lives in `src/modes/classic/` and shared code lives in `src/shared/`.
+- Excavation mode lives in `src/modes/excavation/`. When working in Excavation,
+  do not read or modify files inside `src/modes/classic/` unless the owner
+  explicitly requests it. Excavation may import `src/shared/`, but it must not
+  depend on Classic modules or saves.
+
 | File | Responsibility |
 | --- | --- |
 | `src/main.ts` | Entry point; connects Game, Shop and UI |

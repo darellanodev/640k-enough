@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../src/config.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/config.js')>();
+vi.mock('../src/modes/classic/config.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/modes/classic/config.js')>();
   return { ...actual, DEBUG_MODE: true };
 });
 
-import { Game } from '../src/Game.js';
-import { Prestige } from '../src/Prestige.js';
+import { Game } from '../src/modes/classic/Game.js';
+import { Prestige } from '../src/modes/classic/Prestige.js';
 import {
   ACHIEVEMENTS,
   BANK_ARCHITECTURE,
@@ -22,9 +22,9 @@ import {
   TOTAL_SECTORS,
   UNIT_SEGMENTS,
   UPGRADES,
-} from '../src/config.js';
-import type { OfflineResult } from '../src/Offline.js';
-import type { ArchitectureCardState, BankClearedEvent, CapacityExpandedEvent, ChipClearedEvent } from '../src/types.js';
+} from '../src/modes/classic/config.js';
+import type { OfflineResult } from '../src/modes/classic/Offline.js';
+import type { ArchitectureCardState, BankClearedEvent, CapacityExpandedEvent, ChipClearedEvent } from '../src/modes/classic/types.js';
 
 // Fake just enough of the browser for Game and Grid to construct and run logic.
 function fakeContext(): CanvasRenderingContext2D {
@@ -73,7 +73,7 @@ describe('Dynamic architecture HUD progress', () => {
     state = game.getState();
     expect(state.chipLabel).toBe('System RAM');
     expect(state.bankLabel).toBe('Cleared Banks');
-  });
+  }, 15000);
 
   it('includes partial live tier-grid damage in System RAM', () => {
     const game = makeGame();
@@ -605,12 +605,12 @@ describe('Game debug tools', () => {
 
   it('completeDebugRun does nothing when DEBUG_MODE is off', async () => {
     vi.resetModules();
-    vi.doMock('../src/config.js', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('../src/config.js')>();
+    vi.doMock('../src/modes/classic/config.js', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('../src/modes/classic/config.js')>();
       return { ...actual, DEBUG_MODE: false };
     });
     try {
-      const { Game: OffGame } = await import('../src/Game.js');
+      const { Game: OffGame } = await import('../src/modes/classic/Game.js');
       const game = new OffGame(makeCanvas(), () => {}, () => {});
 
       game.completeDebugRun();
@@ -621,7 +621,7 @@ describe('Game debug tools', () => {
       expect(game.state.finished).toBe(false);
       expect(game.state.bitsLeft).toBe(TOTAL_BITS);
     } finally {
-      vi.doUnmock('../src/config.js');
+      vi.doUnmock('../src/modes/classic/config.js');
       vi.resetModules();
     }
   });

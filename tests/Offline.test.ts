@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOffline, formatDuration, offlineElapsedSeconds } from '../src/Offline.js';
-import type { OfflineInput, OfflinePulse } from '../src/Offline.js';
+import { calculateOffline, formatDuration, offlineElapsedSeconds } from '../src/modes/classic/Offline.js';
+import type { OfflineInput, OfflinePulse } from '../src/modes/classic/Offline.js';
 import {
   BITS_PER_SECTOR,
   CELL_ARCHITECTURE,
@@ -9,7 +9,7 @@ import {
   TIER_ARCHITECTURES,
   TOTAL_BITS,
   TOTAL_SECTORS,
-} from '../src/config.js';
+} from '../src/modes/classic/config.js';
 
 const normalPulse: OfflinePulse = { type: 'normal', speed: 420, damage: 1, radius: 6 };
 

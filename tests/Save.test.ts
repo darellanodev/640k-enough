@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BITS_PER_SECTOR, RECORD, SAVE, TIER_ARCHITECTURES, TOTAL_BITS, UPGRADES } from '../src/config.js';
-import { calculateOffline, offlineElapsedSeconds } from '../src/Offline.js';
+import { BITS_PER_SECTOR, RECORD, SAVE, TIER_ARCHITECTURES, TOTAL_BITS, UPGRADES } from '../src/modes/classic/config.js';
+import { calculateOffline, offlineElapsedSeconds } from '../src/modes/classic/Offline.js';
 import {
   readSave,
   readRecord,
@@ -10,9 +10,9 @@ import {
   readLocale,
   writeLocale,
   writeSave,
-} from '../src/Save.js';
-import type { SaveData } from '../src/Save.js';
-import type { TierBoardSave } from '../src/types.js';
+} from '../src/modes/classic/Save.js';
+import type { SaveData } from '../src/modes/classic/Save.js';
+import type { TierBoardSave } from '../src/modes/classic/types.js';
 
 // Loose on purpose: some tests remove fields to look like an old save.
 function storedSave(overrides: Record<string, unknown> = {}): Record<string, unknown> {

@@ -1,7 +1,8 @@
-import { EFFECTS, SHIELD, COLORS, PIXEL, CHIP_TOAST } from './config.js';
+import { COLORS, PIXEL } from './config.js';
+import { EFFECTS, SHIELD, CHIP_TOAST } from '../modes/classic/config.js';
 import { snap, drawGlyphs } from './PixelArt.js';
-import type { BitBlock } from './BitBlock.js';
-import type { BitValue, Rect } from './types.js';
+import type { BitBlock } from '../modes/classic/BitBlock.js';
+import type { BitValue, Rect } from '../modes/classic/types.js';
 
 // Every pool item has a `life` in seconds. At 0 or less it is free to reuse.
 interface Particle {

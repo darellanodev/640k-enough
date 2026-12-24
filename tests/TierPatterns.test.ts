@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateTierPatterns } from '../src/TierGrid.js';
+import { validateTierPatterns } from '../src/modes/classic/TierGrid.js';
 
 describe('tier ASCII patterns', () => {
   it('has uniform rows and exact active positions', () => {

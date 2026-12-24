@@ -1,5 +1,5 @@
 import { COLORS, PIXEL, REWARD, BLOCK_HEALTH } from './config.js';
-import { drawGlyphs } from './PixelArt.js';
+import { drawGlyphs } from '../../shared/PixelArt.js';
 import type { BitValue } from './types.js';
 
 const EMPTY_OUTLINE_ALPHA = 0.35;

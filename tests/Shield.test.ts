@@ -1,13 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Shield, isValidShieldData, pinCount, pinOffsets } from '../src/Shield.js';
-import type { KnockedPin, ShieldData } from '../src/Shield.js';
-import { Grid } from '../src/Grid.js';
-import { Pulse } from '../src/Pulse.js';
-import type { PulseEvents } from '../src/Pulse.js';
-import { readSave, writeSave } from '../src/Save.js';
-import type { SaveData } from '../src/Save.js';
-import { BitBlock } from '../src/BitBlock.js';
-import { BITS_PER_SECTOR, GRID, SAVE, SHIELD } from '../src/config.js';
+import { Shield, isValidShieldData, pinCount, pinOffsets } from '../src/modes/classic/Shield.js';
+import type { KnockedPin, ShieldData } from '../src/modes/classic/Shield.js';
+import { Grid } from '../src/modes/classic/Grid.js';
+import { Pulse } from '../src/modes/classic/Pulse.js';
+import type { PulseEvents } from '../src/modes/classic/Pulse.js';
+import { readSave, writeSave } from '../src/modes/classic/Save.js';
+import type { SaveData } from '../src/modes/classic/Save.js';
+import { BitBlock } from '../src/modes/classic/BitBlock.js';
+import { BITS_PER_SECTOR, GRID, SAVE, SHIELD } from '../src/modes/classic/config.js';
 
 const geometry = {
   left: 0,

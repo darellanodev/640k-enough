@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Grid } from '../src/Grid.js';
-import { COLORS, PIXEL } from '../src/config.js';
+import { Grid } from '../src/modes/classic/Grid.js';
+import { COLORS, PIXEL } from '../src/modes/classic/config.js';
 
 interface FillCall {
   x: number;

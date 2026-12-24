@@ -1,13 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../src/config.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/config.js')>();
+vi.mock('../src/modes/classic/config.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/modes/classic/config.js')>();
   return { ...actual, DEBUG_MODE: true };
 });
 
 import indexHtml from '../index.html?raw';
-import type { AchievementItem } from '../src/Achievements.js';
-import type { ArchitectureCardState, HudState, MapData } from '../src/types.js';
+import type { AchievementItem } from '../src/modes/classic/Achievements.js';
+import type { ArchitectureCardState, HudState, MapData } from '../src/modes/classic/types.js';
 
 class FakeClassList {
   private values = new Set<string>();
@@ -163,7 +163,7 @@ describe('UI chip cleared toast', () => {
   });
 
   afterEach(async () => {
-    const { setLocale } = await import('../src/i18n.js');
+    const { setLocale } = await import('../src/shared/i18n.js');
     setLocale('en');
     vi.useRealTimers();
   });
@@ -171,9 +171,9 @@ describe('UI chip cleared toast', () => {
   it('renders the card, updates in place, restarts its timer and auto-hides', async () => {
     vi.useFakeTimers();
     try {
-      const { setLocale } = await import('../src/i18n.js');
+      const { setLocale } = await import('../src/shared/i18n.js');
       setLocale('en');
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         showChipCleared: (event: { bank: number; chip: number; bankChips: number; totalKb: number }) => void;
         applyLanguage: (locale: 'en' | 'es') => void;
@@ -223,9 +223,9 @@ describe('UI chip cleared toast', () => {
   it('refreshes a visible card when the language changes', async () => {
     vi.useFakeTimers();
     try {
-      const { setLocale } = await import('../src/i18n.js');
+      const { setLocale } = await import('../src/shared/i18n.js');
       setLocale('en');
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         showChipCleared: (event: { bank: number; chip: number; bankChips: number; totalKb: number }) => void;
         applyLanguage: (locale: 'en' | 'es') => void;
@@ -255,7 +255,7 @@ describe('UI bank cleared banner', () => {
   });
 
   afterEach(async () => {
-    const { setLocale } = await import('../src/i18n.js');
+    const { setLocale } = await import('../src/shared/i18n.js');
     setLocale('en');
     vi.useRealTimers();
   });
@@ -263,9 +263,9 @@ describe('UI bank cleared banner', () => {
   it('renders the banner, updates in place, restarts its timer and auto-hides', async () => {
     vi.useFakeTimers();
     try {
-      const { setLocale } = await import('../src/i18n.js');
+      const { setLocale } = await import('../src/shared/i18n.js');
       setLocale('en');
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         showBankCleared: (event: { bank: number; totalKb: number }) => void;
         bankToast: FakeElement;
@@ -295,9 +295,9 @@ describe('UI bank cleared banner', () => {
   it('refreshes a visible banner when the language changes', async () => {
     vi.useFakeTimers();
     try {
-      const { setLocale } = await import('../src/i18n.js');
+      const { setLocale } = await import('../src/shared/i18n.js');
       setLocale('en');
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         showBankCleared: (event: { bank: number; totalKb: number }) => void;
         applyLanguage: (locale: 'en' | 'es') => void;
@@ -323,7 +323,7 @@ describe('UI capacity expanded toast', () => {
   });
 
   afterEach(async () => {
-    const { setLocale } = await import('../src/i18n.js');
+    const { setLocale } = await import('../src/shared/i18n.js');
     setLocale('en');
     vi.useRealTimers();
   });
@@ -331,9 +331,9 @@ describe('UI capacity expanded toast', () => {
   it('queues normal then special in one reusable card and auto-hides', async () => {
     vi.useFakeTimers();
     try {
-      const { setLocale } = await import('../src/i18n.js');
+      const { setLocale } = await import('../src/shared/i18n.js');
       setLocale('en');
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         showCapacityExpanded: (event: { kind: 'normal' | 'special'; limit: number }) => void;
         capacityToast: FakeElement;
@@ -366,9 +366,9 @@ describe('UI capacity expanded toast', () => {
   it('refreshes the active card when the language changes', async () => {
     vi.useFakeTimers();
     try {
-      const { setLocale } = await import('../src/i18n.js');
+      const { setLocale } = await import('../src/shared/i18n.js');
       setLocale('en');
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         showCapacityExpanded: (event: { kind: 'normal' | 'special'; limit: number }) => void;
         applyLanguage: (locale: 'en' | 'es') => void;
@@ -393,7 +393,7 @@ describe('UI temporary auto-buy toggle', () => {
   });
 
   it('toggles autoBuyPiercing on change and keeps it after UI refresh', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindTemporaryPiercing: (onBuy: () => void, onAutoBuy: (enabled: boolean) => void) => void;
       updateTemporaryPiercing: (item: unknown, autoBuy: boolean) => void;
@@ -452,7 +452,7 @@ describe('UI shop sections', () => {
   }
 
   it('renders Permanent, Temporary and Manual Click sections in order', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       createShop: (items: never[], onBuy: (id: string) => void) => void;
       bindTemporaryPiercing: (onBuy: () => void, onAutoBuy: (enabled: boolean) => void) => void;
@@ -526,9 +526,9 @@ describe('UI shop sections', () => {
   });
 
   it('shows the localized capacity limit on a blocked shop row', async () => {
-    const { setLocale } = await import('../src/i18n.js');
+    const { setLocale } = await import('../src/shared/i18n.js');
     setLocale('en');
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       createShop: (items: never[], onBuy: (id: string) => void) => void;
       applyLanguage: (locale: 'en' | 'es') => void;
@@ -563,7 +563,7 @@ describe('UI shop sections', () => {
 
 describe('UI offline summary', () => {
   it('opens the modal and reports collect', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindOffline: (onCollect: () => void) => void;
       openOffline: (result: unknown) => void;
@@ -636,7 +636,7 @@ function hudState(overrides: Partial<HudState> = {}): HudState {
 
 describe('UI dynamic architecture HUD', () => {
   it('renders architecture labels, values and preserves RAM cleared', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       update: (state: HudState) => void;
       chipProgressLabel: FakeElement;
@@ -669,7 +669,7 @@ describe('UI dynamic architecture HUD', () => {
 
 describe('UI prestige panel and reboot dialog', () => {
   it('shows locked state with progress, permanent stats and a disabled Reboot button', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       update: (state: HudState) => void;
       prestigeLockedBlock: FakeElement;
@@ -701,7 +701,7 @@ describe('UI prestige panel and reboot dialog', () => {
   });
 
   it('shows chips, reboots, bonus and an enabled Reboot button when unlocked', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       update: (state: HudState) => void;
       prestigeLockedBlock: FakeElement;
@@ -732,7 +732,7 @@ describe('UI prestige panel and reboot dialog', () => {
   });
 
   it('fills the dialog and reports confirm, cancel and Escape as cancel', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindPrestige: (callbacks: { onRequest: () => void; onConfirm: () => void; onCancel: () => void }) => void;
       openRebootDialog: (preview: unknown) => void;
@@ -796,7 +796,7 @@ describe('UI prestige panel and reboot dialog', () => {
 
 describe('UI help modal', () => {
   it('replaces the intro replay with a help button that opens and closes', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindHelp: (onOpen: () => void, onClose: () => void) => void;
       helpButton: FakeElement | null;
@@ -833,7 +833,7 @@ describe('UI help modal', () => {
 
 describe('UI debug tools', () => {
   it('creates the section and reports button clicks when DEBUG_MODE is on', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindDebug: (callbacks: {
         onCycles: () => void;
@@ -892,14 +892,14 @@ describe('UI debug tools', () => {
 
   it('creates nothing when DEBUG_MODE is off', async () => {
     vi.resetModules();
-    vi.doMock('../src/config.js', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('../src/config.js')>();
+    vi.doMock('../src/modes/classic/config.js', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('../src/modes/classic/config.js')>();
       return { ...actual, DEBUG_MODE: false };
     });
     const previous = (globalThis as unknown as { document: unknown }).document;
     (globalThis as unknown as { document: unknown }).document = makeDocument();
     try {
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         debugTitle: FakeElement | null;
         debugCyclesButton: FakeElement | null;
@@ -928,7 +928,7 @@ describe('UI debug tools', () => {
       expect(body.classList.contains('debug-mode')).toBe(false);
     } finally {
       (globalThis as unknown as { document: unknown }).document = previous;
-      vi.doUnmock('../src/config.js');
+      vi.doUnmock('../src/modes/classic/config.js');
       vi.resetModules();
     }
   });
@@ -948,8 +948,8 @@ describe('UI victory modal', () => {
     globals.requestAnimationFrame = () => 0;
     globals.Element = class {};
     try {
-      const { UI } = await import('../src/UI.js');
-      const i18n = await import('../src/i18n.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
+      const i18n = await import('../src/shared/i18n.js');
       const ui = new UI() as unknown as {
         bindVictory: (callbacks: { onReboot: () => void; onTitle: () => void; onVoice: () => void }) => void;
         openVictory: (summary: unknown) => void;
@@ -1026,7 +1026,7 @@ describe('UI victory modal', () => {
   });
 
   it('keeps CONTINUE available and wired on the title screen', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindTitleScreen: (onContinue: () => void, onNewGame: () => void) => void;
       openTitleScreen: (hasSave: boolean, record: null) => void;
@@ -1065,8 +1065,8 @@ describe('UI accessibility and dialog Escape behavior', () => {
     expect(indexHtml).toContain('class="sound-icon sound-icon-unmuted"');
     expect(indexHtml).toContain('class="sound-icon sound-icon-muted"');
     expect(indexHtml).toMatch(/id="sound-button"[^>]*aria-pressed="true"/);
-    const { UI } = await import('../src/UI.js');
-    const i18n = await import('../src/i18n.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
+    const i18n = await import('../src/shared/i18n.js');
     const ui = new UI() as unknown as {
       bindSound: (muted: boolean, onToggle: () => boolean) => void;
       applyLanguage: (locale: 'en' | 'es') => void;
@@ -1100,7 +1100,7 @@ describe('UI accessibility and dialog Escape behavior', () => {
     globals.window = { matchMedia: () => ({ matches: false }) };
     globals.requestAnimationFrame = () => 0;
     try {
-      const { UI } = await import('../src/UI.js');
+      const { UI } = await import('../src/modes/classic/UI.js');
       const ui = new UI() as unknown as {
         bindTitleScreen: (onContinue: () => void, onNewGame: () => void) => void;
         openTitleScreen: (hasSave: boolean, record: null) => void;
@@ -1176,7 +1176,7 @@ describe('UI accessibility and dialog Escape behavior', () => {
   });
 
   it('allows Escape on help, map and reboot dialogs', async () => {
-    const { UI } = await import('../src/UI.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
     const ui = new UI() as unknown as {
       bindHelp: (onOpen: () => void, onClose: () => void) => void;
       openHelp: () => void;
@@ -1238,8 +1238,8 @@ describe('UI Architecture tab', () => {
   }
 
   it('renders four cards, updates their states, buys from Ready and refreshes copy on language switch', async () => {
-    const { UI } = await import('../src/UI.js');
-    const i18n = await import('../src/i18n.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
+    const i18n = await import('../src/shared/i18n.js');
     i18n.setLocale('en');
     type Row = {
       card: FakeElement;
@@ -1312,9 +1312,9 @@ describe('UI Architecture tab', () => {
   });
 
   it('shows tier pulse headings and icons for Chip and Bank tiers in the shop', async () => {
-    const { UI } = await import('../src/UI.js');
-    const { Shop } = await import('../src/Shop.js');
-    const i18n = await import('../src/i18n.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
+    const { Shop } = await import('../src/modes/classic/Shop.js');
+    const i18n = await import('../src/shared/i18n.js');
     i18n.setLocale('en');
     const state = { cycles: 0, architectureTier: 'chip' as 'chip' | 'bank' | 'bit' };
     const shopGame = {
@@ -1370,14 +1370,14 @@ describe('UI achievement cards', () => {
   });
 
   afterEach(async () => {
-    const { setLocale } = await import('../src/i18n.js');
+    const { setLocale } = await import('../src/shared/i18n.js');
     setLocale('en');
   });
 
   it('renders name, state, description and localized reward as separate blocks', async () => {
-    const { UI } = await import('../src/UI.js');
-    const { ACHIEVEMENTS } = await import('../src/config.js');
-    const i18n = await import('../src/i18n.js');
+    const { UI } = await import('../src/modes/classic/UI.js');
+    const { ACHIEVEMENTS } = await import('../src/modes/classic/config.js');
+    const i18n = await import('../src/shared/i18n.js');
     i18n.setLocale('en');
     const base = ACHIEVEMENTS.find((item) => item.id === 'processorPower');
     if (!base) throw new Error('Expected processorPower achievement');

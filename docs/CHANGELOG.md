@@ -2,10 +2,17 @@
 
 [Back to README](../README.md)
 
+## 1.1.0
+
+- Added the two-mode title selector for Classic and Excavation.
+- Isolated Classic in `src/modes/classic/` and extracted shared modules/config.
+- Added the initial isolated Excavation entry point and independent save.
+
 ## Roadmap
 
 | Version | Content |
 | --- | --- |
+| **1.1.0** (done) | Two-mode title selector, isolated Classic and shared modules, and initial Excavation entry point |
 | **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, Cell progression |
 | **0.2.0** (done) | Shop: buy extra balls and ball speed |
 | **0.3.0** (done) | Save and load with `localStorage`, reset button |

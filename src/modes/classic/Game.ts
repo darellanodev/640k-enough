@@ -5,14 +5,14 @@ import type { TierBoardTier, TierShieldHit } from './TierGrid.js';
 import type { TierBlock } from './TierBlock.js';
 import { Pulse } from './Pulse.js';
 import type { PulseEvents } from './Pulse.js';
-import { Effects } from './Effects.js';
+import { Effects } from '../../shared/Effects.js';
 import { Achievements } from './Achievements.js';
 import type { AchievementItem } from './Achievements.js';
 import type { BitBlock } from './BitBlock.js';
 import type { Shield, KnockedPin } from './Shield.js';
 import type { LevelMap } from './Shop.js';
 import type { GameSave, LoadedSave } from './Save.js';
-import { get2d } from './PixelArt.js';
+import { get2d } from '../../shared/PixelArt.js';
 import type { OfflineInput, OfflinePulse, OfflineResult } from './Offline.js';
 import type {
   ArchitectureCardState,
@@ -57,7 +57,7 @@ import {
   getTemporaryPiercingCap,
 } from './config.js';
 import type { AchievementDefinition, ArchitectureTier, SoundName, TipId } from './config.js';
-import { messages, interpolate, formatNumber } from './i18n.js';
+import { messages, interpolate, formatNumber } from '../../shared/i18n.js';
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0');

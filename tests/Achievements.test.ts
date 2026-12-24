@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Achievements } from '../src/Achievements.js';
-import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, UPGRADES } from '../src/config.js';
+import { Achievements } from '../src/modes/classic/Achievements.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, UPGRADES } from '../src/modes/classic/config.js';
 
 const ids = (items: readonly { id: string }[]): string[] => items.map((item) => item.id);
 

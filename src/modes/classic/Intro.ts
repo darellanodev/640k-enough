@@ -1,6 +1,6 @@
 import avatarJson from './data/intro_avatar.json';
 import { INTRO } from './config.js';
-import { get2d } from './PixelArt.js';
+import { get2d } from '../../shared/PixelArt.js';
 
 // Owns the intro dialogue and the portrait animation. It has no DOM access:
 // UI.ts owns the dialog and passes the canvas and text/voice callbacks.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { COLORS, MAP, TOTAL_SECTORS } from '../src/config.js';
+import { COLORS, MAP, TOTAL_SECTORS } from '../src/modes/classic/config.js';
 import {
   cellStatus,
   cellsInBank,
@@ -9,7 +9,7 @@ import {
   systemCellAt,
   toBankChipCell,
   toGlobalIndex,
-} from '../src/MemoryMap.js';
+} from '../src/modes/classic/MemoryMap.js';
 
 interface FillCall {
   x: number;

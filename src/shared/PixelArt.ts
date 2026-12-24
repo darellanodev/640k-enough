@@ -1,5 +1,5 @@
 import { PIXEL, COLORS } from './config.js';
-import type { PulseType } from './types.js';
+import type { PulseType } from '../modes/classic/types.js';
 
 // Small pixel art helpers shared by the canvas classes.
 

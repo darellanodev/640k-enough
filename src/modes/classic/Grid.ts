@@ -4,7 +4,7 @@ import type { KnockedPin, PinGeometry, ShieldData } from './Shield.js';
 import patterns from './data/patterns.json';
 import { CANVAS, GRID, COLORS, PIXEL, BLOCK_HEALTH, MAX_BLOCK_HEALTH, PROTECTED, SHIELD } from './config.js';
 import type { Offset } from './config.js';
-import { get2d, snap } from './PixelArt.js';
+import { get2d, snap } from '../../shared/PixelArt.js';
 import type { BitValue, Rect } from './types.js';
 
 // What a hit on a Shield did: knocked a Pin off, or dropped the loose plate.

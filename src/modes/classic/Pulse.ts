@@ -1,5 +1,5 @@
 import { CANVAS, PULSE, SQUARE, TIER_ARCHITECTURES } from './config.js';
-import { snap, createPulseSprite, createTierPulseSprite } from './PixelArt.js';
+import { snap, createPulseSprite, createTierPulseSprite } from '../../shared/PixelArt.js';
 import type { BitBlock } from './BitBlock.js';
 import type { TierBlock } from './TierBlock.js';
 import type { TierGrid } from './TierGrid.js';

@@ -1,6 +1,6 @@
-﻿import { describe, it, expect, vi } from 'vitest';
-import { Shop } from '../src/Shop.js';
-import type { ShopGame } from '../src/Shop.js';
+import { describe, it, expect, vi } from 'vitest';
+import { Shop } from '../src/modes/classic/Shop.js';
+import type { ShopGame } from '../src/modes/classic/Shop.js';
 import {
   BANK_ARCHITECTURE,
   CELL_ARCHITECTURE,
@@ -8,7 +8,7 @@ import {
   PULSE,
   SIZE_DAMAGE_PER_LEVEL,
   UPGRADES,
-} from '../src/config.js';
+} from '../src/modes/classic/config.js';
 
 const extraPulse = UPGRADES.find((upgrade) => upgrade.id === 'extraPulse');
 if (!extraPulse) throw new Error('The extraPulse upgrade is missing from config.ts');

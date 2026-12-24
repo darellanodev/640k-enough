@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Effects } from '../src/Effects.js';
-import { CHIP_TOAST } from '../src/config.js';
+import { Effects } from '../src/shared/Effects.js';
+import { CHIP_TOAST } from '../src/modes/classic/config.js';
 
 function activeConfetti(effects: Effects): number {
   return effects.confetti.filter((piece) => piece.life > 0).length;

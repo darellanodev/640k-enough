@@ -7,7 +7,7 @@ import type { CellBoardSave, TierBoardSave } from './types.js';
 import type { AchievementData, StatKey } from './Achievements.js';
 import type { GridSave } from './Grid.js';
 import type { LevelMap } from './Shop.js';
-import type { Locale } from './i18n.js';
+import type { Locale } from '../../shared/i18n.js';
 
 // Reads and writes the saved game in localStorage.
 // Storage can be blocked or full, so every access is protected.

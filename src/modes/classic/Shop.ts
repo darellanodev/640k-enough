@@ -14,7 +14,7 @@ import {
 } from './config.js';
 import type { Upgrade, UpgradeGroup, UpgradeId } from './config.js';
 import type { Game } from './Game.js';
-import { messages } from './i18n.js';
+import { messages } from '../../shared/i18n.js';
 import type { PulseType } from './types.js';
 
 // Purchased level of each upgrade. Saves can hold ids this version does not know.

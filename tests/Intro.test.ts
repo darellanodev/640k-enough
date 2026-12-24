@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameFor, speaksFor } from '../src/Intro.js';
+import { frameFor, speaksFor } from '../src/modes/classic/Intro.js';
 
 describe('intro portrait frames', () => {
   it('uses all four frames from the eyes and mouth states', () => {

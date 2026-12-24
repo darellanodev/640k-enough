@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Prestige } from '../src/Prestige.js';
-import type { PrestigeRebootTarget } from '../src/Prestige.js';
+import { Prestige } from '../src/modes/classic/Prestige.js';
+import type { PrestigeRebootTarget } from '../src/modes/classic/Prestige.js';
 
 describe('Prestige', () => {
   it('should start with zero points and reboot count', () => {

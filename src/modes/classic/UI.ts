@@ -12,7 +12,7 @@ import {
   TOTAL_BITS,
   TOTAL_SECTORS,
 } from './config.js';
-import authorLogoUrl from './assets/logo_da_rounded_mini_64.png';
+import authorLogoUrl from '../../assets/logo_da_rounded_mini_64.png';
 import {
   MemoryMap,
   cellsInBank,
@@ -35,12 +35,12 @@ import type {
   TemporaryPiercingItem,
   VictorySummary,
 } from './types.js';
-import { createPulseSprite, createTierPulseSprite, get2d } from './PixelArt.js';
+import { createPulseSprite, createTierPulseSprite, get2d } from '../../shared/PixelArt.js';
 import { Intro } from './Intro.js';
 import { formatDuration } from './Offline.js';
 import type { OfflineResult } from './Offline.js';
-import { messages, interpolate, formatNumber } from './i18n.js';
-import type { Locale } from './i18n.js';
+import { messages, interpolate, formatNumber } from '../../shared/i18n.js';
+import type { Locale } from '../../shared/i18n.js';
 import type { PrestigePreview } from './Prestige.js';
 
 const pad2 = (value: number): string => String(value).padStart(2, '0');
@@ -164,14 +164,16 @@ export class UI {
   titleScreenDialog = byId<HTMLDialogElement>('title-screen');
   titleContinue = byId<HTMLButtonElement>('title-continue');
   titleNew = byId<HTMLButtonElement>('title-new');
+  titleModeCards = Array.from(document.querySelectorAll<HTMLButtonElement>('.title-mode-card'));
   titleRecordRam = byId('title-record-ram');
   titleRecordLocation = byId('title-record-location');
   titleLogo = byId<HTMLImageElement>('title-logo');
   titleGithub = byId<HTMLAnchorElement>('title-github');
   titleCreator = byId('title-creator');
-  titleHasSave = false;
-  onTitleContinue: (() => void) | null = null;
-  onTitleNew: (() => void) | null = null;
+  titleMode: 'classic' | 'excavation' = 'classic';
+  titleSaves: Record<'classic' | 'excavation', boolean> = { classic: false, excavation: false };
+  onTitleContinue: ((mode: 'classic' | 'excavation') => void) | null = null;
+  onTitleNew: ((mode: 'classic' | 'excavation') => void) | null = null;
   offlineDialog = byId<HTMLDialogElement>('offline');
   offlineElapsed = byId('offline-elapsed');
   offlineBits = byId('offline-bits');
@@ -560,7 +562,7 @@ export class UI {
   }
 
   // The title screen is the front door: resume a run or start a new one.
-  bindTitleScreen(onContinue: () => void, onNewGame: () => void): void {
+  bindTitleScreen(onContinue: (mode: 'classic' | 'excavation') => void, onNewGame: (mode: 'classic' | 'excavation') => void): void {
     this.onTitleContinue = onContinue;
     this.onTitleNew = onNewGame;
 
@@ -571,7 +573,22 @@ export class UI {
     this.titleGithub.href = TITLE.github;
     this.titleCreator.textContent = TITLE.creator;
 
-    this.titleContinue.addEventListener('click', () => this.onTitleContinue?.());
+    for (const card of this.titleModeCards) {
+      card.addEventListener('click', () => {
+        const mode = card.dataset.mode;
+        if (mode !== 'classic' && mode !== 'excavation') return;
+        this.titleMode = mode;
+        for (const other of this.titleModeCards) {
+          const active = other === card;
+          other.classList.toggle('active', active);
+          other.setAttribute('aria-checked', active ? 'true' : 'false');
+        }
+        this.titleContinue.hidden = !this.titleSaves[mode];
+        (this.titleSaves[mode] ? this.titleContinue : this.titleNew).focus();
+      });
+    }
+
+    this.titleContinue.addEventListener('click', () => this.onTitleContinue?.(this.titleMode));
 
     // With a save in place, NEW GAME asks a second time before erasing it.
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -584,9 +601,9 @@ export class UI {
     };
     this.titleNew.addEventListener('click', (event) => {
       if (this.titleNew.dataset.confirm !== 'true') {
-        if (!this.titleHasSave) {
+        if (!this.titleSaves[this.titleMode]) {
           reset();
-          this.onTitleNew?.();
+          this.onTitleNew?.(this.titleMode);
           return;
         }
         this.titleNew.dataset.confirm = 'true';
@@ -596,16 +613,18 @@ export class UI {
       } else if (event.detail < 2) {
         // A fast double click does not count as a confirmation.
         reset();
-        this.onTitleNew?.();
+        this.onTitleNew?.(this.titleMode);
       }
     });
 
     this.titleScreenDialog.addEventListener('cancel', (event) => event.preventDefault());
   }
 
-  openTitleScreen(hasSave: boolean, record: BestRecord | null): void {
-    this.titleHasSave = hasSave;
-    this.titleContinue.hidden = !hasSave;
+  openTitleScreen(hasSaves: boolean | Record<'classic' | 'excavation', boolean>, record: BestRecord | null): void {
+    this.titleSaves = typeof hasSaves === 'boolean'
+      ? { classic: hasSaves, excavation: false }
+      : hasSaves;
+    this.titleContinue.hidden = !this.titleSaves[this.titleMode];
     this.titleNew.textContent = messages().title.newGame;
     this.titleNew.classList.remove('confirm');
     delete this.titleNew.dataset.confirm;
@@ -613,7 +632,7 @@ export class UI {
     if (this.titleScreenDialog.open) return;
     this.titleScreenDialog.showModal();
     this.raiseDebugBanner();
-    (hasSave ? this.titleContinue : this.titleNew).focus();
+    (this.titleSaves[this.titleMode] ? this.titleContinue : this.titleNew).focus();
   }
 
   closeTitleScreen(): void {

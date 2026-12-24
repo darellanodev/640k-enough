@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { TIER_ARCHITECTURES } from '../src/config.js';
-import { TierGrid, cellBoardToTierBoard, isValidCellBoard, isValidTierBoard } from '../src/TierGrid.js';
-import type { TierBoardSave } from '../src/types.js';
+import { TIER_ARCHITECTURES } from '../src/modes/classic/config.js';
+import { TierGrid, cellBoardToTierBoard, isValidCellBoard, isValidTierBoard } from '../src/modes/classic/TierGrid.js';
+import type { TierBoardSave } from '../src/modes/classic/types.js';
 
 function fakeContext(): CanvasRenderingContext2D {
   const noop = () => {};

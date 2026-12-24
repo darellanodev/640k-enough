@@ -1,5 +1,5 @@
 import { COLORS, PIXEL, UNIT_SEGMENTS } from './config.js';
-import { drawGlyphs, snap } from './PixelArt.js';
+import { drawGlyphs, snap } from '../../shared/PixelArt.js';
 import type { UnitSaveData } from './types.js';
 
 // One unit of a tier board: a Cell (4 x 4), a Chip (8 x 8) or a Bank (5 x 2).

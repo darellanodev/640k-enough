@@ -17,7 +17,7 @@ import bankPatterns from './data/bank-patterns.json';
 import { rollHealth } from './Grid.js';
 import { Shield, pinCenter, pinCount } from './Shield.js';
 import type { KnockedPin, PinGeometry } from './Shield.js';
-import { get2d, snap } from './PixelArt.js';
+import { get2d, snap } from '../../shared/PixelArt.js';
 import type {
   CellBoardSave,
   Rect,

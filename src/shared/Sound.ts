@@ -1,5 +1,5 @@
-import { SOUND } from './config.js';
-import type { SoundEffect, SoundName } from './config.js';
+import { SOUND } from '../modes/classic/config.js';
+import type { SoundEffect, SoundName } from '../modes/classic/config.js';
 
 // Safari used a prefixed name for a long time.
 type WindowWithAudio = Window & {
