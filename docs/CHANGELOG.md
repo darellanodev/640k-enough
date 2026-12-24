@@ -2,6 +2,11 @@
 
 [Back to README](../README.md)
 
+## 1.2.1
+
+- Fixed Excavation pulse spawning and synchronization so newly active pulses render and move immediately.
+- Persisted Excavation pulse count with legacy save compatibility.
+
 ## 1.2.0
 
 - Added the playable Excavation core with a 2560 x 2048 world, starting room and two-cell fog contour.

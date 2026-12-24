@@ -4,6 +4,7 @@ import {
   countExcavated,
   createExcavationWorld,
   EXCAVATION_WORLD,
+  isExcavated,
   isInTwoCellContour,
   type ExcavationWorld,
 } from './ExcavationWorld.js';
@@ -44,7 +45,7 @@ export class ExcavationGame {
   private cameraX = EXCAVATION_WORLD.centerX;
   private cameraY = EXCAVATION_WORLD.centerY;
   private zoom = 1.2;
-  private pulse: Pulse;
+  private pulses: Pulse[];
   private particles: Particle[] = [];
   private hud: HTMLDivElement | null = null;
   private controls: HTMLDivElement | null = null;
@@ -63,7 +64,63 @@ export class ExcavationGame {
     this.world = saved?.map ? deserializeExcavatedMap(saved.map) : createExcavationWorld();
     this.excavatedCount = countExcavated(this.world);
     this.cpuCycles = saved?.cpuCycles ?? 0;
-    this.pulse = { x: EXCAVATION_WORLD.centerX, y: EXCAVATION_WORLD.centerY, vx: 3.2, vy: 2.1, radius: 0.22 };
+    const pulseCount = saved?.format === 3 ? saved.pulseCount : 1;
+    this.pulses = [];
+    this.setPulseCount(pulseCount);
+  }
+
+  isRunning(): boolean {
+    return this.running;
+  }
+
+  getPulseCount(): number {
+    return this.pulses.length;
+  }
+
+  getPulseSnapshot(): { x: number; y: number }[] {
+    return this.pulses.map((pulse) => ({ x: pulse.x, y: pulse.y }));
+  }
+
+  addPulse(): void {
+    this.pulses.push(this.createPulse(this.pulses.length));
+    this.save();
+  }
+
+  setPulseCount(count: number): void {
+    if (!Number.isInteger(count) || count < 1) return;
+    while (this.pulses.length < count) this.pulses.push(this.createPulse(this.pulses.length));
+    if (this.pulses.length > count) this.pulses.length = count;
+  }
+
+  private createPulse(index: number): Pulse {
+    const location = this.findSpawnLocation(index);
+    return {
+      x: location.x + 0.5,
+      y: location.y + 0.5,
+      vx: index % 2 === 0 ? 3.2 : -3.2,
+      vy: index % 3 === 0 ? 2.1 : -2.1,
+      radius: 0.22,
+    };
+  }
+
+  private findSpawnLocation(index: number): { x: number; y: number } {
+    if (isExcavated(this.world, EXCAVATION_WORLD.centerX, EXCAVATION_WORLD.centerY)) {
+      return { x: EXCAVATION_WORLD.centerX, y: EXCAVATION_WORLD.centerY };
+    }
+    for (let radius = 1; radius < Math.max(EXCAVATION_WORLD.width, EXCAVATION_WORLD.height); radius++) {
+      for (let offset = -radius; offset <= radius; offset++) {
+        const candidates = [
+          { x: EXCAVATION_WORLD.centerX + offset, y: EXCAVATION_WORLD.centerY - radius },
+          { x: EXCAVATION_WORLD.centerX + radius, y: EXCAVATION_WORLD.centerY + offset },
+          { x: EXCAVATION_WORLD.centerX - offset, y: EXCAVATION_WORLD.centerY + radius },
+          { x: EXCAVATION_WORLD.centerX - radius, y: EXCAVATION_WORLD.centerY - offset },
+        ];
+        for (const candidate of candidates) {
+          if (isExcavated(this.world, candidate.x, candidate.y)) return candidate;
+        }
+      }
+    }
+    return { x: EXCAVATION_WORLD.centerX, y: EXCAVATION_WORLD.centerY };
   }
 
   start(): void {
@@ -249,10 +306,11 @@ export class ExcavationGame {
 
   private save(): void {
     const data: ExcavationSaveData = {
-      format: 2,
+      format: 3,
       progress: this.excavatedCount / EXCAVATION_WORLD.cellCount,
       cpuCycles: this.cpuCycles,
       map: serializeExcavatedMap(this.world),
+      pulseCount: this.pulses.length,
     };
     writeExcavationSave(data);
   }
@@ -271,12 +329,14 @@ export class ExcavationGame {
     requestAnimationFrame(this.loop);
   };
 
-  private update(deltaTime: number): void {
+  update(deltaTime: number): void {
     const steps = 3;
-    for (let step = 0; step < steps; step++) {
-      this.pulse.x += this.pulse.vx * deltaTime / steps;
-      this.pulse.y += this.pulse.vy * deltaTime / steps;
-      this.collidePulse();
+    for (const pulse of this.pulses) {
+      for (let step = 0; step < steps; step++) {
+        pulse.x += pulse.vx * deltaTime / steps;
+        pulse.y += pulse.vy * deltaTime / steps;
+        this.collidePulse(pulse);
+      }
     }
     for (const particle of this.particles) {
       if (particle.life <= 0) continue;
@@ -287,8 +347,7 @@ export class ExcavationGame {
     this.particles = this.particles.filter((particle) => particle.life > 0);
   }
 
-  private collidePulse(): void {
-    const pulse = this.pulse;
+  private collidePulse(pulse: Pulse): void {
     const minX = Math.max(0, Math.floor(pulse.x - pulse.radius));
     const maxX = Math.min(EXCAVATION_WORLD.width - 1, Math.ceil(pulse.x + pulse.radius));
     const minY = Math.max(0, Math.floor(pulse.y - pulse.radius));
@@ -351,12 +410,14 @@ export class ExcavationGame {
     }
 
     ctx.fillStyle = COLORS.pulse;
-    ctx.fillRect(
-      worldToScreenX(this.pulse.x) - scale * 0.25,
-      worldToScreenY(this.pulse.y) - scale * 0.25,
-      scale * 0.5,
-      scale * 0.5,
-    );
+    for (const pulse of this.pulses) {
+      ctx.fillRect(
+        worldToScreenX(pulse.x) - scale * 0.25,
+        worldToScreenY(pulse.y) - scale * 0.25,
+        scale * 0.5,
+        scale * 0.5,
+      );
+    }
 
     ctx.fillStyle = COLORS.number;
     for (const particle of this.particles) {

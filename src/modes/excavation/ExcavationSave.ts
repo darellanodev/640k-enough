@@ -2,12 +2,22 @@ import { createExcavationWorld, EXCAVATION_WORLD, type ExcavationWorld } from '.
 
 export const EXCAVATION_SAVE_KEY = '640k-enough-excavation-save';
 
-export interface ExcavationSaveData {
+interface ExcavationSaveFormat2 {
   format: 2;
   progress: number;
   cpuCycles: number;
   map: string;
 }
+
+interface ExcavationSaveFormat3 {
+  format: 3;
+  progress: number;
+  cpuCycles: number;
+  map: string;
+  pulseCount: number;
+}
+
+export type ExcavationSaveData = ExcavationSaveFormat2 | ExcavationSaveFormat3;
 
 interface LegacyExcavationSaveData {
   progress: number;
@@ -56,13 +66,28 @@ function validNonNegative(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
+function validPulseCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+}
+
 export function readExcavationSave(): ExcavationSaveData | null {
   try {
     const raw = localStorage.getItem(EXCAVATION_SAVE_KEY);
     if (!raw) return null;
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return null;
-    const record = data as Partial<ExcavationSaveData> & LegacyExcavationSaveData;
+    const record = data as {
+      format?: unknown;
+      progress?: unknown;
+      cpuCycles?: unknown;
+      map?: unknown;
+      pulseCount?: unknown;
+    } & LegacyExcavationSaveData;
+    if (record.format === 3) {
+      if (!validNonNegative(record.progress) || !validNonNegative(record.cpuCycles) || typeof record.map !== 'string' || !validPulseCount(record.pulseCount)) return null;
+      deserializeExcavatedMap(record.map);
+      return { format: 3, progress: record.progress, cpuCycles: record.cpuCycles, map: record.map, pulseCount: record.pulseCount };
+    }
     if (record.format === 2) {
       if (!validNonNegative(record.progress) || !validNonNegative(record.cpuCycles) || typeof record.map !== 'string') return null;
       deserializeExcavatedMap(record.map);
@@ -77,9 +102,10 @@ export function readExcavationSave(): ExcavationSaveData | null {
 
 export function writeExcavationSave(data: ExcavationSaveData | { progress: number }): void {
   try {
-    const normalized: ExcavationSaveData = 'format' in data
-      ? data
-      : { format: 2, progress: data.progress, cpuCycles: 0, map: '' };
+    const normalized: ExcavationSaveData = Object.prototype.hasOwnProperty.call(data, 'format')
+      // The union is narrowed by the runtime shape check above.
+      ? data as ExcavationSaveData
+      : { format: 2, progress: (data as { progress: number }).progress, cpuCycles: 0, map: '' };
     localStorage.setItem(EXCAVATION_SAVE_KEY, JSON.stringify(normalized));
   } catch {
     // Storage may be unavailable; the in-memory run can continue.

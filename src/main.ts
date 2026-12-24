@@ -208,6 +208,7 @@ ui.setVersion(__APP_VERSION__);
 ui.createShop(shop.getItems(), (id) => {
   if (shop.buy(id)) {
     sound.play('buy');
+    if (id === 'extraPulse' && excavation.isRunning()) excavation.addPulse();
     refresh();
     save();
   }
