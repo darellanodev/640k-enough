@@ -1,7 +1,59 @@
+import { createExcavationWorld, EXCAVATION_WORLD, type ExcavationWorld } from './ExcavationWorld.js';
+
 export const EXCAVATION_SAVE_KEY = '640k-enough-excavation-save';
 
 export interface ExcavationSaveData {
+  format: 2;
   progress: number;
+  cpuCycles: number;
+  map: string;
+}
+
+interface LegacyExcavationSaveData {
+  progress: number;
+}
+
+export function excavatedMask(world: ExcavationWorld): Uint8Array {
+  const mask = new Uint8Array(Math.ceil(EXCAVATION_WORLD.cellCount / 8));
+  for (let i = 0; i < world.length; i++) {
+    if (world[i] === 0) mask[i >> 3] |= 1 << (i & 7);
+  }
+  return mask;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+export function serializeExcavatedMap(world: ExcavationWorld): string {
+  return bytesToBase64(excavatedMask(world));
+}
+
+export function deserializeExcavatedMap(map: string): ExcavationWorld {
+  const mask = base64ToBytes(map);
+  const expectedLength = Math.ceil(EXCAVATION_WORLD.cellCount / 8);
+  if (mask.length !== expectedLength) throw new Error('Invalid Excavation map length');
+  const world = createExcavationWorld();
+  for (let i = 0; i < world.length; i++) {
+    if ((mask[i >> 3] & (1 << (i & 7))) !== 0) world[i] = 0;
+    else if (world[i] === 0) world[i] = ((i & 1) === 0 ? 1 : 2);
+  }
+  return world;
+}
+
+function validNonNegative(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
 export function readExcavationSave(): ExcavationSaveData | null {
@@ -10,16 +62,25 @@ export function readExcavationSave(): ExcavationSaveData | null {
     if (!raw) return null;
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return null;
-    const progress = (data as { progress?: unknown }).progress;
-    return typeof progress === 'number' && Number.isFinite(progress) ? { progress } : null;
+    const record = data as Partial<ExcavationSaveData> & LegacyExcavationSaveData;
+    if (record.format === 2) {
+      if (!validNonNegative(record.progress) || !validNonNegative(record.cpuCycles) || typeof record.map !== 'string') return null;
+      deserializeExcavatedMap(record.map);
+      return { format: 2, progress: record.progress, cpuCycles: record.cpuCycles, map: record.map };
+    }
+    if (validNonNegative(record.progress)) return { format: 2, progress: record.progress, cpuCycles: 0, map: '' };
+    return null;
   } catch {
     return null;
   }
 }
 
-export function writeExcavationSave(data: ExcavationSaveData): void {
+export function writeExcavationSave(data: ExcavationSaveData | { progress: number }): void {
   try {
-    localStorage.setItem(EXCAVATION_SAVE_KEY, JSON.stringify(data));
+    const normalized: ExcavationSaveData = 'format' in data
+      ? data
+      : { format: 2, progress: data.progress, cpuCycles: 0, map: '' };
+    localStorage.setItem(EXCAVATION_SAVE_KEY, JSON.stringify(normalized));
   } catch {
     // Storage may be unavailable; the in-memory run can continue.
   }

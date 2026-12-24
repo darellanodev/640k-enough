@@ -2,6 +2,11 @@
 
 [Back to README](../README.md)
 
+## 1.2.0
+
+- Added the playable Excavation core with a 2560 x 2048 world, starting room and two-cell fog contour.
+- Added pulse/manual mining, camera pan and zoom, Excavation HUD counters and compact independent saves.
+
 ## 1.1.0
 
 - Added the two-mode title selector for Classic and Excavation.
@@ -12,6 +17,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.2.0** (done) | Playable Excavation core: massive mining world, fog contour, camera, HUD and save |
 | **1.1.0** (done) | Two-mode title selector, isolated Classic and shared modules, and initial Excavation entry point |
 | **0.1.0** (done) | Playable base: 512-bit grid, one ball, click damage, counters, Cell progression |
 | **0.2.0** (done) | Shop: buy extra balls and ball speed |

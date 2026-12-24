@@ -302,6 +302,16 @@ const en = {
     normal: 'Capacity expanded to {limit} pulses',
     special: 'Special capacity expanded to {limit} pulses',
   },
+  excavation: {
+    bits: 'BITS EXCAVATED',
+    kb: 'LIBERATED',
+    percent: 'COMPLETE',
+    cycles: 'CPU CYCLES',
+    return: 'RETURN TO TITLE',
+    zoomIn: '+',
+    zoomOut: '-',
+    center: 'CENTER',
+  },
   debug: {
     mode: 'DEBUG MODE',
     title: 'DEBUG TOOLS',
@@ -619,6 +629,16 @@ const es: Messages = {
   capacityToast: {
     normal: 'Capacidad ampliada a {limit} pulsos',
     special: 'Capacidad especial ampliada a {limit} pulsos',
+  },
+  excavation: {
+    bits: 'BITS EXCAVADOS',
+    kb: 'LIBERADOS',
+    percent: 'COMPLETO',
+    cycles: 'CICLOS DE CPU',
+    return: 'VOLVER AL TÍTULO',
+    zoomIn: '+',
+    zoomOut: '-',
+    center: 'CENTRAR',
   },
   debug: {
     mode: 'MODO DEBUG',
