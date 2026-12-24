@@ -55,7 +55,7 @@ Rules that follow from the pillars:
   update the changelog and roadmap in `docs/CHANGELOG.md`. A new dependency
   also needs `pnpm-lock.yaml` updated (`pnpm add -D name` does it). pnpm is
   the only supported package-manager workflow.
-- The current release is recorded in `package.json` (currently 0.38.2); the
+- The current release is recorded in `package.json` (currently 1.0.0); the
   version shown in the game comes from `package.json`. Do not hard-code it.
 
 ## Architecture
@@ -129,8 +129,8 @@ Rules that follow from the pillars:
   flag is off the section is absent from the DOM, `bindDebug` is not wired
   in `main.ts`, and the `Game` debug methods return at once. The +10 chips
   action goes through `Prestige.addPoints` plus `Game.setPrestige`, so the
-  save and the multiplier stay in sync. DEBUG_MODE is true in the repo for
-  testing; set it to false before release.
+  save and the multiplier stay in sync. DEBUG_MODE is false in the public
+  1.0.0 release; enable it only for repository testing.
 
 ### Bit pulse caps and capacity toast (0.35.0)
 

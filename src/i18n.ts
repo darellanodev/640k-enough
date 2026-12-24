@@ -210,7 +210,7 @@ const en = {
     extras: 'The LOCATION card opens the 640K RAM Map. Achievements live in the sidebar.',
   },
   title: {
-    badge: 'EARLY ACCESS // v{version}',
+    badge: 'v{version}',
     heading: '640K ENOUGH',
     subtitle: '"Ought to be enough for anybody."',
     bestRecord: 'BEST RECORD',
@@ -523,7 +523,7 @@ const es: Messages = {
     extras: 'La tarjeta UBICACIÓN abre el Mapa de RAM de 640K. Los logros están en la barra lateral.',
   },
   title: {
-    badge: 'ACCESO ANTICIPADO // v{version}',
+    badge: 'v{version}',
     heading: '640K ENOUGH',
     subtitle: '«Debería ser suficiente para cualquiera.»',
     bestRecord: 'MEJOR RÉCORD',

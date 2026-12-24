@@ -53,8 +53,8 @@ starting point of this game.
 - [Balance analysis](docs/balance-analysis.md): deterministic balance audit and
   human pacing. This document records the simulation profiles and accepted
   timing targets.
-- [Changelog and Roadmap](docs/CHANGELOG.md): release history from 0.1.0 and
-  the planned public release. New release entries belong with the project
+- [Changelog and Roadmap](docs/CHANGELOG.md): release history from 0.1.0 through
+  the public 1.0.0 release. New release entries belong with the project
   roadmap.
 
 ## Setup

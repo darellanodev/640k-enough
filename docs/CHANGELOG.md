@@ -64,9 +64,15 @@
 | **0.38.0** (done) | Reliable PWA save lifecycle, deployment-safe author logo and compact localized sound control |
 | **0.38.1** (done) | Strict pulse-scale restoration for saved higher architecture runs |
 | **0.38.2** (done) | Modularized README documentation into specialized play, architecture and release-history documents |
-| 1.0.0 | Final balance, accessibility, mobile polish and public release |
+| **1.0.0** (done) | Complete 640 KB playable journey, final balance and polish, PWA offline support and public release |
 
 ## Changelog
+
+### 1.0.0
+
+- Closed the complete 640 KB play mode from the opening run through the final 640 KB victory sequence.
+- Included final balance, accessibility and mobile polish for the public 1.0.0 release.
+- Delivered installable PWA startup and offline progress support for continued play away from the network.
 
 ### 0.38.2
 

@@ -1,4 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/config.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/config.js')>();
+  return { ...actual, DEBUG_MODE: true };
+});
+
 import { Game } from '../src/Game.js';
 import { Prestige } from '../src/Prestige.js';
 import {

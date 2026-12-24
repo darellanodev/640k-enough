@@ -559,7 +559,7 @@ export const PRESTIGE = {
 };
 
 // Debug tools for testing. Set DEBUG_MODE to false before release.
-export const DEBUG_MODE = true;
+export const DEBUG_MODE = false;
 
 export const DEBUG = {
   cycles: 100_000,

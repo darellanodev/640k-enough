@@ -1,4 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../src/config.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/config.js')>();
+  return { ...actual, DEBUG_MODE: true };
+});
+
 import indexHtml from '../index.html?raw';
 import type { AchievementItem } from '../src/Achievements.js';
 import type { ArchitectureCardState, HudState, MapData } from '../src/types.js';
