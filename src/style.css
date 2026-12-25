@@ -2166,3 +2166,14 @@ button.map-card:focus-visible,
   width: 100%;
   margin-top: 10px;
 }
+
+/* Excavation is one single map, so the HUD has no Location card. */
+body:has(#system-panel.excavation-mode) .stat-location {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  body:has(#system-panel.excavation-mode) .hud {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

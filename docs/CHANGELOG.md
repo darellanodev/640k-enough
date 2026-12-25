@@ -2,6 +2,11 @@
 
 [Back to README](../README.md)
 
+## 1.4.2
+
+- Removed the Location card from the top bar in Excavation.
+- Fixed: the RAM cleared card now shows the excavated KB in Excavation.
+
 ## 1.4.1
 
 - The System tab now shows Excavation statistics and its own two-click reset
@@ -61,6 +66,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.4.2** (done) | Excavation top bar cleanup |
 | **1.4.1** (done) | Excavation System tab and safe reset |
 | **1.4.0** (done) | Excavation achievements and proportional zoom |
 | **1.3.1** (done) | Excavation pulse bounce, pulse sprites and shop click fixes |

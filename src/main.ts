@@ -56,6 +56,8 @@ const excavation = new ExcavationGame(
     if (bankLabel) bankLabel.textContent = 'SYSTEM PROGRESS';
     if (bankProgress) bankProgress.textContent = `${formatNumber(percent, 2)}%`;
     if (bankFill) bankFill.style.width = `${percent}%`;
+    const ramCleared = document.getElementById('ram-cleared');
+    if (ramCleared) ramCleared.textContent = `${formatNumber(state.excavatedCount / 8192, 1)} / 640 KB`;
   },
 );
 const sound = new Sound(readMuted());
