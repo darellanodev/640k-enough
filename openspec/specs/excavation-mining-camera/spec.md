@@ -7,7 +7,8 @@ Define Excavation mining interactions and camera navigation.
 ## Requirements
 
 ### Requirement: Pulse and manual mining
-Excavation pulses SHALL collide with and damage solid world cells, excavate cells when their health reaches zero, award CPU Cycles, emit particles and play retro sound; visible contour cells SHALL also be damageable by primary pointer/touch input. A destroyed visible `0` bit SHALL award 1 CPU Cycle and a destroyed visible `1` bit SHALL award 3 CPU Cycles.
+Excavation pulses SHALL collide and mine solid world cells and manual contour
+mining SHALL award CPU Cycles and apply the configured manual click bonus/radius.
 
 #### Scenario: Pulse breaks a solid cell
 - **WHEN** any active pulse damages a solid cell to zero health
@@ -18,8 +19,14 @@ Excavation pulses SHALL collide with and damage solid world cells, excavate cell
 - **THEN** each pulse SHALL participate in collision and mining independently
 
 #### Scenario: Manual contour mining
-- **WHEN** the player taps or clicks a visible solid contour cell without exceeding the drag threshold
-- **THEN** that cell SHALL receive manual damage and SHALL be excavated if health reaches zero, with the same 0/1 reward rules as pulse mining
+- **WHEN** the player taps or clicks a visible solid contour cell
+- **THEN** the cell SHALL be damaged/excavated by manual mining and SHALL award
+  the configured 0/1 cycles plus applicable click bonus
+
+#### Scenario: Architecture tab
+- **WHEN** Excavation is active
+- **THEN** the Classic Architecture tab SHALL be hidden or clearly marked as not
+  applicable and SHALL not break sidebar layout
 
 ### Requirement: Camera navigation
 The Excavation camera SHALL support bounded zoom and pan, mouse/touch drag panning and explicit centering on the starting/world center.

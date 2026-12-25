@@ -2,6 +2,14 @@
 
 [Back to README](../README.md)
 
+## 1.3.0
+
+- Excavation new runs now start with an 8x6 cave and zero pulses.
+- Added an independent Excavation shop for applicable pulse and click upgrades,
+  persisted pulse types/upgrades and real pulse type effects.
+- Hid the non-applicable Architecture tab during Excavation and separated
+  bottom HUD/control layout.
+
 ## 1.2.2
 
 - Fixed Excavation CPU Cycle rewards for 0 and 1 bits and synchronized the
@@ -29,6 +37,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.3.0** (done) | Excavation zero-pulse 8x6 start and independent shop/persistence |
 | **1.2.2** (done) | Correct Excavation CPU Cycle rewards and HUD/save synchronization |
 | **1.2.0** (done) | Playable Excavation core: massive mining world, fog contour, camera, HUD and save |
 | **1.1.0** (done) | Two-mode title selector, isolated Classic and shared modules, and initial Excavation entry point |

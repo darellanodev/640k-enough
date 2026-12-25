@@ -16,6 +16,8 @@ describe('Excavation world', () => {
     const world = createExcavationWorld();
     expect(world.length).toBe(EXCAVATION_WORLD.cellCount);
     expect(countExcavated(world)).toBe(EXCAVATION_WORLD.roomWidth * EXCAVATION_WORLD.roomHeight);
+    expect(EXCAVATION_WORLD.roomWidth).toBe(8);
+    expect(EXCAVATION_WORLD.roomHeight).toBe(6);
   });
 
   it('includes solid cells within two Chebyshev cells of excavation', () => {

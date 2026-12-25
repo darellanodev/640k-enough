@@ -4,8 +4,8 @@ export const EXCAVATION_WORLD = {
   cellCount: 2560 * 2048,
   centerX: 1280,
   centerY: 1024,
-  roomWidth: 18,
-  roomHeight: 14,
+  roomWidth: 8,
+  roomHeight: 6,
 } as const;
 
 export type ExcavationWorld = Uint8Array;

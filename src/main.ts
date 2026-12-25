@@ -11,7 +11,7 @@ import { SAVE, DEBUG, DEBUG_MODE } from './modes/classic/config.js';
 import { detectLocale, formatNumber, setLocale } from './shared/i18n.js';
 import type { VictorySummary } from './modes/classic/types.js';
 import { ExcavationGame } from './modes/excavation/ExcavationGame.js';
-import { readExcavationSave, writeExcavationSave } from './modes/excavation/ExcavationSave.js';
+import { deleteExcavationSave, readExcavationSave } from './modes/excavation/ExcavationSave.js';
 
 const canvas = document.getElementById('game-canvas');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing #game-canvas in index.html');
@@ -28,11 +28,34 @@ const titleSaves = (): Record<'classic' | 'excavation', boolean> => ({
 });
 const excavation = new ExcavationGame(
   canvas,
-  () => ui.openTitleScreen(titleSaves(), record),
+  () => {
+    ui.localizeStatic();
+    ui.createShop(shop.getItems(), (id) => {
+      if (shop.buy(id)) {
+        sound.play('buy');
+        refresh();
+        save();
+      }
+    });
+    ui.openTitleScreen(titleSaves(), record);
+  },
   undefined,
   (state) => {
     const cycles = document.getElementById('cycles');
     if (cycles) cycles.textContent = formatNumber(state.cpuCycles);
+    const chipLabel = document.getElementById('chip-progress-label');
+    const chipProgress = document.getElementById('chip-progress');
+    const chipFill = document.getElementById('chip-progress-fill');
+    const bankLabel = document.getElementById('bank-progress-label');
+    const bankProgress = document.getElementById('bank-progress');
+    const bankFill = document.getElementById('bank-progress-fill');
+    const percent = state.excavatedCount / 5_242_880 * 100;
+    if (chipLabel) chipLabel.textContent = 'BITS EXCAVATED';
+    if (chipProgress) chipProgress.textContent = `${formatNumber(state.excavatedCount)} / 5,242,880`;
+    if (chipFill) chipFill.style.width = `${percent}%`;
+    if (bankLabel) bankLabel.textContent = 'SYSTEM PROGRESS';
+    if (bankProgress) bankProgress.textContent = `${formatNumber(percent, 2)}%`;
+    if (bankFill) bankFill.style.width = `${percent}%`;
   },
 );
 const sound = new Sound(readMuted());
@@ -216,7 +239,6 @@ ui.setVersion(__APP_VERSION__);
 ui.createShop(shop.getItems(), (id) => {
   if (shop.buy(id)) {
     sound.play('buy');
-    if (id === 'extraPulse' && excavation.isRunning()) excavation.addPulse();
     refresh();
     save();
   }
@@ -303,7 +325,8 @@ ui.bindTitleScreen(
   (mode) => {
     if (mode === 'classic') newGame();
     else {
-      writeExcavationSave({ progress: 0 });
+      deleteExcavationSave();
+      excavation.resetNewRun();
       ui.closeTitleScreen();
       excavation.start();
     }

@@ -1,4 +1,5 @@
 import { CANVAS, COLORS, PIXEL } from '../../shared/config.js';
+import { createPulseSprite } from '../../shared/PixelArt.js';
 import { formatNumber, messages } from '../../shared/i18n.js';
 import {
   countExcavated,
@@ -11,11 +12,17 @@ import {
 } from './ExcavationWorld.js';
 import {
   deserializeExcavatedMap,
+  deleteExcavationSave,
   readExcavationSave,
   serializeExcavatedMap,
   writeExcavationSave,
   type ExcavationSaveData,
 } from './ExcavationSave.js';
+import {
+  ExcavationShop,
+  type ExcavationPulseType,
+  type ExcavationUpgradeId,
+} from './ExcavationShop.js';
 
 interface Pulse {
   x: number;
@@ -23,6 +30,8 @@ interface Pulse {
   vx: number;
   vy: number;
   radius: number;
+  type: ExcavationPulseType;
+  remaining: number | null;
 }
 
 interface Particle {
@@ -60,6 +69,7 @@ export class ExcavationGame {
   private dragging = false;
   private lastPointer = { x: 0, y: 0 };
   private saveAccumulator = 0;
+  private shop = new ExcavationShop();
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -71,13 +81,35 @@ export class ExcavationGame {
     this.world = saved?.map ? deserializeExcavatedMap(saved.map) : createExcavationWorld();
     this.excavatedCount = countExcavated(this.world);
     this.cpuCycles = saved?.cpuCycles ?? 0;
-    const pulseCount = saved?.format === 3 ? saved.pulseCount : 1;
+    if (saved?.format === 4) {
+      this.shop.restore(saved.upgrades);
+      this.pulses = saved.pulseTypes.map((type, index) => this.createPulse(index, type));
+      return;
+    }
     this.pulses = [];
+    const pulseCount = saved?.format === 3 ? saved.pulseCount : 0;
     this.setPulseCount(pulseCount);
   }
 
   isRunning(): boolean {
     return this.running;
+  }
+
+  resetNewRun(): void {
+    deleteExcavationSave();
+    this.world = createExcavationWorld();
+    this.excavatedCount = countExcavated(this.world);
+    this.cpuCycles = 0;
+    this.cameraX = EXCAVATION_WORLD.centerX;
+    this.cameraY = EXCAVATION_WORLD.centerY;
+    this.zoom = 1.2;
+    this.pulses = [];
+    this.particles = [];
+    this.shop = new ExcavationShop();
+    this.frame = 0;
+    this.saveAccumulator = 0;
+    this.onStateChange(this.getState());
+    this.renderShop();
   }
 
   getPulseCount(): number {
@@ -92,25 +124,73 @@ export class ExcavationGame {
     return this.pulses.map((pulse) => ({ x: pulse.x, y: pulse.y }));
   }
 
-  addPulse(): void {
-    this.pulses.push(this.createPulse(this.pulses.length));
+  getShopItems() {
+    return this.shop.getItems(this.cpuCycles);
+  }
+
+  buyUpgrade(id: ExcavationUpgradeId): boolean {
+    const result = this.shop.buy(id, this.cpuCycles);
+    if (!result.purchased) return false;
+    this.cpuCycles = result.cycles;
+    if (id === 'normalPulse') this.addPulse('normal');
+    if (id === 'explosivePulse') this.addPulse('explosive');
+    if (id === 'piercingPulse') this.addPulse('piercing');
+    if (id.endsWith('Speed') || id.endsWith('Size') || id.endsWith('Damage')) this.updatePulseModifiers();
+    this.save();
+    this.onStateChange(this.getState());
+    this.renderShop();
+    return true;
+  }
+
+  private updatePulseModifiers(): void {
+    for (const pulse of this.pulses) {
+      const speedLevel = pulse.type === 'normal'
+        ? this.shop.levels.normalSpeed
+        : pulse.type === 'explosive'
+          ? this.shop.levels.explosiveSpeed
+          : this.shop.levels.piercingSpeed;
+      const sizeLevel = pulse.type === 'normal'
+        ? this.shop.levels.normalSize
+        : pulse.type === 'explosive'
+          ? this.shop.levels.explosiveSize
+          : this.shop.levels.piercingSize;
+      const speed = 1 + speedLevel * 0.1;
+      const directionX = pulse.vx === 0 ? 1 : Math.sign(pulse.vx);
+      const directionY = pulse.vy === 0 ? 1 : Math.sign(pulse.vy);
+      pulse.vx = directionX * (pulse.type === 'normal' ? 3.2 : 3.2) * speed;
+      pulse.vy = directionY * (pulse.type === 'normal' ? 2.1 : 2.1) * speed;
+      pulse.radius = 0.22 + sizeLevel * 0.04;
+    }
+  }
+
+  addPulse(type: ExcavationPulseType = 'normal'): void {
+    this.pulses.push(this.createPulse(this.pulses.length, type));
     this.save();
   }
 
   setPulseCount(count: number): void {
-    if (!Number.isInteger(count) || count < 1) return;
-    while (this.pulses.length < count) this.pulses.push(this.createPulse(this.pulses.length));
+    if (!Number.isInteger(count) || count < 0) return;
+    while (this.pulses.length < count) this.pulses.push(this.createPulse(this.pulses.length, 'normal'));
     if (this.pulses.length > count) this.pulses.length = count;
   }
 
-  private createPulse(index: number): Pulse {
+  private createPulse(index: number, type: ExcavationPulseType = 'normal'): Pulse {
     const location = this.findSpawnLocation(index);
+    const speedLevel = type === 'normal' ? this.shop.levels.normalSpeed
+      : type === 'explosive' ? this.shop.levels.explosiveSpeed
+      : this.shop.levels.piercingSpeed;
+    const sizeLevel = type === 'normal' ? this.shop.levels.normalSize
+      : type === 'explosive' ? this.shop.levels.explosiveSize
+      : this.shop.levels.piercingSize;
+    const speed = 1 + speedLevel * 0.1;
     return {
       x: location.x + 0.5,
       y: location.y + 0.5,
-      vx: index % 2 === 0 ? 3.2 : -3.2,
-      vy: index % 3 === 0 ? 2.1 : -2.1,
-      radius: 0.22,
+      vx: (index % 2 === 0 ? 3.2 : -3.2) * speed,
+      vy: (index % 3 === 0 ? 2.1 : -2.1) * speed,
+      radius: 0.22 + sizeLevel * 0.04,
+      type,
+      remaining: type === 'piercing' ? 18 : null,
     };
   }
 
@@ -151,6 +231,10 @@ export class ExcavationGame {
     this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.removeInterface();
+    const architectureTab = document.getElementById('architecture-tab');
+    if (architectureTab) architectureTab.hidden = false;
+    const temporaryButton = document.getElementById('buy-temporary-piercing');
+    if (temporaryButton) temporaryButton.hidden = false;
   }
 
   returnToMenu(): void {
@@ -162,10 +246,6 @@ export class ExcavationGame {
   private createInterface(): void {
     const parent = this.canvas.parentElement;
     if (!parent) return;
-    this.hud = document.createElement('div');
-    this.hud.className = 'excavation-hud';
-    parent.appendChild(this.hud);
-
     this.controls = document.createElement('div');
     this.controls.className = 'excavation-controls';
     const labels = messages().excavation;
@@ -174,8 +254,102 @@ export class ExcavationGame {
     this.controls.appendChild(this.button(labels.center, () => this.centerCamera()));
     this.controls.appendChild(this.button(labels.return, () => this.returnToMenu()));
     parent.appendChild(this.controls);
-    this.updateHud();
+    const architectureTab = document.getElementById('architecture-tab');
+    if (architectureTab) architectureTab.hidden = true;
+    const temporariesSection = document.getElementById('temporaries-section');
+    if (temporariesSection) temporariesSection.hidden = false;
+    const temporaryButton = document.getElementById('buy-temporary-piercing');
+    if (temporaryButton) temporaryButton.hidden = true;
+    this.renderShop();
     this.onStateChange(this.getState());
+  }
+
+  private renderShop(): void {
+    if (typeof document === 'undefined') return;
+    const permanentList = document.getElementById('shop-list');
+    const piercingList = document.getElementById('piercing-shop-list');
+    const manualList = document.getElementById('shop-manual-list');
+    if (!permanentList || !piercingList || !manualList) return;
+    permanentList.replaceChildren();
+    piercingList.replaceChildren();
+    manualList.replaceChildren();
+
+    const appendHeading = (list: HTMLElement, text: string): void => {
+      const heading = document.createElement('li');
+      heading.className = 'shop-section';
+      heading.textContent = text;
+      list.append(heading);
+    };
+    const appendCard = (
+      list: HTMLElement,
+      id: ExcavationUpgradeId,
+      name: string,
+      description: string,
+      level: number,
+      price: number,
+      affordable: boolean,
+      pulseType?: ExcavationPulseType,
+      nested = false,
+    ): void => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      if (pulseType) {
+        button.className = 'has-pulse-icon';
+        const icon = createPulseSprite(pulseType);
+        icon.className = 'pulse-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        button.append(icon);
+      }
+      const title = document.createElement('strong');
+      title.textContent = name;
+      const priceElement = document.createElement('span');
+      priceElement.className = 'price';
+      priceElement.textContent = String(price);
+      const descriptionElement = document.createElement('span');
+      descriptionElement.textContent = description;
+      const levelElement = document.createElement('span');
+      levelElement.className = 'level';
+      levelElement.textContent = `Lv ${level}`;
+      button.append(title, priceElement, descriptionElement, levelElement);
+      button.disabled = !affordable;
+      button.addEventListener('click', () => this.buyUpgrade(id));
+      const row = document.createElement('li');
+      if (nested) row.className = 'shop-sub-item';
+      row.append(button);
+      list.append(row);
+    };
+    const items = new Map(this.shop.getItems(this.cpuCycles).map((item) => [item.id, item]));
+    const card = (list: HTMLElement, id: ExcavationUpgradeId, name: string, description: string, pulseType?: ExcavationPulseType, nested = false): void => {
+      const item = items.get(id);
+      if (!item) return;
+      appendCard(list, id, name, description, item.level, item.price, item.affordable, pulseType, nested);
+    };
+    appendHeading(permanentList, 'Permanent Pulses');
+    card(permanentList, 'normalPulse', 'Normal Pulse', 'One more pulse', 'normal');
+    if (this.shop.levels.normalPulse > 0) {
+      card(permanentList, 'normalDamage', '+ Damage', '+1 normal pulse damage', undefined, true);
+      card(permanentList, 'normalSpeed', '+ Speed', '+10% normal pulse speed', undefined, true);
+      card(permanentList, 'normalSize', '+ Size', '+1 normal pulse size', undefined, true);
+    }
+    card(permanentList, 'explosivePulse', 'Blast Pulse', 'Adds a blast pulse', 'explosive');
+    if (this.shop.levels.explosivePulse > 0) {
+      card(permanentList, 'explosiveDamage', '+ Damage', '+1 blast pulse damage', undefined, true);
+      card(permanentList, 'explosiveSpeed', '+ Speed', '+10% blast pulse speed', undefined, true);
+      card(permanentList, 'explosiveSize', '+ Size', '+1 blast pulse size', undefined, true);
+    }
+
+    const temporariesTitle = document.getElementById('temporaries-title');
+    if (temporariesTitle) temporariesTitle.textContent = 'Temporary Pulses';
+    card(piercingList, 'piercingPulse', 'Piercing Pulse', '18 s lifetime', 'piercing');
+    if (this.shop.levels.piercingPulse > 0) {
+      card(piercingList, 'piercingDamage', '+ Damage', '+1 piercing pulse damage', undefined, true);
+      card(piercingList, 'piercingSpeed', '+ Speed', '+10% piercing pulse speed', undefined, true);
+      card(piercingList, 'piercingSize', '+ Size', '+1 piercing pulse size', undefined, true);
+    }
+
+    appendHeading(manualList, 'Manual Click');
+    card(manualList, 'clickSize', 'Click Size', 'Bigger manual mining area');
+    card(manualList, 'clickBonus', 'Click Bonus', '+1 per manual bit');
   }
 
   private button(text: string, action: () => void): HTMLButtonElement {
@@ -268,20 +442,29 @@ export class ExcavationGame {
     const x = Math.floor(worldX);
     const y = Math.floor(worldY);
     if (x < 0 || y < 0 || x >= EXCAVATION_WORLD.width || y >= EXCAVATION_WORLD.height) return;
-    const index = y * EXCAVATION_WORLD.width + x;
-    if (this.world[index] === 0 || !isInTwoCellContour(this.world, x, y)) return;
-    this.excavate(index);
+    const radius = this.shop.levels.clickSize;
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        const px = x + dx;
+        const py = y + dy;
+        if (px < 0 || py < 0 || px >= EXCAVATION_WORLD.width || py >= EXCAVATION_WORLD.height) continue;
+        const index = py * EXCAVATION_WORLD.width + px;
+        if (this.world[index] === 0 || !isInTwoCellContour(this.world, px, py)) continue;
+        this.excavate(index, true);
+      }
+    }
   }
 
-  private excavate(index: number): void {
+  private excavate(index: number, manual = false): void {
     const value = this.world[index];
     if (value === 0) return;
     this.world[index] = 0;
     this.excavatedCount++;
-    this.cpuCycles += excavationCycleReward(value);
+    this.cpuCycles += excavationCycleReward(value) + (manual ? this.shop.levels.clickBonus : 0);
     this.onMiningSound('break');
     this.spawnParticles(index % EXCAVATION_WORLD.width, Math.floor(index / EXCAVATION_WORLD.width), value);
     this.updateHud();
+    this.renderShop();
     this.onStateChange(this.getState());
   }
 
@@ -319,11 +502,12 @@ export class ExcavationGame {
 
   save(): void {
     const data: ExcavationSaveData = {
-      format: 3,
+      format: 4,
       progress: this.excavatedCount / EXCAVATION_WORLD.cellCount,
       cpuCycles: this.cpuCycles,
       map: serializeExcavatedMap(this.world),
-      pulseCount: this.pulses.length,
+      pulseTypes: this.pulses.map((pulse) => pulse.type),
+      upgrades: this.shop.levels,
     };
     writeExcavationSave(data);
   }
@@ -345,12 +529,17 @@ export class ExcavationGame {
   update(deltaTime: number): void {
     const steps = 3;
     for (const pulse of this.pulses) {
+      if (pulse.remaining !== null) {
+        pulse.remaining -= deltaTime;
+        if (pulse.remaining <= 0) continue;
+      }
       for (let step = 0; step < steps; step++) {
         pulse.x += pulse.vx * deltaTime / steps;
         pulse.y += pulse.vy * deltaTime / steps;
         this.collidePulse(pulse);
       }
     }
+    this.pulses = this.pulses.filter((pulse) => pulse.remaining === null || pulse.remaining > 0);
     for (const particle of this.particles) {
       if (particle.life <= 0) continue;
       particle.life -= deltaTime;
@@ -374,7 +563,28 @@ export class ExcavationGame {
         const dx = pulse.x - closestX;
         const dy = pulse.y - closestY;
         if (dx * dx + dy * dy > pulse.radius * pulse.radius) continue;
-        this.excavate(index);
+        if (pulse.type === 'explosive') {
+          for (let areaY = y - 1; areaY <= y + 1; areaY++) {
+            for (let areaX = x - 1; areaX <= x + 1; areaX++) {
+              if (areaX < 0 || areaY < 0 || areaX >= EXCAVATION_WORLD.width || areaY >= EXCAVATION_WORLD.height) continue;
+              this.excavate(areaY * EXCAVATION_WORLD.width + areaX);
+            }
+          }
+        } else {
+          this.excavate(index);
+        }
+        const damageLevel = pulse.type === 'normal'
+          ? this.shop.levels.normalDamage
+          : pulse.type === 'explosive'
+            ? this.shop.levels.explosiveDamage
+            : this.shop.levels.piercingDamage;
+        for (let offset = 1; offset <= damageLevel; offset++) {
+          const neighborX = x + offset;
+          const neighborY = y + (offset % 2 === 0 ? 1 : -1);
+          if (neighborX < 0 || neighborY < 0 || neighborX >= EXCAVATION_WORLD.width || neighborY >= EXCAVATION_WORLD.height) continue;
+          this.excavate(neighborY * EXCAVATION_WORLD.width + neighborX);
+        }
+        if (pulse.type === 'piercing') continue;
         const left = Math.abs(pulse.x - x);
         const right = Math.abs(pulse.x - (x + 1));
         const top = Math.abs(pulse.y - y);

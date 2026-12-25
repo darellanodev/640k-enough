@@ -18,16 +18,24 @@ The Excavation view SHALL show excavated bit count, liberated KB out of 640 KB, 
 - **THEN** the Excavation HUD SHALL show the restored validated CPU Cycles balance
 
 ### Requirement: Independent compact persistence
-Excavation SHALL persist and restore its own run using a compact representation small enough for localStorage and SHALL validate data before use. CPU Cycles SHALL be included and restored without recalculation.
+Excavation SHALL persist and restore its own compact independent run, validate
+data, and include CPU Cycles, pulse state/types/count and applicable upgrade
+levels.
 
 #### Scenario: Save round trip
 - **WHEN** a valid Excavation run is serialized and then loaded
 - **THEN** the excavated state, supported run counters and validated pulse count SHALL match the source run
+
+#### Scenario: Shop save round trip
+- **WHEN** a valid Excavation run is saved and loaded
+- **THEN** cycles, pulse state/types/count and upgrade levels SHALL match the
+  source run
 
 #### Scenario: Invalid save
 - **WHEN** persisted data is malformed or fails validation
 - **THEN** Excavation SHALL ignore it and SHALL continue safely with a new run
 
 #### Scenario: Legacy save
-- **WHEN** a format 2 Excavation save is loaded
-- **THEN** the run SHALL remain loadable and SHALL receive a safe default pulse count
+- **WHEN** a format 2 or format 3 Excavation save is loaded
+- **THEN** supported counters SHALL remain loadable and missing shop fields SHALL
+  receive safe defaults

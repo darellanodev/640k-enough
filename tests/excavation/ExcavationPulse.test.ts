@@ -8,9 +8,9 @@ describe('Excavation pulses', () => {
     const canvas = {} as HTMLCanvasElement;
     const game = new ExcavationGame(canvas, () => undefined);
 
-    expect(game.getPulseCount()).toBe(1);
+    expect(game.getPulseCount()).toBe(0);
     game.addPulse();
-    expect(game.getPulseCount()).toBe(2);
+    expect(game.getPulseCount()).toBe(1);
 
     const pulses = game.getPulseSnapshot();
     const world = createExcavationWorld();

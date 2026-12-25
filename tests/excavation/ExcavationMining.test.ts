@@ -45,6 +45,7 @@ describe('Excavation mining', () => {
       undefined,
       (state) => pulseStates.push(state.cpuCycles),
     );
+    pulseGame.addPulse();
     for (let i = 0; i < 200 && pulseGame.getState().cpuCycles === 0; i++) pulseGame.update(0.1);
     expect(pulseGame.getState().cpuCycles).toBeGreaterThan(0);
     expect(pulseStates.at(-1)).toBe(pulseGame.getState().cpuCycles);
@@ -57,7 +58,7 @@ describe('Excavation mining', () => {
       undefined,
       (state) => manualStates.push(state.cpuCycles),
     );
-    manualGame.mineWorldCell(1270, 1024);
+    manualGame.mineWorldCell(1275, 1024);
     expect(manualGame.getState().cpuCycles).toBeGreaterThan(0);
     expect(manualStates.at(-1)).toBe(manualGame.getState().cpuCycles);
     manualGame.save();
@@ -66,5 +67,48 @@ describe('Excavation mining', () => {
     const restored = new ExcavationGame({} as HTMLCanvasElement, () => undefined);
     expect(restored.getState().cpuCycles).toBe(savedCycles);
     expect(localStorage.getItem(EXCAVATION_SAVE_KEY)).not.toBeNull();
+  });
+
+  it('buys the first normal pulse and persists shop state', () => {
+    useMemoryStorage();
+    const game = new ExcavationGame({} as HTMLCanvasElement, () => undefined);
+    for (let y = 1019; y <= 1029 && game.getState().cpuCycles < 20; y++) {
+      for (let x = 1274; x <= 1286 && game.getState().cpuCycles < 20; x++) game.mineWorldCell(x, y);
+    }
+    expect(game.getState().cpuCycles).toBeGreaterThanOrEqual(20);
+    expect(game.buyUpgrade('normalPulse')).toBe(true);
+    expect(game.getState().cpuCycles).toBeLessThan(20);
+    expect(game.getPulseCount()).toBe(1);
+    game.save();
+    const restored = new ExcavationGame({} as HTMLCanvasElement, () => undefined);
+    expect(restored.getPulseCount()).toBe(1);
+  });
+
+  it('resets a new Excavation run to zero pulses and cycles', () => {
+    useMemoryStorage();
+    const game = new ExcavationGame({} as HTMLCanvasElement, () => undefined);
+    game.addPulse();
+    game.save();
+    game.resetNewRun();
+    expect(game.getPulseCount()).toBe(0);
+    expect(game.getState().cpuCycles).toBe(0);
+    expect(game.getState().excavatedCount).toBe(48);
+  });
+
+  it('updating pulse speed and size preserves the active pulse count', () => {
+    useMemoryStorage();
+    const game = new ExcavationGame({} as HTMLCanvasElement, () => undefined);
+    for (let y = 1018; y <= 1030 && game.getState().cpuCycles < 1000; y++) {
+      for (let x = 1273; x <= 1287 && game.getState().cpuCycles < 1000; x++) game.mineWorldCell(x, y);
+    }
+    game.addPulse('normal');
+    game.addPulse('normal');
+    game.addPulse('normal');
+    game.addPulse('normal');
+    expect(game.getPulseCount()).toBe(4);
+    expect(game.buyUpgrade('normalSpeed')).toBe(true);
+    expect(game.getPulseCount()).toBe(4);
+    expect(game.buyUpgrade('normalSize')).toBe(true);
+    expect(game.getPulseCount()).toBe(4);
   });
 });
