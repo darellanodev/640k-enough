@@ -1,6 +1,8 @@
 import { createExcavationWorld, EXCAVATION_WORLD, type ExcavationWorld } from './ExcavationWorld.js';
 import type { ExcavationPulseType, ExcavationUpgradeLevels } from './ExcavationShop.js';
 
+import { readProgress, type ExcavationProgress } from './ExcavationAchievements.js';
+
 export const EXCAVATION_SAVE_KEY = '640k-enough-excavation-save';
 
 interface ExcavationSaveFormat2 {
@@ -25,6 +27,8 @@ interface ExcavationSaveFormat4 {
   map: string;
   pulseTypes: ExcavationPulseType[];
   upgrades: ExcavationUpgradeLevels;
+  /** Missing in saves made before 1.4.0. */
+  achievements?: ExcavationProgress;
 }
 
 export type ExcavationSaveData = ExcavationSaveFormat2 | ExcavationSaveFormat3 | ExcavationSaveFormat4;
@@ -98,11 +102,12 @@ export function readExcavationSave(): ExcavationSaveData | null {
       pulseCount?: unknown;
       pulseTypes?: unknown;
       upgrades?: unknown;
+      achievements?: unknown;
     } & LegacyExcavationSaveData;
     if (record.format === 4) {
       if (!validNonNegative(record.progress) || !validNonNegative(record.cpuCycles) || typeof record.map !== 'string' || !validPulseTypes(record.pulseTypes) || typeof record.upgrades !== 'object' || record.upgrades === null) return null;
       deserializeExcavatedMap(record.map);
-      return { format: 4, progress: record.progress, cpuCycles: record.cpuCycles, map: record.map, pulseTypes: record.pulseTypes, upgrades: record.upgrades as ExcavationUpgradeLevels };
+      return { format: 4, progress: record.progress, cpuCycles: record.cpuCycles, map: record.map, pulseTypes: record.pulseTypes, upgrades: record.upgrades as ExcavationUpgradeLevels, achievements: readProgress(record.achievements) };
     }
     if (record.format === 3) {
       if (!validNonNegative(record.progress) || !validNonNegative(record.cpuCycles) || typeof record.map !== 'string' || !validPulseCount(record.pulseCount)) return null;

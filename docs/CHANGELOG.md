@@ -2,6 +2,23 @@
 
 [Back to README](../README.md)
 
+## 1.4.0
+
+- Added 15 Excavation achievements with CPU Cycle rewards, saved with the run.
+  Older saves unlock the ones their map and shop already meet.
+- Excavation pulses, particles and bit marks now scale with the zoom.
+- The language selector now refreshes the Excavation sidebar and controls.
+
+## 1.3.1
+
+- Fixed normal Excavation pulses digging straight tunnels: movement now resolves
+  X and Y separately, each axis flips at most once, and pulses stay inside the world.
+- Normal pulse Damage is now the number of bits broken before a bounce.
+- Blast pulses always bounce after their 3x3 hit; Blast Damage digs beyond that area.
+- Excavation pulses now use their own sprite and grow with Size upgrades.
+- Fixed shop clicks being lost because the shop was rebuilt on every broken bit.
+- New pulses spawn in an open cell that is on screen.
+
 ## 1.3.0
 
 - Excavation new runs now start with an 8x6 cave and zero pulses.
@@ -37,6 +54,8 @@
 
 | Version | Content |
 | --- | --- |
+| **1.4.0** (done) | Excavation achievements and proportional zoom |
+| **1.3.1** (done) | Excavation pulse bounce, pulse sprites and shop click fixes |
 | **1.3.0** (done) | Excavation zero-pulse 8x6 start and independent shop/persistence |
 | **1.2.2** (done) | Correct Excavation CPU Cycle rewards and HUD/save synchronization |
 | **1.2.0** (done) | Playable Excavation core: massive mining world, fog contour, camera, HUD and save |

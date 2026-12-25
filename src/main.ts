@@ -276,6 +276,8 @@ ui.bindLanguageSelector((nextLocale) => {
   ui.applyLanguage(nextLocale);
   ui.update(game.getState());
   refresh();
+  // Classic just redrew the shared sidebar; Excavation takes it back.
+  if (excavation.isRunning()) excavation.refreshInterface();
 });
 ui.updateLanguageButtons(locale);
 // Audio can only start after the player does something.
