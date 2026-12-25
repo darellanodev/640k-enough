@@ -2,6 +2,13 @@
 
 [Back to README](../README.md)
 
+## 1.4.1
+
+- The System tab now shows Excavation statistics and its own two-click reset
+  instead of Classic Reboot and debug tools.
+- Fixed: Reset game in the Shop tab could erase the Classic save while playing
+  Excavation. That button is now hidden in Excavation.
+
 ## 1.4.0
 
 - Added 15 Excavation achievements with CPU Cycle rewards, saved with the run.
@@ -54,6 +61,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.4.1** (done) | Excavation System tab and safe reset |
 | **1.4.0** (done) | Excavation achievements and proportional zoom |
 | **1.3.1** (done) | Excavation pulse bounce, pulse sprites and shop click fixes |
 | **1.3.0** (done) | Excavation zero-pulse 8x6 start and independent shop/persistence |

@@ -2155,3 +2155,14 @@ button.map-card:focus-visible,
     min-height: 40px;
   }
 }
+
+/* Excavation replaces the Classic-only content of the shared sidebar. */
+#system-panel.excavation-mode > :not(.excavation-system),
+#shop-panel.excavation-mode #reset-button {
+  display: none;
+}
+
+.excavation-system .reset {
+  width: 100%;
+  margin-top: 10px;
+}

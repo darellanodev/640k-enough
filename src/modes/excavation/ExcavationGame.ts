@@ -31,6 +31,8 @@ import {
   type ExcavationStats,
 } from './ExcavationAchievements.js';
 
+import { ExcavationSystemPanel } from './ExcavationSystemPanel.js';
+
 interface Pulse {
   x: number;
   y: number;
@@ -89,6 +91,7 @@ export class ExcavationGame {
   private sprites = new Map<ExcavationPulseType, HTMLCanvasElement>();
 
   private progress = emptyProgress();
+  private systemPanel = new ExcavationSystemPanel();
   private achievementViews = new Map<string, { card: HTMLElement; status: HTMLElement }>();
 
   constructor(
@@ -298,6 +301,11 @@ export class ExcavationGame {
     const temporaryButton = document.getElementById('buy-temporary-piercing');
     if (temporaryButton) temporaryButton.hidden = true;
     this.renderShop();
+    this.systemPanel.mount(() => {
+      this.resetNewRun();
+      // Saved at once, so CONTINUE GAME opens the new run.
+      this.save();
+    });
     this.renderAchievements();
     this.onStateChange(this.getState());
   }
@@ -336,6 +344,7 @@ export class ExcavationGame {
       if (notify) this.showToast(achievement);
     }
     this.updateAchievementViews(stats);
+    this.systemPanel.update(stats, this.progress.unlocked.length);
   }
 
   private renderAchievements(): void {
@@ -361,6 +370,7 @@ export class ExcavationGame {
       this.achievementViews.set(id, { card, status });
     }
     this.updateAchievementViews(this.stats());
+    this.systemPanel.update(this.stats(), this.progress.unlocked.length);
   }
 
   private updateAchievementViews(stats: ExcavationStats): void {
@@ -493,6 +503,7 @@ export class ExcavationGame {
   }
 
   private removeInterface(): void {
+    this.systemPanel.unmount();
     this.hud?.remove();
     this.controls?.remove();
     this.hud = null;
