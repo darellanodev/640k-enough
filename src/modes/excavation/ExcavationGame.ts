@@ -1,5 +1,5 @@
 import { CANVAS, COLORS } from '../../shared/config.js';
-import { createPulseSprite } from '../../shared/PixelArt.js';
+import { createPulseSprite, drawScaledGlyph } from '../../shared/PixelArt.js';
 import { formatNumber, messages } from '../../shared/i18n.js';
 import {
   countExcavated,
@@ -795,11 +795,18 @@ export class ExcavationGame {
         if (this.world[index] === 0 || !isInTwoCellContour(this.world, x, y)) continue;
         const screenX = worldToScreenX(x);
         const screenY = worldToScreenY(y);
-        ctx.fillStyle = this.world[index] === 1 ? COLORS.zeroBlock : COLORS.oneBlock;
+        const isOne = this.world[index] === 2;
+        ctx.fillStyle = isOne ? COLORS.oneBlock : COLORS.zeroBlock;
         ctx.fillRect(screenX, screenY, scale, scale);
-        ctx.fillStyle = this.world[index] === 1 ? COLORS.zeroText : COLORS.oneText;
-        ctx.fillRect(screenX + scale * 0.35, screenY + scale * 0.28, scale * 0.18, scale * 0.44);
-        ctx.fillRect(screenX + scale * 0.35, screenY + scale * 0.28, scale * 0.46, scale * 0.16);
+        ctx.fillStyle = isOne ? COLORS.oneText : COLORS.zeroText;
+        const glyphPixel = scale / 6;
+        drawScaledGlyph(
+          ctx,
+          isOne ? '1' : '0',
+          screenX + (scale - glyphPixel * 3) / 2,
+          screenY + (scale - glyphPixel * 5) / 2,
+          glyphPixel,
+        );
       }
     }
 

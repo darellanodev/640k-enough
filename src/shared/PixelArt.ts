@@ -55,6 +55,15 @@ export function drawGlyphs(ctx: CanvasRenderingContext2D, text: string, centerX:
   }
 }
 
+// Draw one 3 x 5 glyph scaled to a pixel size, with its top-left corner at left, top.
+export function drawScaledGlyph(ctx: CanvasRenderingContext2D, character: string, left: number, top: number, pixel: number): void {
+  const glyph = GLYPHS[character];
+  if (!glyph) return;
+  for (let i = 0; i < glyph.length; i++) {
+    if (glyph[i] === '1') ctx.fillRect(left + (i % 3) * pixel, top + Math.floor(i / 3) * pixel, pixel, pixel);
+  }
+}
+
 // Each pulse type is drawn once and then copied. 'h' = light, 's' = shade.
 const PULSE_SHAPES: Record<PulseType, string[]> = {
   normal: ['..xx..', '.hhxx.', 'xhxxxx', 'xxxxxs', '.xxss.', '..ss..'],
