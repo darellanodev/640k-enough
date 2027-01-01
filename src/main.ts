@@ -454,12 +454,16 @@ ui.openTitleScreen(titleSaves(), record);
 // Save often, and also when the player leaves or hides the page.
 setInterval(() => save(), SAVE.intervalMs);
 // While a summary is pending, the applied result must keep a fresh mark.
-window.addEventListener('pagehide', () => save(game.offlinePending));
+window.addEventListener('pagehide', () => {
+  save(game.offlinePending);
+  if (excavation.isRunning()) excavation.save();
+});
 window.addEventListener('beforeunload', () => save(false));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     // Hidden saves keep the last visible timestamp used for offline time.
     save(false);
+    if (excavation.isRunning()) excavation.save();
     return;
   }
   // Coming back to a running game shows the offline summary without a reload.
