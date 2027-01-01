@@ -558,8 +558,8 @@ export const PRESTIGE = {
   bonusPerPoint: 0.04, // +4% CPU Cycles per BIOS Chip
 };
 
-// Debug tools for testing. Set DEBUG_MODE to false before release.
-export const DEBUG_MODE = true;
+// Debug tools are on only in development builds, never in production.
+export const DEBUG_MODE = import.meta.env.DEV;
 
 export const DEBUG = {
   cycles: 100_000,
