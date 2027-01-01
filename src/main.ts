@@ -254,6 +254,7 @@ ui.bindArchitecture((tier) => {
 });
 ui.bindTemporaryPiercing(
   () => {
+    if (excavation.isRunning()) return;
     if (game.buyTemporaryPiercing()) {
       sound.play('buy');
       refresh();
@@ -261,6 +262,7 @@ ui.bindTemporaryPiercing(
     }
   },
   (enabled) => {
+    if (excavation.isRunning()) return;
     game.setAutoBuyPiercing(enabled);
     refresh();
     save();

@@ -2,6 +2,11 @@
 
 [Back to README](../README.md)
 
+## 1.4.3
+
+- Fixed: Classic temporary pulse controls are hidden and inactive in
+  Excavation, so they cannot overwrite its HUD or change Classic state.
+
 ## 1.4.2
 
 - Removed the Location card from the top bar in Excavation.
@@ -66,6 +71,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.4.3** (done) | Keep Classic temporary pulse controls out of Excavation |
 | **1.4.2** (done) | Excavation top bar cleanup |
 | **1.4.1** (done) | Excavation System tab and safe reset |
 | **1.4.0** (done) | Excavation achievements and proportional zoom |

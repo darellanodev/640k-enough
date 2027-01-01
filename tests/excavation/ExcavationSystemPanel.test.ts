@@ -8,6 +8,7 @@ class FakeElement {
   textContent = '';
   type = '';
   removed = false;
+  disabled = false;
   classes = new Set<string>();
   classList = { add: (name: string) => this.classes.add(name), remove: (name: string) => this.classes.delete(name) };
   listeners: Record<string, () => void> = {};
@@ -18,7 +19,7 @@ class FakeElement {
 
 describe('Excavation System tab', () => {
   it('resets only on the second click and gives the panels back on unmount', () => {
-    const panels: Record<string, FakeElement> = { 'system-panel': new FakeElement(), 'shop-panel': new FakeElement() };
+    const panels: Record<string, FakeElement> = { 'system-panel': new FakeElement(), 'shop-panel': new FakeElement(), 'autobuy-piercing': new FakeElement() };
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
       value: { getElementById: (id: string) => panels[id] ?? null, createElement: () => new FakeElement() },
@@ -37,7 +38,15 @@ describe('Excavation System tab', () => {
     expect(resets).toBe(1);
 
     expect(panels['shop-panel'].classes.has('excavation-mode')).toBe(true);
+    expect(panels['autobuy-piercing'].disabled).toBe(true);
     panel.unmount();
+    expect(panels['autobuy-piercing'].disabled).toBe(false);
+
+    // Preserve a previously disabled Classic control across a refresh.
+    panels['autobuy-piercing'].disabled = true;
+    panel.mount(() => resets++);
+    panel.unmount();
+    expect(panels['autobuy-piercing'].disabled).toBe(true);
     expect(root.removed).toBe(true);
     expect(panels['system-panel'].classes.size + panels['shop-panel'].classes.size).toBe(0);
   });

@@ -2158,7 +2158,9 @@ button.map-card:focus-visible,
 
 /* Excavation replaces the Classic-only content of the shared sidebar. */
 #system-panel.excavation-mode > :not(.excavation-system),
-#shop-panel.excavation-mode #reset-button {
+#shop-panel.excavation-mode #reset-button,
+#shop-panel.excavation-mode .temporaries-head .toggle,
+#shop-panel.excavation-mode #temporaries-note {
   display: none;
 }
 

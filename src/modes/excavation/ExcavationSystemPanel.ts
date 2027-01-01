@@ -9,6 +9,8 @@ const ROWS = ['bits', 'manual', 'pulses', 'blasts', 'reach', 'achievements'] as 
  */
 export class ExcavationSystemPanel {
   private root: HTMLElement | null = null;
+  private autoBuy: HTMLInputElement | null = null;
+  private autoBuyWasDisabled = false;
   private values = new Map<(typeof ROWS)[number], HTMLElement>();
 
   mount(onReset: () => void): void {
@@ -50,6 +52,11 @@ export class ExcavationSystemPanel {
     this.root = root;
     panel.classList.add('excavation-mode');
     document.getElementById('shop-panel')?.classList.add('excavation-mode');
+    this.autoBuy = document.getElementById('autobuy-piercing') as HTMLInputElement | null;
+    if (this.autoBuy) {
+      this.autoBuyWasDisabled = this.autoBuy.disabled;
+      this.autoBuy.disabled = true;
+    }
   }
 
   update(stats: ExcavationStats, unlocked: number): void {
@@ -66,6 +73,8 @@ export class ExcavationSystemPanel {
     this.root?.remove();
     this.root = null;
     this.values.clear();
+    if (this.autoBuy) this.autoBuy.disabled = this.autoBuyWasDisabled;
+    this.autoBuy = null;
     document.getElementById('system-panel')?.classList.remove('excavation-mode');
     document.getElementById('shop-panel')?.classList.remove('excavation-mode');
   }
