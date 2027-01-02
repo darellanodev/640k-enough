@@ -54,4 +54,3 @@ export const COLORS = {
   number: '#7DD3E0',
 };
 
-export const DEBUG_MODE = true;
