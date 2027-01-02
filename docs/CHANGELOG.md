@@ -2,6 +2,11 @@
 
 [Back to README](../README.md)
 
+## 1.4.3
+
+- Fixed: a running Excavation game saves its progress when the page is hidden
+  or closed.
+
 ## 1.4.2
 
 - Removed the Location card from the top bar in Excavation.
@@ -66,6 +71,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.4.3** (done) | Excavation save on page hide or close |
 | **1.4.2** (done) | Excavation top bar cleanup |
 | **1.4.1** (done) | Excavation System tab and safe reset |
 | **1.4.0** (done) | Excavation achievements and proportional zoom |
