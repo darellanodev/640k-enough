@@ -11,11 +11,17 @@ Classic mode uses browser saves and can continue offline. Shops, architecture
 upgrades, achievements, prestige, localized interface text and generated sound
 all support that long-running loop.
 
-## Play online
+## Play on Itch.io
 
-Play the game on itch.io:
+Last version uploaded to Itch.io (may not be the latest build).
 
-https://darellanodev.itch.io/640k-enough
+<https://darellanodev.itch.io/640k-enough>
+
+## Try it online
+
+Latest build from GitHub (usually more up to date).
+
+<https://darellanodev.github.io/640k-enough/>
 
 ## Game modes
 
