@@ -7,9 +7,22 @@ The game combines manual canvas input with autonomous pulses. Progress moves
 through a memory hierarchy from active Bits to Cells, Chips, Banks and the full
 640 KB System.
 
-Runs use browser saves and can continue offline. Shops, architecture upgrades,
-achievements, prestige, localized interface text and generated sound all support
-that same long-running loop.
+Classic mode uses browser saves and can continue offline. Shops, architecture
+upgrades, achievements, prestige, localized interface text and generated sound
+all support that long-running loop.
+
+## Game modes
+
+- **Classic Mode** clears Cells in stages and unlocks larger architectures
+  from Bit to Cell, Chip and Bank.
+- **Excavation Mode** clears the same 640 KB in one zoomable 2560 x 2048 map.
+  Start in a small cave, click or tap the nearby bits to mine them, drag to pan
+  and use the mouse wheel or on-screen controls to zoom. Buy Normal, Blast and
+  temporary Piercing Pulses, their upgrades, and manual click upgrades with
+  CPU Cycles. Excavation has its own browser save, separate from Classic.
+
+Choose a mode on the title screen, then start or continue its run. See the
+[Excavation guide](docs/how-to-play.md#excavation-mode) for details.
 
 The project is built with strict TypeScript and Vite; it uses no game engine or
 runtime application framework.

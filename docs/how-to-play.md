@@ -2,6 +2,11 @@
 
 [Back to README](../README.md)
 
+Choose **Classic Mode** or **Excavation Mode** on the title screen. Each mode
+has its own save.
+
+## Classic Mode
+
 - On launch, the title screen offers **CONTINUE GAME** (only when a save exists)
   or **NEW GAME**. It also shows your best record, which is kept even after a
   new game. Gameplay stays paused until you choose.
@@ -88,5 +93,31 @@
 - After at least 1 minute away, **CONTINUE GAME** estimates the progress made
   while the page was closed, up to 8 hours at 65% efficiency, and shows a summary
   to collect. Only permanent pulses of the active architecture tier count.
+
+## Excavation Mode
+
+- Choose **EXCAVATION MODE** on the title screen, then **NEW GAME** or
+  **CONTINUE GAME** when an Excavation save exists.
+- Instead of separate boards, mine one 2560 x 2048 map of 5,242,880 bits. You
+  start with an 8 x 6 cave and no pulses. Click or tap a nearby bit to mine it;
+  manual mining can reach bits within two map positions of the excavated area.
+  A `0` gives 1 CPU Cycle and a `1` gives 3 CPU Cycles.
+- Drag the map to pan without mining. Use the mouse wheel over the map to
+  zoom around the pointer, or the **+** and **-** buttons to zoom. **CENTER**
+  takes the camera back to the starting position.
+- In **Shop**, buy a Normal Pulse for 20 CPU Cycles to start automatic mining.
+  Normal and Blast Pulses are permanent; Piercing Pulses last 18 seconds.
+  Each pulse type unlocks its own Damage, Speed and Size upgrades after the
+  first purchase. **Click Size** increases the manual mining area;
+  **Click Bonus** adds a CPU Cycle per manual bit per upgrade level.
+- The Excavation HUD shows bits excavated, KB liberated, completion percentage
+  and CPU Cycles. The **System** tab shows Excavation statistics and has its own
+  **Reset excavation** button, which requires a second click to reset the run.
+  The Classic Architecture tab is not used in Excavation.
+- Excavation saves its map, CPU Cycles, pulse types, upgrade levels and
+  achievements in its own browser save. It saves periodically during play and
+  after shop purchases. Use **RETURN TO TITLE** to save before leaving, then
+  choose Excavation and **CONTINUE GAME** to resume. Starting or resetting an
+  Excavation run does not erase Classic progress.
 
 [Back to README](../README.md)
