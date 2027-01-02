@@ -11,6 +11,12 @@ Classic mode uses browser saves and can continue offline. Shops, architecture
 upgrades, achievements, prestige, localized interface text and generated sound
 all support that long-running loop.
 
+## Play online
+
+Play the game on itch.io:
+
+https://darellanodev.itch.io/640k-enough
+
 ## Game modes
 
 - **Classic Mode** clears Cells in stages and unlocks larger architectures
@@ -85,6 +91,22 @@ pnpm build
 
 `pnpm build` runs the strict TypeScript check and creates the production output
 in `dist/`. Vitest unit tests live in `tests/`.
+
+### Release a new version to itch.io
+
+Every new version:
+
+1. Make your changes and raise the version number in `package.json` (for
+   example, to `1.4.3`).
+2. Run `pnpm release:itch`.
+3. On itch.io, open **Edit game**, upload the new zip from `releases/`,
+   check **This file will be played in the browser**, delete the old one and
+   save.
+4. Optionally, describe the changes in a devlog.
+
+You do not need to change `DEBUG_MODE` by hand: the script sets it to `false`
+while it builds and restores it afterwards. If the tests or the build fail, no
+new zip is created.
 
 ### Development notes
 

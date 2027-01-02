@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "release:itch": "node scripts/release-itch.mjs",
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
