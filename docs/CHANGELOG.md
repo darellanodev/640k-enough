@@ -4,6 +4,8 @@
 
 ## 1.4.3
 
+- Fixed: Classic temporary pulse controls are hidden and inactive in
+  Excavation, so they cannot overwrite its HUD or change Classic state.
 - Fixed: a running Excavation game saves its progress when the page is hidden
   or closed.
 
@@ -71,6 +73,7 @@
 
 | Version | Content |
 | --- | --- |
+| **1.4.3** (done) | Keep Classic temporary pulse controls out of Excavation |
 | **1.4.3** (done) | Excavation save on page hide or close |
 | **1.4.2** (done) | Excavation top bar cleanup |
 | **1.4.1** (done) | Excavation System tab and safe reset |
